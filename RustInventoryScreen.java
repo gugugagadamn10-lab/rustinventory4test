@@ -1,0 +1,335 @@
+package com.rustinv;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Rust-style inventory (layout like the Rust screenshot).
+ * Talks to the normal player inventory menu (container id 0): server logic stays vanilla.
+ *
+ * InventoryMenu slot indices: 0 result, 1-4 crafting grid, 5-8 armor (head..feet),
+ * 9-35 main inventory, 36-44 hotbar, 45 offhand.
+ *
+ * Layout: belt = hotbar 1-6 (6 slots). Grid = 6 columns x 5 rows = main inventory (27)
+ * + hotbar 7-9 (3), so every vanilla slot is still reachable.
+ */
+public class RustInventoryScreen extends Screen {
+    private static final int CELL = 24;
+    private static final int BOX = 22;
+    private static final int COLS = 6;
+    private static final int ROWS = 5;
+
+    private static final int LEFT_W = 130;
+    private static final int GRID_W = COLS * CELL;
+    private static final int RIGHT_W = 130;
+    private static final int GAP = 14;
+    private static final int W = LEFT_W + GAP + GRID_W + GAP + RIGHT_W;
+    private static final int H = 200;
+
+    private static final int GRID_X = LEFT_W + GAP;
+    private static final int RIGHT_X = GRID_X + GRID_W + GAP;
+    private static final int GRID_Y = 42;
+    private static final int BELT_Y = GRID_Y + ROWS * CELL + 10;
+    private static final int ARMOR_Y = BELT_Y;
+
+    private static final int SLOT_BG = 0x66B4B4A0;
+    private static final int SLOT_HOVER = 0x99DCDCC8;
+    private static final int SLOT_BORDER = 0x55000000;
+    private static final int PANEL_BG = 0x66000000;
+    private static final int BTN = 0xDD4F4F46;
+    private static final int BTN_HOVER = 0xDD6E6E60;
+    private static final int TITLE_COLOR = 0xFFD2D2C4;
+    private static final int SELECT_COLOR = 0xFF1E6B2A; // dark green
+
+    private final LocalPlayer player;
+    private final InventoryMenu menu;
+    private final List<int[]> slots = new ArrayList<>(); // {menuIndex, relX, relY, beltNumber(0=none)}
+
+    private float scale = 1.0F;
+    private int ox;
+    private int oy;
+    private int hovered = -1;
+    private int hoverCx;
+    private int hoverCy;
+    private final HoverLoot hoverLoot = new HoverLoot();
+    private long lastClickTime = 0;
+    private int lastClickSlot = -1;
+
+    public RustInventoryScreen(LocalPlayer player) {
+        super(Component.translatable("container.crafting"));
+        this.player = player;
+        this.menu = player.inventoryMenu;
+    }
+
+    @Override
+    protected void init() {
+        scale = Math.min(1.0F, Math.min(this.width / (W + 24.0F), this.height / (H + 24.0F)));
+        float vw = this.width / scale;
+        float vh = this.height / scale;
+        ox = (int) ((vw - W) / 2);
+        oy = (int) ((vh - H) / 2);
+
+        slots.clear();
+        // grid: main inventory (27) + hotbar 7-9 (3)
+        for (int k = 0; k < COLS * ROWS; k++) {
+            int idx = k < 27 ? 9 + k : 42 + (k - 27);
+            int r = k / COLS;
+            int c = k % COLS;
+            slots.add(new int[] {idx, GRID_X + c * CELL, GRID_Y + r * CELL, 0});
+        }
+        // belt: hotbar 1-6
+        for (int c = 0; c < 6; c++) {
+            slots.add(new int[] {36 + c, GRID_X + c * CELL, BELT_Y, c + 1});
+        }
+        // clothing row under the character: 4 armor + offhand
+        for (int i = 0; i < 4; i++) {
+            slots.add(new int[] {5 + i, i * CELL, ARMOR_Y, 0});
+        }
+        slots.add(new int[] {45, 4 * CELL, ARMOR_Y, 0});
+    }
+
+    // ---- coordinate helpers (virtual = scaled space) ----
+    private double vx(double mx) { return mx / scale; }
+    private double vy(double my) { return my / scale; }
+
+    private int btnX() { return ox + GRID_X; }
+    private int btnY() { return oy; }
+    private int btnW() { return GRID_W; }
+    private int btnH() { return 22; }
+
+    private boolean overButton(double mx, double my) {
+        return mx >= btnX() && mx < btnX() + btnW() && my >= btnY() && my < btnY() + btnH();
+    }
+
+    private int slotAt(double mx, double my) {
+        for (int[] s : slots) {
+            int x = ox + s[1];
+            int y = oy + s[2];
+            if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
+                return s[0];
+            }
+        }
+        return -1;
+    }
+
+    private static ResourceLocation emptyIcon(int idx) {
+        switch (idx) {
+            case 5: return InventoryMenu.EMPTY_ARMOR_SLOT_HELMET;
+            case 6: return InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE;
+            case 7: return InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS;
+            case 8: return InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS;
+            case 45: return InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
+            default: return null;
+        }
+    }
+
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y, x + 1, y + h, color);
+        g.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    private void bar(GuiGraphics g, int x, int y, float value, float max, int color, String text) {
+        int w = RIGHT_W;
+        g.fill(x, y, x + w, y + 14, 0x88000000);
+        int fw = (int) (w * Mth.clamp(value / Math.max(max, 1.0F), 0.0F, 1.0F));
+        g.fill(x, y, x + fw, y + 14, color);
+        g.drawString(this.font, text, x + 20, y + 3, 0xFFFFFFFF, true);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int rawMx, int rawMy, float partial) {
+        this.renderBackground(g);
+        int mx = (int) vx(rawMx);
+        int my = (int) vy(rawMy);
+
+        g.pose().pushPose();
+        g.pose().scale(scale, scale, 1.0F);
+
+        // player name over the character
+        g.drawString(this.font, this.player.getName(), ox + 4, oy + 2, 0xFFFFFFFF, true);
+
+        // character preview (no panel, like Rust)
+        InventoryScreen.renderEntityInInventoryFollowsMouse(
+                g, ox + LEFT_W / 2, oy + 160, 70,
+                (float) (ox + LEFT_W / 2) - mx, (float) (oy + 160 - 100) - my, this.player);
+
+        // INVENTORY title + grid backdrop
+        g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
+                ox + GRID_X, oy + 30, TITLE_COLOR, true);
+        g.fill(ox + GRID_X - 3, oy + GRID_Y - 3, ox + GRID_X + GRID_W + 1, oy + GRID_Y + ROWS * CELL + 1, PANEL_BG);
+        g.fill(ox + GRID_X - 3, oy + BELT_Y - 3, ox + GRID_X + GRID_W + 1, oy + BELT_Y + CELL + 1, PANEL_BG);
+        g.fill(ox - 3, oy + ARMOR_Y - 3, ox + 5 * CELL + 1, oy + ARMOR_Y + CELL + 1, PANEL_BG);
+
+        // slots
+        hovered = -1;
+        int selected = this.player.getInventory().selected;
+        for (int[] s : slots) {
+            int idx = s[0];
+            int x = ox + s[1];
+            int y = oy + s[2];
+            boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
+            if (over) {
+                hovered = idx;
+                hoverCx = x + BOX / 2;
+                hoverCy = y + BOX / 2;
+            }
+            g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
+            outline(g, x, y, BOX, BOX, SLOT_BORDER);
+            if (idx >= 36 && idx <= 44 && idx - 36 == selected) {
+                outline(g, x, y, BOX, BOX, SELECT_COLOR);
+                outline(g, x + 1, y + 1, BOX - 2, BOX - 2, SELECT_COLOR);
+            }
+            ItemStack st = menu.getSlot(idx).getItem();
+            if (st.isEmpty()) {
+                ResourceLocation icon = emptyIcon(idx);
+                if (icon != null) {
+                    TextureAtlasSprite sprite = this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(icon);
+                    g.blit(x + 3, y + 3, 0, 16, 16, sprite);
+                }
+            } else {
+                g.renderItem(st, x + 3, y + 3);
+                g.renderItemDecorations(this.font, st, x + 3, y + 3);
+            }
+            if (s[3] > 0) {
+                g.drawString(this.font, String.valueOf(s[3]), x + 2, y + 2, 0xFFE6E6D2, true);
+            }
+        }
+
+        // hover-loot wheel
+        boolean hasItem = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty();
+        if (hoverLoot.tick(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding())) {
+            quickMove(hovered);
+        }
+        hoverLoot.draw(g, hoverCx, hoverCy);
+
+        // carried stack follows the cursor
+        ItemStack carried = menu.getCarried();
+        if (!carried.isEmpty()) {
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 232.0F);
+            g.renderItem(carried, mx - 8, my - 8);
+            g.renderItemDecorations(this.font, carried, mx - 8, my - 8);
+            g.pose().popPose();
+        }
+
+        g.pose().popPose();
+
+        // tooltip in real screen space
+        if (carried.isEmpty() && hovered >= 0) {
+            ItemStack hs = menu.getSlot(hovered).getItem();
+            if (!hs.isEmpty()) {
+                g.renderTooltip(this.font, hs, rawMx, rawMy);
+            }
+        }
+    }
+
+    private void click(int slot, int button, ClickType type) {
+        if (this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, type, this.player);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double rawMx, double rawMy, int button) {
+        double mx = vx(rawMx);
+        double my = vy(rawMy);
+        int s = slotAt(mx, my);
+        if (s >= 0) {
+            long now = System.currentTimeMillis();
+            boolean dbl = button == 0 && s == lastClickSlot && now - lastClickTime < 250L;
+            lastClickTime = now;
+            lastClickSlot = s;
+            if (hasShiftDown()) {
+                click(s, button, ClickType.QUICK_MOVE);
+            } else if (button == 1 && menu.getCarried().isEmpty() && !menu.getSlot(s).getItem().isEmpty()) {
+                // hold RMB: hover-loot wheel (handled in render)
+            } else if (dbl && !menu.getCarried().isEmpty()) {
+                click(s, button, ClickType.PICKUP_ALL);
+            } else {
+                click(s, button, ClickType.PICKUP);
+            }
+            return true;
+        }
+        boolean outside = mx < ox - 6 || mx > ox + W + 6 || my < oy - 6 || my > oy + H + 6;
+        if (outside && !menu.getCarried().isEmpty()) {
+            click(-999, button, ClickType.PICKUP);
+            return true;
+        }
+        return super.mouseClicked(rawMx, rawMy, button);
+    }
+
+    /** Fast move: storage -> first free belt slot, belt/armor/other -> normal quick move. */
+    private void quickMove(int idx) {
+        ItemStack st = menu.getSlot(idx).getItem();
+        int belt = ClientConfig.BELT_SIZE.get();
+        boolean inBelt = idx >= 36 && idx < 36 + belt;
+        boolean storage = (idx >= 9 && idx <= 35) || (idx >= 36 + belt && idx <= 44);
+        if (storage && !(st.getItem() instanceof ArmorItem)) {
+            for (int i = 0; i < belt; i++) {
+                if (this.player.getInventory().getItem(i).isEmpty()) {
+                    click(idx, i, ClickType.SWAP);
+                    return;
+                }
+            }
+            click(idx, 0, ClickType.QUICK_MOVE);
+        } else if (inBelt || storage || idx >= 0) {
+            click(idx, 0, ClickType.QUICK_MOVE);
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (this.minecraft != null) {
+            if (this.minecraft.options.keyInventory.matches(key, scan)) {
+                this.onClose();
+                return true;
+            }
+            if (hovered >= 0) {
+                if (key == GLFW.GLFW_KEY_H && menu.getCarried().isEmpty()) {
+                    return true; // hold H: hover-loot wheel (handled in render)
+                }
+                for (int i = 0; i < 9; i++) {
+                    if (this.minecraft.options.keyHotbarSlots[i].matches(key, scan)) {
+                        click(hovered, i, ClickType.SWAP);
+                        return true;
+                    }
+                }
+                if (this.minecraft.options.keySwapOffhand.matches(key, scan)) {
+                    click(hovered, 40, ClickType.SWAP);
+                    return true;
+                }
+                if (this.minecraft.options.keyDrop.matches(key, scan)) {
+                    click(hovered, hasControlDown() ? 1 : 0, ClickType.THROW);
+                    return true;
+                }
+            }
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public void onClose() {
+        this.player.closeContainer();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

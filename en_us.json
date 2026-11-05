@@ -1,0 +1,8 @@
+{
+  "gui.rustinventory.inventory": "INVENTORY",
+  "gui.rustinventory.belt": "BELT",
+  "gui.rustinventory.clothing": "CLOTHING",
+  "gui.rustinventory.character": "CHARACTER",
+  "gui.rustinventory.craft": "CRAFT",
+  "gui.rustinventory.loot_all": "LOOT ALL"
+}

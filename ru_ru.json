@@ -1,0 +1,8 @@
+{
+  "gui.rustinventory.inventory": "ИНВЕНТАРЬ",
+  "gui.rustinventory.belt": "ПОЯС",
+  "gui.rustinventory.clothing": "ОДЕЖДА",
+  "gui.rustinventory.character": "ПЕРСОНАЖ",
+  "gui.rustinventory.craft": "КРАФТ",
+  "gui.rustinventory.loot_all": "ВЗЯТЬ ВСЁ"
+}

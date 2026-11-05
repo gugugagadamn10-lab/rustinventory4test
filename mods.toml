@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="rustinventory"
+version="1.0.0"
+displayName="Rust Inventory"
+description='''Inventory screen in the style of Rust: belt, backpack grid, 4 clothing (armor) slots and a CRAFT button that presses Q and closes the inventory.'''
+
+[[dependencies.rustinventory]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.rustinventory]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="CLIENT"
