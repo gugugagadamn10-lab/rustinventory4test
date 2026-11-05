@@ -9,5 +9,9 @@
   "gui.rustinventory.shop": "SHOP",
   "gui.rustinventory.for_sale": "FOR SALE",
   "gui.rustinventory.cost": "COST",
-  "gui.rustinventory.free": "FREE"
+  "gui.rustinventory.free": "FREE",
+  "item.rustinventory.metal_mask": "Metal Facemask",
+  "item.rustinventory.metal_chestplate": "Metal Chest Plate",
+  "item.rustinventory.metal_kilt": "Metal Kilt",
+  "item.rustinventory.metal_boots": "Metal Boots"
 }

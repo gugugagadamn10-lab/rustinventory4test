@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="rustinventory"
-version="1.0.0"
+version="1.1.0"
 displayName="Rust Inventory"
 description='''Inventory screen in the style of Rust: belt, backpack grid, 4 clothing (armor) slots and a CRAFT button that presses Q and closes the inventory.'''
 
@@ -21,3 +21,10 @@ mandatory=true
 versionRange="[1.20.1,1.21)"
 ordering="NONE"
 side="CLIENT"
+
+[[dependencies.rustinventory]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.2,)"
+ordering="NONE"
+side="BOTH"
