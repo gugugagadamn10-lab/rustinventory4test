@@ -51,3 +51,27 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// --- flat repository layout support (all files uploaded to the repo root) ---
+sourceSets {
+    main {
+        java {
+            srcDirs = ['.']
+            include '*.java'
+        }
+    }
+}
+
+processResources {
+    from('.') {
+        include 'mods.toml'
+        into 'META-INF'
+    }
+    from('.') {
+        include 'pack.mcmeta'
+    }
+    from('.') {
+        include 'en_us.json', 'ru_ru.json'
+        into 'assets/rustinventory/lang'
+    }
+}
