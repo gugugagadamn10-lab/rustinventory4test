@@ -1,7 +1,6 @@
 package com.rustinv;
 
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,7 +16,6 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class RustArmorItem extends ArmorItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
 
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props) {
         super(material, type, props);
@@ -38,11 +36,6 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
                 return this.renderer;
             }
         });
-    }
-
-    @Override
-    public Supplier<Object> getRenderProvider() {
-        return this.renderProvider;
     }
 
     @Override
