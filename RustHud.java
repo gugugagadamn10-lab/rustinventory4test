@@ -85,6 +85,14 @@ public class RustHud {
         bar(g, font, bx, by + 2 * (BAR_H + BAR_GAP), p.getArmorValue(), 20.0F, 0xFF3F8CCB,
                 String.valueOf(p.getArmorValue()));
 
+        // while a Rust screen is open the belt is shown inside it, so hide this one
+        if (mc.screen instanceof RustInventoryScreen || mc.screen instanceof RustLootScreen) {
+            return;
+        }
+
+        if (mc.screen instanceof RustInventoryScreen || mc.screen instanceof RustLootScreen) {
+            return; // the belt is part of the open inventory, no second copy
+        }
         // belt: hotbar slots 1-6 (+ one extra box when slots 7-9 are selected)
         int selected = p.getInventory().selected;
         int belt = Math.min(6, ClientConfig.BELT_SIZE.get());

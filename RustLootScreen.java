@@ -265,8 +265,9 @@ public class RustLootScreen extends Screen {
             return true;
         }
         boolean outside = mx < ox - 6 || mx > ox + W + 6 || my < oy - 6 || my > oy + h + 6;
-        if (outside && !menu.getCarried().isEmpty()) {
-            click(-999, button, ClickType.PICKUP);
+        if (!menu.getCarried().isEmpty()) {
+            // any click outside the slots (LMB or RMB) throws the whole carried stack out
+            click(-999, 0, ClickType.PICKUP);
             return true;
         }
         return super.mouseClicked(rawMx, rawMy, button);
