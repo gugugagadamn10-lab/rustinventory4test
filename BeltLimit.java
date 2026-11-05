@@ -38,6 +38,9 @@ public class BeltLimit {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
         int belt = ClientConfig.BELT_SIZE.get();
         if (belt >= 9 || !RustHud.active()) {
             return;

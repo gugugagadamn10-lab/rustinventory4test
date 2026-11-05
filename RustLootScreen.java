@@ -43,6 +43,7 @@ public class RustLootScreen extends Screen {
     private float scale = 1.0F;
     private int ox;
     private int oy;
+    private long openedAt = 0L;
     private int hovered = -1;
     private int hoverCx;
     private int hoverCy;
@@ -58,6 +59,10 @@ public class RustLootScreen extends Screen {
 
     @Override
     protected void init() {
+        if (openedAt == 0L) {
+            openedAt = net.minecraft.Util.getMillis();
+            RustFx.blurOn();
+        }
         slots.clear();
         int corpseCount = 0;
         int beltY = GRID_Y + 5 * CELL + 10;
@@ -122,10 +127,15 @@ public class RustLootScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int rawMx, int rawMy, float partial) {
-        this.renderBackground(g);
+        float fx = RustFx.fade(openedAt);
+        RustFx.tint(g, this.width, this.height, fx);
         int mx = (int) vx(rawMx);
         int my = (int) vy(rawMy);
         g.pose().pushPose();
+        float pop = 0.96F + 0.04F * fx;
+        g.pose().translate(this.width / 2.0F, this.height / 2.0F, 0.0F);
+        g.pose().scale(pop, pop, 1.0F);
+        g.pose().translate(-this.width / 2.0F, -this.height / 2.0F, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
 
         g.drawString(this.font, this.title, ox, oy + 30, TITLE_COLOR, true);
@@ -291,6 +301,12 @@ public class RustLootScreen extends Screen {
     @Override
     public void onClose() {
         this.player.closeContainer();
+    }
+
+    @Override
+    public void removed() {
+        RustFx.blurOff();
+        super.removed();
     }
 
     @Override

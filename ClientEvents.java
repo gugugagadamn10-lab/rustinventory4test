@@ -5,6 +5,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -27,6 +31,15 @@ public class ClientEvents {
                 && Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isSpectator()) {
             event.setNewScreen(new RustLootScreen(acs.getMenu(), acs.getTitle()));
             return;
+        }
+        if (ns instanceof ContainerScreen cs && Minecraft.getInstance().player != null
+                && !Minecraft.getInstance().player.isSpectator()) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.hitResult instanceof BlockHitResult bhr && mc.level != null
+                    && mc.level.getBlockState(bhr.getBlockPos()).is(Blocks.BARREL)) {
+                event.setNewScreen(new RustLootScreen(cs.getMenu(), Component.translatable("gui.rustinventory.heli_crate")));
+                return;
+            }
         }
         if (event.getNewScreen() != null && event.getNewScreen().getClass() == InventoryScreen.class) {
             LocalPlayer player = Minecraft.getInstance().player;

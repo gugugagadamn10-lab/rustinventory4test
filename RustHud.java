@@ -62,6 +62,13 @@ public class RustHud {
     }
 
     static void render(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
+        try {
+            render0(g, w, h);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static void render0(GuiGraphics g, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (!active() || mc.options.hideGui) {
             return;

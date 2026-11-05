@@ -74,4 +74,8 @@ processResources {
         include 'en_us.json', 'ru_ru.json'
         into 'assets/rustinventory/lang'
     }
+    from('.') {
+        include 'rust_blur.json'
+        into 'assets/rustinventory/shaders/post'
+    }
 }

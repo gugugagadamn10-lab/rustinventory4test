@@ -38,7 +38,7 @@ public class HoverLoot {
             slot = hoveredSlot;
             start = now;
         }
-        progress = Math.min(1.0F, (now - start) / (float) Math.max(50, ClientConfig.HOVER_MS.get()));
+        progress = Math.max(0.06F, Math.min(1.0F, (now - start) / (float) Math.max(50, ClientConfig.HOVER_MS.get())));
         if (progress >= 1.0F) {
             slot = -1;
             progress = 0;
@@ -56,7 +56,7 @@ public class HoverLoot {
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
         b.vertex(m, cx, cy, 0.0F).color(rr, gg, bb, a).endVertex();
-        for (int i = 0; i <= segs; i++) {
+        for (int i = segs; i >= 0; i--) { // counter-clockwise on screen so it is never culled
             float ang = from + sweep * i / segs;
             b.vertex(m, cx + (float) Math.cos(ang) * r, cy + (float) Math.sin(ang) * r, 0.0F).color(rr, gg, bb, a).endVertex();
         }
@@ -72,13 +72,18 @@ public class HoverLoot {
         g.pose().translate(0.0F, 0.0F, 400.0F);
         Matrix4f m = g.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.disableCull();
+        RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         float start = (float) (-Math.PI / 2);
-        fan(m, cx, cy, 10.0F, 0.0F, (float) (Math.PI * 2), 32, 0xB0000000);
-        fan(m, cx, cy, 9.0F, start, (float) (Math.PI * 2) * progress, Math.max(2, (int) (progress * 40)), 0xF0E08A1E);
-        fan(m, cx, cy, 5.0F, 0.0F, (float) (Math.PI * 2), 24, 0xE0000000);
+        fan(m, cx, cy, 11.0F, 0.0F, (float) (Math.PI * 2), 32, 0xB0000000);
+        fan(m, cx, cy, 10.0F, start, (float) (Math.PI * 2) * progress, Math.max(2, (int) (progress * 40)), 0xF0E08A1E);
+        fan(m, cx, cy, 6.0F, 0.0F, (float) (Math.PI * 2), 24, 0xE0000000);
         RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
         g.pose().popPose();
     }
 }
