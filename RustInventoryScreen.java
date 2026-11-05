@@ -64,8 +64,7 @@ public class RustInventoryScreen extends Screen {
     private int oy;
     private long openedAt = 0L;
     private int hovered = -1;
-    private int hoverCx;
-    private int hoverCy;
+    private final java.util.Map<Integer, int[]> centers = new java.util.HashMap<>();
     private final HoverLoot hoverLoot = new HoverLoot();
     private long lastClickTime = 0;
     private int lastClickSlot = -1;
@@ -188,16 +187,16 @@ public class RustInventoryScreen extends Screen {
 
         // slots
         hovered = -1;
+        centers.clear();
         int selected = this.player.getInventory().selected;
         for (int[] s : slots) {
             int idx = s[0];
             int x = ox + s[1];
             int y = oy + s[2];
             boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
+            centers.put(idx, new int[] {x + BOX / 2, y + BOX / 2});
             if (over) {
                 hovered = idx;
-                hoverCx = x + BOX / 2;
-                hoverCy = y + BOX / 2;
             }
             g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
             outline(g, x, y, BOX, BOX, SLOT_BORDER);
@@ -223,10 +222,9 @@ public class RustInventoryScreen extends Screen {
 
         // hover-loot wheel
         boolean hasItem = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty();
-        if (hoverLoot.tick(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding())) {
-            quickMove(hovered);
-        }
-        hoverLoot.draw(g, hoverCx, hoverCy);
+        hoverLoot.update(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding(),
+                i -> !menu.getSlot(i).getItem().isEmpty(), this::quickMove);
+        hoverLoot.draw(g, centers);
 
         // carried stack follows the cursor
         ItemStack carried = menu.getCarried();

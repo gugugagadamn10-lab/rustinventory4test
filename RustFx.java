@@ -23,8 +23,8 @@ public final class RustFx {
     }
 
     public static void tint(GuiGraphics g, int w, int h, float fade) {
-        int top = ((int) (0xB0 * fade) << 24) | 0x06200E;
-        int bottom = ((int) (0xD0 * fade) << 24) | 0x03120A;
+        int top = ((int) (0x2A * fade) << 24) | 0x0A2A12;
+        int bottom = ((int) (0x44 * fade) << 24) | 0x06200E;
         g.fillGradient(0, 0, w, h, top, bottom);
     }
 

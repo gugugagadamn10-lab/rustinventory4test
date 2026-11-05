@@ -15,8 +15,13 @@ import org.lwjgl.glfw.GLFW;
 
 /** Hold H or the right mouse button over an item: a wheel fills up and then the item is moved. */
 public class HoverLoot {
-    private int slot = -1;
-    private long start;
+    private static final int LIME = 0xFF8CD326;
+    private static final int DARK = 0xE02B3A12;
+    private static final int RING = 0xB0000000;
+
+    private final java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+    private final java.util.Map<Integer, Long> recent = new java.util.HashMap<>();
+    private long headStart;
     private float progress;
 
     /** True while the hover-loot key (H) or the right mouse button is held. */
@@ -26,29 +31,43 @@ public class HoverLoot {
                 || GLFW.glfwGetMouseButton(w, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
     }
 
-    /** Call once per frame. Returns true on the frame the wheel is full (move the item now). */
-    public boolean tick(int hoveredSlot, boolean hasItem, boolean holding) {
-        if (!holding || hoveredSlot < 0 || !hasItem) {
-            slot = -1;
-            progress = 0;
-            return false;
-        }
+    /**
+     * Call once per frame. While the key is held, hovered items join a queue. The queue keeps running even after
+     * the mouse moves away or the key is released; each item takes hoverLootMs and is then passed to onDone.
+     */
+    public void update(int hoveredSlot, boolean hasItem, boolean holding,
+            java.util.function.IntPredicate stillValid, java.util.function.IntConsumer onDone) {
         long now = Util.getMillis();
-        if (slot != hoveredSlot) {
-            slot = hoveredSlot;
-            start = now;
+        recent.values().removeIf(t -> now - t > 600L);
+        if (holding && hoveredSlot >= 0 && hasItem && !queue.contains(hoveredSlot)
+                && !recent.containsKey(hoveredSlot) && queue.size() < 60) {
+            if (queue.isEmpty()) {
+                headStart = now;
+            }
+            queue.addLast(hoveredSlot);
         }
-        progress = Math.max(0.06F, Math.min(1.0F, (now - start) / (float) Math.max(50, ClientConfig.HOVER_MS.get())));
-        if (progress >= 1.0F) {
-            slot = -1;
-            progress = 0;
-            return true;
+        while (!queue.isEmpty() && !stillValid.test(queue.peekFirst())) {
+            queue.pollFirst();
+            headStart = now;
         }
-        return false;
+        if (queue.isEmpty()) {
+            progress = 0.0F;
+            return;
+        }
+        float p = (now - headStart) / (float) Math.max(50, ClientConfig.HOVER_MS.get());
+        if (p >= 1.0F) {
+            int head = queue.pollFirst();
+            recent.put(head, now);
+            progress = 0.0F;
+            headStart = now;
+            onDone.accept(head);
+        } else {
+            progress = Math.max(0.05F, p);
+        }
     }
 
-    public float progress() {
-        return progress;
+    public boolean isQueued() {
+        return !queue.isEmpty();
     }
 
     private static void fan(Matrix4f m, float cx, float cy, float r, float from, float sweep, int segs, int argb) {
@@ -63,9 +82,9 @@ public class HoverLoot {
         Tesselator.getInstance().end();
     }
 
-    /** Draws the filling wheel centred on (cx, cy). */
-    public void draw(GuiGraphics g, int cx, int cy) {
-        if (progress <= 0.0F) {
+    /** Draws a Rust-style green marker on every queued item; the first one fills up. */
+    public void draw(GuiGraphics g, java.util.Map<Integer, int[]> centers) {
+        if (queue.isEmpty()) {
             return;
         }
         g.pose().pushPose();
@@ -77,10 +96,25 @@ public class HoverLoot {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        float start = (float) (-Math.PI / 2);
-        fan(m, cx, cy, 11.0F, 0.0F, (float) (Math.PI * 2), 32, 0xB0000000);
-        fan(m, cx, cy, 10.0F, start, (float) (Math.PI * 2) * progress, Math.max(2, (int) (progress * 40)), 0xF0E08A1E);
-        fan(m, cx, cy, 6.0F, 0.0F, (float) (Math.PI * 2), 24, 0xE0000000);
+        float top = (float) (-Math.PI / 2);
+        float full = (float) (Math.PI * 2);
+        boolean first = true;
+        for (int idx : queue) {
+            int[] c = centers.get(idx);
+            if (c == null) {
+                first = false;
+                continue;
+            }
+            fan(m, c[0], c[1], 10.0F, 0.0F, full, 32, RING);
+            if (first) {
+                fan(m, c[0], c[1], 8.5F, 0.0F, full, 32, DARK);
+                fan(m, c[0], c[1], 8.5F, top, full * progress, Math.max(2, (int) (progress * 40)), LIME);
+            } else {
+                fan(m, c[0], c[1], 8.5F, 0.0F, full, 32, LIME);
+                fan(m, c[0], c[1], 3.0F, 0.0F, full, 16, DARK);
+            }
+            first = false;
+        }
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();

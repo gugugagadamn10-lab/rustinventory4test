@@ -45,8 +45,7 @@ public class RustLootScreen extends Screen {
     private int oy;
     private long openedAt = 0L;
     private int hovered = -1;
-    private int hoverCx;
-    private int hoverCy;
+    private final java.util.Map<Integer, int[]> centers = new java.util.HashMap<>();
     private long lastClickTime;
     private int lastClickSlot = -1;
     private final HoverLoot hoverLoot = new HoverLoot();
@@ -145,22 +144,16 @@ public class RustLootScreen extends Screen {
         int beltY = GRID_Y + 5 * CELL + 10;
         g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + COLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
 
-        // LOOT ALL button
-        boolean bo = overButton(mx, my);
-        g.fill(btnX(), btnY(), btnX() + btnW(), btnY() + btnH(), bo ? BTN_HOVER : BTN);
-        Component label = Component.translatable("gui.rustinventory.loot_all");
-        g.drawString(this.font, label, btnX() + (btnW() - this.font.width(label)) / 2, btnY() + 6, 0xFFFFFFFF, true);
-
         hovered = -1;
+        centers.clear();
         int selected = this.player.getInventory().selected;
         for (int[] s : slots) {
             int x = ox + s[1];
             int y = oy + s[2];
             boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
+            centers.put(s[0], new int[] {x + BOX / 2, y + BOX / 2});
             if (over) {
                 hovered = s[0];
-                hoverCx = x + BOX / 2;
-                hoverCy = y + BOX / 2;
             }
             g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
             outline(g, x, y, BOX, BOX, SLOT_BORDER);
@@ -179,10 +172,9 @@ public class RustLootScreen extends Screen {
         }
 
         boolean hasItem = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty();
-        if (hoverLoot.tick(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding())) {
-            quickMove(hovered);
-        }
-        hoverLoot.draw(g, hoverCx, hoverCy);
+        hoverLoot.update(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding(),
+                i -> !menu.getSlot(i).getItem().isEmpty(), this::quickMove);
+        hoverLoot.draw(g, centers);
 
         ItemStack carried = menu.getCarried();
         if (!carried.isEmpty()) {
@@ -229,24 +221,10 @@ public class RustLootScreen extends Screen {
         }
     }
 
-    private void lootAll() {
-        for (int[] s : slots) {
-            if (s[4] == 0 && !menu.getSlot(s[0]).getItem().isEmpty()) {
-                click(s[0], 0, ClickType.QUICK_MOVE);
-            }
-        }
-    }
-
     @Override
     public boolean mouseClicked(double rawMx, double rawMy, int button) {
         double mx = vx(rawMx);
         double my = vy(rawMy);
-        if (overButton(mx, my)) {
-            if (button == 0) {
-                lootAll();
-            }
-            return true;
-        }
         int s = slotAt(mx, my);
         if (s >= 0) {
             long now = System.currentTimeMillis();
