@@ -5,5 +5,9 @@
   "gui.rustinventory.character": "ПЕРСОНАЖ",
   "gui.rustinventory.craft": "КРАФТ",
   "gui.rustinventory.loot_all": "ВЗЯТЬ ВСЁ",
-  "gui.rustinventory.heli_crate": "ЯЩИКИ ВЕРТОЛЁТА"
+  "gui.rustinventory.heli_crate": "ЯЩИКИ ВЕРТОЛЁТА",
+  "gui.rustinventory.shop": "МАГАЗИН",
+  "gui.rustinventory.for_sale": "ПРОДАЁТСЯ",
+  "gui.rustinventory.cost": "ЦЕНА",
+  "gui.rustinventory.free": "БЕСПЛАТНО"
 }

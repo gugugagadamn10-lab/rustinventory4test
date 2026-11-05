@@ -23,12 +23,18 @@ public final class RustFx {
     }
 
     public static void tint(GuiGraphics g, int w, int h, float fade) {
-        int top = ((int) (0x2A * fade) << 24) | 0x0A2A12;
-        int bottom = ((int) (0x44 * fade) << 24) | 0x06200E;
-        g.fillGradient(0, 0, w, h, top, bottom);
+        float d = ClientConfig.BG_DIM.get() / 100.0F;
+        if (d <= 0.0F) {
+            return;
+        }
+        // flat light dim (like a dialogue screen), no heavy gradient
+        g.fill(0, 0, w, h, ((int) (255 * d * fade) << 24) | 0x08240E);
     }
 
     public static void blurOn() {
+        if (!ClientConfig.BG_BLUR.get()) {
+            return;
+        }
         try {
             Minecraft mc = Minecraft.getInstance();
             if (loadEffect == null) {

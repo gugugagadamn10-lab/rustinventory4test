@@ -5,5 +5,9 @@
   "gui.rustinventory.character": "CHARACTER",
   "gui.rustinventory.craft": "CRAFT",
   "gui.rustinventory.loot_all": "LOOT ALL",
-  "gui.rustinventory.heli_crate": "HELICOPTER CRATES"
+  "gui.rustinventory.heli_crate": "HELICOPTER CRATES",
+  "gui.rustinventory.shop": "SHOP",
+  "gui.rustinventory.for_sale": "FOR SALE",
+  "gui.rustinventory.cost": "COST",
+  "gui.rustinventory.free": "FREE"
 }

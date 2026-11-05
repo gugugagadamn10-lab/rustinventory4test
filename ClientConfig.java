@@ -6,6 +6,8 @@ public class ClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.IntValue BELT_SIZE;
     public static final ForgeConfigSpec.IntValue HOVER_MS;
+    public static final ForgeConfigSpec.IntValue BG_DIM;
+    public static final ForgeConfigSpec.BooleanValue BG_BLUR;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -13,6 +15,10 @@ public class ClientConfig {
                 .defineInRange("beltSize", 6, 1, 9);
         HOVER_MS = b.comment("How long (ms) H / right mouse button must be held over an item to move it (hover loot)")
                 .defineInRange("hoverLootMs", 300, 50, 3000);
+        BG_DIM = b.comment("Dark green dimming of the world behind menus, percent (0 = none)")
+                .defineInRange("dimPercent", 10, 0, 100);
+        BG_BLUR = b.comment("Blur the world behind menus")
+                .define("blurEnabled", true);
         SPEC = b.build();
     }
 }

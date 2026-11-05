@@ -7,7 +7,7 @@
             "outtarget": "swap",
             "uniforms": [
                 {"name": "BlurDir", "values": [1.0, 0.0]},
-                {"name": "Radius", "values": [3.0]}
+                {"name": "Radius", "values": [1.5]}
             ]
         },
         {
@@ -16,7 +16,7 @@
             "outtarget": "minecraft:main",
             "uniforms": [
                 {"name": "BlurDir", "values": [0.0, 1.0]},
-                {"name": "Radius", "values": [3.0]}
+                {"name": "Radius", "values": [1.5]}
             ]
         }
     ]

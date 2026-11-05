@@ -32,6 +32,12 @@ public class ClientEvents {
             event.setNewScreen(new RustLootScreen(acs.getMenu(), acs.getTitle()));
             return;
         }
+        if (ns instanceof AbstractContainerScreen<?> acs2
+                && ns.getClass().getName().equals("noppes.npcs.client.gui.player.GuiNPCTrader")
+                && Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isSpectator()) {
+            event.setNewScreen(new RustShopScreen(acs2.getMenu(), Component.translatable("gui.rustinventory.shop")));
+            return;
+        }
         if (ns instanceof ContainerScreen cs && Minecraft.getInstance().player != null
                 && !Minecraft.getInstance().player.isSpectator()) {
             Minecraft mc = Minecraft.getInstance();
