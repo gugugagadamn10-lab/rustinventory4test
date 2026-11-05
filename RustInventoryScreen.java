@@ -286,6 +286,7 @@ public class RustInventoryScreen extends Screen {
     /** Fast move: storage -> first free belt slot, belt/armor/other -> normal quick move. */
     private void quickMove(int idx) {
         ItemStack st = menu.getSlot(idx).getItem();
+        RustSounds.play(st);
         int belt = ClientConfig.BELT_SIZE.get();
         boolean inBelt = idx >= 36 && idx < 36 + belt;
         boolean storage = (idx >= 9 && idx <= 35) || (idx >= 36 + belt && idx <= 44);

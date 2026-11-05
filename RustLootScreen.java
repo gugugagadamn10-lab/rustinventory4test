@@ -205,6 +205,7 @@ public class RustLootScreen extends Screen {
         if (idx < 0 || menu.getSlot(idx).getItem().isEmpty()) {
             return;
         }
+        RustSounds.play(menu.getSlot(idx).getItem());
         if (!isPlayerSlot(idx)) {
             click(idx, 0, ClickType.QUICK_MOVE);
             return;

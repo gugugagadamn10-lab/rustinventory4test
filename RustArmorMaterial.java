@@ -8,9 +8,9 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
-/** "High quality metal" armor tier: between diamond and netherite. */
+/** "High quality metal" armor tier: same stats as iron armor. */
 public enum RustArmorMaterial implements ArmorMaterial {
-    HQM("hqm", 40, new int[] {3, 8, 6, 3}, 14, SoundEvents.ARMOR_EQUIP_NETHERITE, 3.0F, 0.05F,
+    HQM("hqm", 15, new int[] {2, 6, 5, 2}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
             () -> Ingredient.of(Items.IRON_INGOT));
 
     private static final int[] BASE_DURABILITY = {11, 16, 15, 13}; // helmet, chest, legs, boots (ArmorItem.Type order)

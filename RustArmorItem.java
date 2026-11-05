@@ -2,6 +2,7 @@ package com.rustinv;
 
 import java.util.function.Consumer;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
@@ -19,6 +20,12 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
 
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props) {
         super(material, type, props);
+    }
+
+    /** Vanilla armor layer asks for a texture; point it at our single armor sheet. */
+    @Override
+    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+        return RustInventoryMod.MODID + ":textures/armor/rust_armor.png";
     }
 
     @Override
