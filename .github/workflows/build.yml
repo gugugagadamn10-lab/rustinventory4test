@@ -11,7 +11,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.1.1
+      - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: rustinventory-jar
