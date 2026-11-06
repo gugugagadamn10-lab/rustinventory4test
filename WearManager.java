@@ -78,7 +78,7 @@ public final class WearManager {
             if (addSlot == null) {
                 addSlot = ObfuscationReflectionHelper.findMethod(AbstractContainerMenu.class, "m_38897_", Slot.class);
             }
-            for (WearSlot w : new WearSlot[] {WearSlot.FACE, WearSlot.TORSO, WearSlot.HANDS}) {
+            for (WearSlot w : new WearSlot[] {WearSlot.FACE, WearSlot.TORSO, WearSlot.HANDS, WearSlot.PANTS}) {
                 addSlot.invoke(m, new WearSlotSlot(p, c, w.extraIndex, w));
             }
         } catch (Exception e) {
@@ -112,6 +112,15 @@ public final class WearManager {
             }
         }
         return false;
+    }
+
+    /** Where an item really goes: a second leg item goes to the free "under" leg slot. */
+    public static WearSlot targetSlot(Player p, ItemStack st) {
+        WearSlot s = WearSlot.of(st);
+        if (s == WearSlot.LEGS && !worn(p, WearSlot.LEGS).isEmpty() && worn(p, WearSlot.PANTS).isEmpty()) {
+            return WearSlot.PANTS;
+        }
+        return s;
     }
 
     public static SimpleContainer extras(Player p) {

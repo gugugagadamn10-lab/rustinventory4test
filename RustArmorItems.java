@@ -15,7 +15,7 @@ public final class RustArmorItems {
 
     public static final RegistryObject<Item> METAL_MASK = ITEMS.register("metal_mask",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties().rarity(Rarity.RARE),
-                    "rust_armor", "rust_armor", WearSlot.FACE));
+                    "rust_armor", "rust_armor", null).blocking(WearSlot.FACE));
     public static final RegistryObject<Item> METAL_CHESTPLATE = ITEMS.register("metal_chestplate",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
     public static final RegistryObject<Item> METAL_KILT = ITEMS.register("metal_kilt",
@@ -43,12 +43,19 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.WOOD_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "wooden_gloves", "wooden_armor", WearSlot.HANDS));
 
+    public static final RegistryObject<Item> HOODIE = ITEMS.register("hoodie",
+            () -> new RustArmorItem(RustArmorMaterial.HOODIE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "hoodie", "hoodie", WearSlot.TORSO));
+    public static final RegistryObject<Item> ROADSIGN_GLOVES = ITEMS.register("roadsign_gloves",
+            () -> new RustArmorItem(RustArmorMaterial.ROADSIGN_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "roadsign_gloves", "roadsign_gloves", WearSlot.HANDS));
+
     private RustArmorItems() {
     }
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
-        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants, wooden_helmet, wooden_chest, wooden_legs, wooden_gloves");
+        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants, wooden_helmet, wooden_chest, wooden_legs, wooden_gloves, hoodie, roadsign_gloves");
         bus.addListener(RustArmorItems::addToTab);
     }
 
@@ -65,6 +72,8 @@ public final class RustArmorItems {
             e.accept(WOODEN_CHEST);
             e.accept(WOODEN_LEGS);
             e.accept(WOODEN_GLOVES);
+            e.accept(HOODIE);
+            e.accept(ROADSIGN_GLOVES);
         }
     }
 }

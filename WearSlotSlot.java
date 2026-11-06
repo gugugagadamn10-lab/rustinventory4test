@@ -18,7 +18,7 @@ public class WearSlotSlot extends Slot {
 
     @Override
     public boolean mayPlace(ItemStack stack) {
-        return WearSlot.of(stack) == wear && !WearManager.conflict(owner, wear, stack);
+        return wear.accepts(WearSlot.of(stack)) && !WearManager.conflict(owner, wear, stack);
     }
 
     @Override

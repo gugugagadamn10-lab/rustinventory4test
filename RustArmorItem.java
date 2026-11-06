@@ -75,17 +75,17 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     @Override
     public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
-        if (WearManager.conflict(player, this.wear, player.getItemInHand(hand))) {
+        WearSlot target = WearManager.targetSlot(player, player.getItemInHand(hand));
+        if (WearManager.conflict(player, target, player.getItemInHand(hand))) {
             if (!level.isClientSide) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.rustinventory.conflict")
                         .withStyle(net.minecraft.ChatFormatting.RED), true);
             }
             return net.minecraft.world.InteractionResultHolder.fail(player.getItemInHand(hand));
         }
-        if (this.wear.isExtra()) {
-            ItemStack st = player.getItemInHand(hand);
+        if (target != null && target.isExtra()) {
             if (!level.isClientSide) {
-                WearManager.equipExtra(player, hand, this.wear);
+                WearManager.equipExtra(player, hand, target);
             }
             return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
         }

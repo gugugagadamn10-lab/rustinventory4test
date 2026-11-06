@@ -11,11 +11,12 @@ public enum WearSlot {
     TORSO(47, 1, "torso"),
     CHEST(6, -1, "chest"),
     HANDS(48, 2, "hands"),
+    PANTS(49, 3, "pants"),
     LEGS(7, -1, "legs"),
     FEET(8, -1, "feet");
 
     public static final int FIRST_EXTRA_MENU_INDEX = 46;
-    public static final int EXTRA_COUNT = 3;
+    public static final int EXTRA_COUNT = 4;
 
     public final int menuIndex;
     /** index in the extra container, -1 = backed by the vanilla armor slot */
@@ -26,6 +27,11 @@ public enum WearSlot {
         this.menuIndex = menuIndex;
         this.extraIndex = extraIndex;
         this.id = id;
+    }
+
+    /** Can an item made for slot `item` be put into this slot? Both leg slots take any leg clothing. */
+    public boolean accepts(WearSlot item) {
+        return item == this || (this == PANTS && item == LEGS) || (this == LEGS && item == PANTS);
     }
 
     public boolean isExtra() {

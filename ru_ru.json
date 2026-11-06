@@ -28,5 +28,8 @@
   "gui.rustinventory.slot.chest": "Грудь",
   "gui.rustinventory.slot.hands": "Руки",
   "gui.rustinventory.slot.legs": "Ноги",
-  "gui.rustinventory.slot.feet": "Ступни"
+  "gui.rustinventory.slot.feet": "Ступни",
+  "item.rustinventory.hoodie": "Толстовка",
+  "item.rustinventory.roadsign_gloves": "Перчатки из дорожных знаков",
+  "gui.rustinventory.slot.pants": "Ноги (под одеждой)"
 }

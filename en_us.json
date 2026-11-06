@@ -28,5 +28,8 @@
   "gui.rustinventory.slot.chest": "Chest",
   "gui.rustinventory.slot.hands": "Hands",
   "gui.rustinventory.slot.legs": "Legs",
-  "gui.rustinventory.slot.feet": "Feet"
+  "gui.rustinventory.slot.feet": "Feet",
+  "item.rustinventory.hoodie": "Hoodie",
+  "item.rustinventory.roadsign_gloves": "Road Sign Gloves",
+  "gui.rustinventory.slot.pants": "Legs (under)"
 }

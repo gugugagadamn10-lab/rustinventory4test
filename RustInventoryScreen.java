@@ -38,7 +38,7 @@ public class RustInventoryScreen extends Screen {
     private static final int RIGHT_W = 130;
     private static final int GAP = 14;
     private static final int W = LEFT_W + GAP + GRID_W + GAP + RIGHT_W;
-    private static final int H = 200;
+    private static final int H = 212;
 
     private static final int GRID_X = LEFT_W + GAP;
     private static final int RIGHT_X = GRID_X + GRID_W + GAP;
@@ -48,7 +48,7 @@ public class RustInventoryScreen extends Screen {
     /** 7 Rust clothing slots: vertical column at the left edge, top to bottom. */
     private static final int WEAR_Y = 8;
     private static final WearSlot[] WEAR_ORDER = {WearSlot.HEAD, WearSlot.FACE, WearSlot.TORSO, WearSlot.CHEST,
-            WearSlot.HANDS, WearSlot.LEGS, WearSlot.FEET};
+            WearSlot.HANDS, WearSlot.PANTS, WearSlot.LEGS, WearSlot.FEET};
     private static final int OFFHAND_X = LEFT_W - CELL;
     private static final int CHAR_X = CELL + (LEFT_W - CELL) / 2;
 
@@ -216,12 +216,7 @@ public class RustInventoryScreen extends Screen {
             ItemStack st = menu.getSlot(idx).getItem();
             if (st.isEmpty()) {
                 WearSlot ws = WearSlot.byMenuIndex(idx);
-                ResourceLocation icon = ws != null && ws.isExtra() ? null : emptyIcon(idx);
-                if (ws != null && ws.isExtra()) {
-                    String lbl = Component.translatable("gui.rustinventory.slot." + ws.id).getString();
-                    g.drawCenteredString(this.font, lbl.substring(0, Math.min(2, lbl.length())),
-                            x + BOX / 2, y + BOX / 2 - 4, 0x66FFFFFF);
-                }
+                ResourceLocation icon = ws != null ? null : emptyIcon(idx);
                 if (icon != null) {
                     TextureAtlasSprite sprite = this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(icon);
                     g.blit(x + 3, y + 3, 0, 16, 16, sprite);
@@ -310,7 +305,7 @@ public class RustInventoryScreen extends Screen {
     private void quickMove(int idx) {
         ItemStack st = menu.getSlot(idx).getItem();
         RustSounds.play(st);
-        WearSlot own = WearSlot.of(st);
+        WearSlot own = WearManager.targetSlot(this.player, st);
         if (own != null && WearSlot.byMenuIndex(idx) == null && own.menuIndex < menu.slots.size()) {
             // clothing in storage: pick up, drop into its own slot (swaps), put the old piece back
             click(idx, 0, ClickType.PICKUP);
