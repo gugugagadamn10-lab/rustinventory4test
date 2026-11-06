@@ -16,5 +16,16 @@
   "item.rustinventory.metal_boots": "Metal Boots",
   "item.rustinventory.coffee_helmet": "Coffee Can Helmet",
   "item.rustinventory.roadsign_jacket": "Road Sign Jacket",
-  "item.rustinventory.work_pants": "Pants"
+  "item.rustinventory.work_pants": "Pants",
+  "item.rustinventory.wooden_helmet": "Wooden Helmet",
+  "item.rustinventory.wooden_chest": "Wooden Chestplate",
+  "item.rustinventory.wooden_legs": "Wooden Pants",
+  "item.rustinventory.wooden_gloves": "Wooden Gloves",
+  "gui.rustinventory.slot.head": "Head",
+  "gui.rustinventory.slot.face": "Face",
+  "gui.rustinventory.slot.torso": "Torso",
+  "gui.rustinventory.slot.chest": "Chest",
+  "gui.rustinventory.slot.hands": "Hands",
+  "gui.rustinventory.slot.legs": "Legs",
+  "gui.rustinventory.slot.feet": "Feet"
 }

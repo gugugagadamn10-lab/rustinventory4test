@@ -11,7 +11,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 /** "High quality metal" armor tier: same stats as iron armor. */
 public enum RustArmorMaterial implements ArmorMaterial {
     HQM("hqm", 15, new int[] {2, 6, 5, 2}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
-            () -> Ingredient.of(Items.IRON_INGOT));
+            () -> Ingredient.of(Items.IRON_INGOT)),
+    WOOD("wood", 6, new int[] {1, 3, 2, 1}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
+            () -> Ingredient.of(net.minecraft.tags.ItemTags.PLANKS)),
+    /** gloves use the chestplate slot index of the material: keep it tiny. */
+    WOOD_GLOVES("wood_gloves", 5, new int[] {0, 1, 0, 0}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
+            () -> Ingredient.of(net.minecraft.tags.ItemTags.PLANKS));
 
     private static final int[] BASE_DURABILITY = {11, 16, 15, 13}; // helmet, chest, legs, boots (ArmorItem.Type order)
 

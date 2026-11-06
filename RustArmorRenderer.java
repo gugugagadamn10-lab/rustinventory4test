@@ -5,7 +5,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
 public class RustArmorRenderer extends GeoArmorRenderer<RustArmorItem> {
-    public RustArmorRenderer(String set) {
+    public RustArmorRenderer(String set, String texture) {
         super(new GeoModel<RustArmorItem>() {
             @Override
             public ResourceLocation getModelResource(RustArmorItem item) {
@@ -14,7 +14,7 @@ public class RustArmorRenderer extends GeoArmorRenderer<RustArmorItem> {
 
             @Override
             public ResourceLocation getTextureResource(RustArmorItem item) {
-                return new ResourceLocation(RustInventoryMod.MODID, "textures/armor/" + set + ".png");
+                return new ResourceLocation(RustInventoryMod.MODID, "textures/armor/" + texture + ".png");
             }
 
             @Override

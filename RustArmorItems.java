@@ -14,7 +14,8 @@ public final class RustArmorItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RustInventoryMod.MODID);
 
     public static final RegistryObject<Item> METAL_MASK = ITEMS.register("metal_mask",
-            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties().rarity(Rarity.RARE)));
+            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties().rarity(Rarity.RARE),
+                    "rust_armor", "rust_armor", WearSlot.FACE));
     public static final RegistryObject<Item> METAL_CHESTPLATE = ITEMS.register("metal_chestplate",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
     public static final RegistryObject<Item> METAL_KILT = ITEMS.register("metal_kilt",
@@ -29,12 +30,25 @@ public final class RustArmorItems {
     public static final RegistryObject<Item> WORK_PANTS = ITEMS.register("work_pants",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.LEGGINGS, new Item.Properties(), "rust_armor2"));
 
+    public static final RegistryObject<Item> WOODEN_HELMET = ITEMS.register("wooden_helmet",
+            () -> new RustArmorItem(RustArmorMaterial.WOOD, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "wooden_helmet", "wooden_armor", WearSlot.HEAD));
+    public static final RegistryObject<Item> WOODEN_CHEST = ITEMS.register("wooden_chest",
+            () -> new RustArmorItem(RustArmorMaterial.WOOD, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "wooden_chest", "wooden_armor", WearSlot.CHEST));
+    public static final RegistryObject<Item> WOODEN_LEGS = ITEMS.register("wooden_legs",
+            () -> new RustArmorItem(RustArmorMaterial.WOOD, ArmorItem.Type.LEGGINGS, new Item.Properties(),
+                    "wooden_legs", "wooden_armor", WearSlot.LEGS));
+    public static final RegistryObject<Item> WOODEN_GLOVES = ITEMS.register("wooden_gloves",
+            () -> new RustArmorItem(RustArmorMaterial.WOOD_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "wooden_gloves", "wooden_armor", WearSlot.HANDS));
+
     private RustArmorItems() {
     }
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
-        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants");
+        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants, wooden_helmet, wooden_chest, wooden_legs, wooden_gloves");
         bus.addListener(RustArmorItems::addToTab);
     }
 
@@ -47,6 +61,10 @@ public final class RustArmorItems {
             e.accept(COFFEE_HELMET);
             e.accept(ROADSIGN_JACKET);
             e.accept(WORK_PANTS);
+            e.accept(WOODEN_HELMET);
+            e.accept(WOODEN_CHEST);
+            e.accept(WOODEN_LEGS);
+            e.accept(WOODEN_GLOVES);
         }
     }
 }

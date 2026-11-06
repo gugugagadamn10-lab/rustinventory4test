@@ -19,20 +19,73 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private final String set;
+    private final String texture;
+    private final WearSlot wear;
 
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props) {
         this(material, type, props, "rust_armor");
     }
 
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props, String set) {
+        this(material, type, props, set, set, null);
+    }
+
+    /** set = geo name, texture = texture name, wear = Rust slot (null = by armor type). */
+    public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props, String set, String texture,
+            WearSlot wear) {
         super(material, type, props);
         this.set = set;
+        this.texture = texture;
+        if (wear != null) {
+            this.wear = wear;
+        } else {
+            switch (type) {
+                case HELMET: this.wear = WearSlot.HEAD; break;
+                case CHESTPLATE: this.wear = WearSlot.CHEST; break;
+                case LEGGINGS: this.wear = WearSlot.LEGS; break;
+                default: this.wear = WearSlot.FEET; break;
+            }
+        }
+    }
+
+    public WearSlot wearSlot() {
+        return this.wear;
+    }
+
+    public String geoName() {
+        return this.set;
+    }
+
+    public String textureName() {
+        return this.texture;
+    }
+
+    /** Extra Rust slots (face/torso/hands) are not vanilla armor slots: equip them into our own container. */
+    @Override
+    public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (this.wear.isExtra()) {
+            ItemStack st = player.getItemInHand(hand);
+            if (!level.isClientSide) {
+                WearManager.equipExtra(player, hand, this.wear);
+            }
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+        }
+        return super.use(level, player, hand);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level,
+            java.util.List<net.minecraft.network.chat.Component> tips, net.minecraft.world.item.TooltipFlag flag) {
+        tips.add(net.minecraft.network.chat.Component.translatable("gui.rustinventory.slot." + this.wear.id)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        super.appendHoverText(stack, level, tips, flag);
     }
 
     /** Vanilla armor layer asks for a texture; point it at our single armor sheet. */
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return RustInventoryMod.MODID + ":textures/armor/" + this.set + ".png";
+        return RustInventoryMod.MODID + ":textures/armor/" + this.texture + ".png";
     }
 
     @Override
@@ -44,7 +97,7 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
                     HumanoidModel<?> original) {
                 if (this.renderer == null) {
-                    this.renderer = new RustArmorRenderer(RustArmorItem.this.set);
+                    this.renderer = new RustArmorRenderer(RustArmorItem.this.set, RustArmorItem.this.texture);
                 }
                 this.renderer.prepForRender(entity, stack, slot, original);
                 return this.renderer;

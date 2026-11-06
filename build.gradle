@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.1.0'
+version = '1.2.0'
 group = 'com.rustinv'
 
 base {
@@ -87,7 +87,7 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor*.geo.json'
+        include 'rust_armor*.geo.json', 'wooden_*.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {
@@ -95,7 +95,7 @@ processResources {
         into 'assets/rustinventory/animations'
     }
     from('.') {
-        include 'rust_armor*.png'
+        include 'rust_armor*.png', 'wooden_armor.png'
         into 'assets/rustinventory/textures/armor'
     }
     from('.') {
@@ -110,5 +110,10 @@ processResources {
         include 'recipe_*.json'
         into 'data/rustinventory/recipes'
         rename { it.replace('recipe_', '') }
+    }
+    from('.') {
+        include 'item_*.json'
+        into 'assets/rustinventory/models/item'
+        rename { it.replace('item_', '') }
     }
 }

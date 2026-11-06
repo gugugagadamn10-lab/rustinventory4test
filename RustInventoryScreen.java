@@ -45,6 +45,12 @@ public class RustInventoryScreen extends Screen {
     private static final int GRID_Y = 42;
     private static final int BELT_Y = GRID_Y + ROWS * CELL + 10;
     private static final int ARMOR_Y = BELT_Y;
+    /** 7 Rust clothing slots: vertical column at the left edge, top to bottom. */
+    private static final int WEAR_Y = 8;
+    private static final WearSlot[] WEAR_ORDER = {WearSlot.HEAD, WearSlot.FACE, WearSlot.TORSO, WearSlot.CHEST,
+            WearSlot.HANDS, WearSlot.LEGS, WearSlot.FEET};
+    private static final int OFFHAND_X = LEFT_W - CELL;
+    private static final int CHAR_X = CELL + (LEFT_W - CELL) / 2;
 
     private static final int SLOT_BG = 0x66B4B4A0;
     private static final int SLOT_HOVER = 0x99DCDCC8;
@@ -99,11 +105,13 @@ public class RustInventoryScreen extends Screen {
         for (int c = 0; c < 6; c++) {
             slots.add(new int[] {36 + c, GRID_X + c * CELL, BELT_Y, c + 1});
         }
-        // clothing row under the character: 4 armor + offhand
-        for (int i = 0; i < 4; i++) {
-            slots.add(new int[] {5 + i, i * CELL, ARMOR_Y, 0});
+        // clothing column: head, face, torso, chest, hands, legs, feet
+        for (int i = 0; i < WEAR_ORDER.length; i++) {
+            if (WearManager.injected(this.player) || !WEAR_ORDER[i].isExtra()) {
+                slots.add(new int[] {WEAR_ORDER[i].menuIndex, 0, WEAR_Y + i * CELL, 0});
+            }
         }
-        slots.add(new int[] {45, 4 * CELL, ARMOR_Y, 0});
+        slots.add(new int[] {45, OFFHAND_X, ARMOR_Y, 0});
     }
 
     // ---- coordinate helpers (virtual = scaled space) ----
@@ -171,19 +179,20 @@ public class RustInventoryScreen extends Screen {
         g.pose().scale(scale, scale, 1.0F);
 
         // player name over the character
-        g.drawString(this.font, this.player.getName(), ox + 4, oy + 2, 0xFFFFFFFF, true);
+        g.drawString(this.font, this.player.getName(), ox + CELL + 6, oy + 2, 0xFFFFFFFF, true);
 
         // character preview (no panel, like Rust)
         InventoryScreen.renderEntityInInventoryFollowsMouse(
-                g, ox + LEFT_W / 2, oy + 160, 70,
-                (float) (ox + LEFT_W / 2) - mx, (float) (oy + 160 - 100) - my, this.player);
+                g, ox + CHAR_X, oy + 160, 70,
+                (float) (ox + CHAR_X) - mx, (float) (oy + 160 - 100) - my, this.player);
 
         // INVENTORY title + grid backdrop
         g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
                 ox + GRID_X, oy + 30, TITLE_COLOR, true);
         g.fill(ox + GRID_X - 3, oy + GRID_Y - 3, ox + GRID_X + GRID_W + 1, oy + GRID_Y + ROWS * CELL + 1, PANEL_BG);
         g.fill(ox + GRID_X - 3, oy + BELT_Y - 3, ox + GRID_X + GRID_W + 1, oy + BELT_Y + CELL + 1, PANEL_BG);
-        g.fill(ox - 3, oy + ARMOR_Y - 3, ox + 5 * CELL + 1, oy + ARMOR_Y + CELL + 1, PANEL_BG);
+        g.fill(ox - 3, oy + WEAR_Y - 3, ox + CELL + 1, oy + WEAR_Y + WEAR_ORDER.length * CELL + 1, PANEL_BG);
+        g.fill(ox + OFFHAND_X - 3, oy + ARMOR_Y - 3, ox + OFFHAND_X + CELL + 1, oy + ARMOR_Y + CELL + 1, PANEL_BG);
 
         // slots
         hovered = -1;
@@ -206,7 +215,13 @@ public class RustInventoryScreen extends Screen {
             }
             ItemStack st = menu.getSlot(idx).getItem();
             if (st.isEmpty()) {
-                ResourceLocation icon = emptyIcon(idx);
+                WearSlot ws = WearSlot.byMenuIndex(idx);
+                ResourceLocation icon = ws != null && ws.isExtra() ? null : emptyIcon(idx);
+                if (ws != null && ws.isExtra()) {
+                    String lbl = Component.translatable("gui.rustinventory.slot." + ws.id).getString();
+                    g.drawCenteredString(this.font, lbl.substring(0, Math.min(2, lbl.length())),
+                            x + BOX / 2, y + BOX / 2 - 4, 0x66FFFFFF);
+                }
                 if (icon != null) {
                     TextureAtlasSprite sprite = this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(icon);
                     g.blit(x + 3, y + 3, 0, 16, 16, sprite);
@@ -243,6 +258,9 @@ public class RustInventoryScreen extends Screen {
             ItemStack hs = menu.getSlot(hovered).getItem();
             if (!hs.isEmpty()) {
                 g.renderTooltip(this.font, hs, rawMx, rawMy);
+            } else if (WearSlot.byMenuIndex(hovered) != null) {
+                g.renderTooltip(this.font, Component.translatable(
+                        "gui.rustinventory.slot." + WearSlot.byMenuIndex(hovered).id), rawMx, rawMy);
             }
         }
     }
@@ -264,7 +282,12 @@ public class RustInventoryScreen extends Screen {
             lastClickTime = now;
             lastClickSlot = s;
             if (hasShiftDown()) {
-                click(s, button, ClickType.QUICK_MOVE);
+                ItemStack under = menu.getSlot(s).getItem();
+                if (menu.getCarried().isEmpty() && WearSlot.of(under) != null && WearSlot.byMenuIndex(s) == null) {
+                    quickMove(s);
+                } else {
+                    click(s, button, ClickType.QUICK_MOVE);
+                }
             } else if (button == 1 && menu.getCarried().isEmpty() && !menu.getSlot(s).getItem().isEmpty()) {
                 // hold RMB: hover-loot wheel (handled in render)
             } else if (dbl && !menu.getCarried().isEmpty()) {
@@ -287,6 +310,14 @@ public class RustInventoryScreen extends Screen {
     private void quickMove(int idx) {
         ItemStack st = menu.getSlot(idx).getItem();
         RustSounds.play(st);
+        WearSlot own = WearSlot.of(st);
+        if (own != null && WearSlot.byMenuIndex(idx) == null && own.menuIndex < menu.slots.size()) {
+            // clothing in storage: pick up, drop into its own slot (swaps), put the old piece back
+            click(idx, 0, ClickType.PICKUP);
+            click(own.menuIndex, 0, ClickType.PICKUP);
+            click(idx, 0, ClickType.PICKUP);
+            return;
+        }
         int belt = ClientConfig.BELT_SIZE.get();
         boolean inBelt = idx >= 36 && idx < 36 + belt;
         boolean storage = (idx >= 9 && idx <= 35) || (idx >= 36 + belt && idx <= 44);

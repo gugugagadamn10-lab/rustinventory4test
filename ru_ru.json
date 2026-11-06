@@ -16,5 +16,16 @@
   "item.rustinventory.metal_boots": "Металлические ботинки",
   "item.rustinventory.coffee_helmet": "Шлем из кофейной банки",
   "item.rustinventory.roadsign_jacket": "Куртка из дорожных знаков",
-  "item.rustinventory.work_pants": "Штаны"
+  "item.rustinventory.work_pants": "Штаны",
+  "item.rustinventory.wooden_helmet": "Деревянный шлем",
+  "item.rustinventory.wooden_chest": "Деревянный нагрудник",
+  "item.rustinventory.wooden_legs": "Деревянные штаны",
+  "item.rustinventory.wooden_gloves": "Деревянные перчатки",
+  "gui.rustinventory.slot.head": "Голова",
+  "gui.rustinventory.slot.face": "Лицо",
+  "gui.rustinventory.slot.torso": "Торс",
+  "gui.rustinventory.slot.chest": "Грудь",
+  "gui.rustinventory.slot.hands": "Руки",
+  "gui.rustinventory.slot.legs": "Ноги",
+  "gui.rustinventory.slot.feet": "Ступни"
 }
