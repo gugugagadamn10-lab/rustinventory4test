@@ -18,26 +18,34 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class RustArmorItem extends ArmorItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
+    private final String set;
+
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props) {
+        this(material, type, props, "rust_armor");
+    }
+
+    public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props, String set) {
         super(material, type, props);
+        this.set = set;
     }
 
     /** Vanilla armor layer asks for a texture; point it at our single armor sheet. */
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        return RustInventoryMod.MODID + ":textures/armor/rust_armor.png";
+        return RustInventoryMod.MODID + ":textures/armor/" + this.set + ".png";
     }
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private GeoArmorRenderer<?> renderer;
+            private final String set = RustArmorItem.this.set;
 
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
                     HumanoidModel<?> original) {
                 if (this.renderer == null) {
-                    this.renderer = new RustArmorRenderer();
+                    this.renderer = new RustArmorRenderer(set);
                 }
                 this.renderer.prepForRender(entity, stack, slot, original);
                 return this.renderer;

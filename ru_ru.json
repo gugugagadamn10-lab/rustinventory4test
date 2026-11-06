@@ -13,5 +13,8 @@
   "item.rustinventory.metal_mask": "Металлическая маска",
   "item.rustinventory.metal_chestplate": "Металлический нагрудник",
   "item.rustinventory.metal_kilt": "Металлический килт",
-  "item.rustinventory.metal_boots": "Металлические ботинки"
+  "item.rustinventory.metal_boots": "Металлические ботинки",
+  "item.rustinventory.coffee_helmet": "Шлем из кофейной банки",
+  "item.rustinventory.roadsign_jacket": "Куртка из дорожных знаков",
+  "item.rustinventory.work_pants": "Штаны"
 }

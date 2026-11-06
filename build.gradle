@@ -87,7 +87,7 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor.geo.json'
+        include 'rust_armor*.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {
@@ -95,7 +95,7 @@ processResources {
         into 'assets/rustinventory/animations'
     }
     from('.') {
-        include 'rust_armor.png'
+        include 'rust_armor*.png'
         into 'assets/rustinventory/textures/armor'
     }
     from('.') {
@@ -103,7 +103,7 @@ processResources {
         into 'assets/rustinventory/textures/item'
     }
     from('.') {
-        include 'metal_*.json'
+        include 'metal_*.json', 'coffee_*.json', 'roadsign_*.json', 'work_*.json'
         into 'assets/rustinventory/models/item'
     }
     from('.') {
