@@ -24,7 +24,7 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<Item> COFFEE_HELMET = ITEMS.register("coffee_helmet",
-            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties(), "rust_armor2"));
+            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties(), "rust_armor2").blocking(WearSlot.FACE));
     public static final RegistryObject<Item> ROADSIGN_JACKET = ITEMS.register("roadsign_jacket",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.CHESTPLATE, new Item.Properties(), "rust_armor2"));
     public static final RegistryObject<Item> WORK_PANTS = ITEMS.register("work_pants",

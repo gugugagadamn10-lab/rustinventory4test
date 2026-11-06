@@ -63,7 +63,7 @@ public final class WearManager {
             // replace the 4 vanilla armor slots by slots that only take their own wear slot
             for (WearSlot w : new WearSlot[] {WearSlot.HEAD, WearSlot.CHEST, WearSlot.LEGS, WearSlot.FEET}) {
                 int containerIndex = 39 - (w.menuIndex - 5); // Inventory armor: 36 feet .. 39 head
-                Slot s = new WearSlotSlot(p.getInventory(), containerIndex, w);
+                Slot s = new WearSlotSlot(p, p.getInventory(), containerIndex, w);
                 s.index = w.menuIndex;
                 m.slots.set(w.menuIndex, s);
             }
@@ -79,11 +79,39 @@ public final class WearManager {
                 addSlot = ObfuscationReflectionHelper.findMethod(AbstractContainerMenu.class, "m_38897_", Slot.class);
             }
             for (WearSlot w : new WearSlot[] {WearSlot.FACE, WearSlot.TORSO, WearSlot.HANDS}) {
-                addSlot.invoke(m, new WearSlotSlot(c, w.extraIndex, w));
+                addSlot.invoke(m, new WearSlotSlot(p, c, w.extraIndex, w));
             }
         } catch (Exception e) {
             org.apache.logging.log4j.LogManager.getLogger("RustInventory").error("Wear slot injection failed", e);
         }
+    }
+
+    /** Item in a wear slot (works on both sides: reads the player's inventory menu). */
+    public static ItemStack worn(Player p, WearSlot w) {
+        if (w.menuIndex >= p.inventoryMenu.slots.size()) {
+            return ItemStack.EMPTY;
+        }
+        return p.inventoryMenu.getSlot(w.menuIndex).getItem();
+    }
+
+    /** true if putting `incoming` into slot `target` clashes with something already worn. */
+    public static boolean conflict(Player p, WearSlot target, ItemStack incoming) {
+        if (target == null || incoming.isEmpty()) {
+            return false;
+        }
+        for (WearSlot w : WearSlot.values()) {
+            if (w == target) {
+                continue;
+            }
+            ItemStack other = worn(p, w);
+            if (other.getItem() instanceof RustArmorItem o && o.blockedSlots().contains(target)) {
+                return true;
+            }
+            if (incoming.getItem() instanceof RustArmorItem i && i.blockedSlots().contains(w) && !other.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static SimpleContainer extras(Player p) {
@@ -138,6 +166,9 @@ public final class WearManager {
             return;
         }
         ItemStack held = p.getItemInHand(hand);
+        if (conflict(p, w, held)) {
+            return;
+        }
         ItemStack old = c.getItem(w.extraIndex);
         c.setItem(w.extraIndex, held.split(1));
         if (!old.isEmpty()) {

@@ -21,6 +21,7 @@
   "item.rustinventory.wooden_chest": "Wooden Chestplate",
   "item.rustinventory.wooden_legs": "Wooden Pants",
   "item.rustinventory.wooden_gloves": "Wooden Gloves",
+  "gui.rustinventory.conflict": "Can't wear this together with the current clothing",
   "gui.rustinventory.slot.head": "Head",
   "gui.rustinventory.slot.face": "Face",
   "gui.rustinventory.slot.torso": "Torso",

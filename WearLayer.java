@@ -15,6 +15,8 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /** Draws the face/torso/hands clothing (the 3 extra slots) on top of the vanilla armor layer. */
 public class WearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+    private static final java.util.Set<String> WARNED = new java.util.HashSet<>();
+
     public WearLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
     }
@@ -39,8 +41,15 @@ public class WearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
             getParentModel().copyPropertiesTo((HumanoidModel) model);
             ResourceLocation tex = new ResourceLocation(RustInventoryMod.MODID,
                     "textures/armor/" + ai.textureName() + ".png");
-            model.renderToBuffer(ps, buf.getBuffer(RenderType.armorCutoutNoCull(tex)), light,
-                    OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            try {
+                model.renderToBuffer(ps, buf.getBuffer(RenderType.armorCutoutNoCull(tex)), light,
+                        OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            } catch (RuntimeException ex) {
+                if (WARNED.add(ai.geoName())) {
+                    org.apache.logging.log4j.LogManager.getLogger("RustInventory")
+                            .error("Cannot render worn item " + ai.geoName(), ex);
+                }
+            }
         }
     }
 }

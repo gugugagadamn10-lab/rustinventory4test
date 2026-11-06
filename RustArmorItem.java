@@ -21,6 +21,17 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     private final String set;
     private final String texture;
     private final WearSlot wear;
+    private final java.util.EnumSet<WearSlot> blocked = java.util.EnumSet.noneOf(WearSlot.class);
+
+    /** Slots that can't be worn together with this item (e.g. a full helmet blocks the face mask). */
+    public RustArmorItem blocking(WearSlot... slots) {
+        java.util.Collections.addAll(this.blocked, slots);
+        return this;
+    }
+
+    public java.util.Set<WearSlot> blockedSlots() {
+        return this.blocked;
+    }
 
     public RustArmorItem(ArmorMaterial material, ArmorItem.Type type, Properties props) {
         this(material, type, props, "rust_armor");
@@ -64,6 +75,13 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     @Override
     public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
             net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (WearManager.conflict(player, this.wear, player.getItemInHand(hand))) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.rustinventory.conflict")
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+            }
+            return net.minecraft.world.InteractionResultHolder.fail(player.getItemInHand(hand));
+        }
         if (this.wear.isExtra()) {
             ItemStack st = player.getItemInHand(hand);
             if (!level.isClientSide) {

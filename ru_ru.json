@@ -21,6 +21,7 @@
   "item.rustinventory.wooden_chest": "Деревянный нагрудник",
   "item.rustinventory.wooden_legs": "Деревянные штаны",
   "item.rustinventory.wooden_gloves": "Деревянные перчатки",
+  "gui.rustinventory.conflict": "Нельзя надеть вместе с текущей одеждой",
   "gui.rustinventory.slot.head": "Голова",
   "gui.rustinventory.slot.face": "Лицо",
   "gui.rustinventory.slot.torso": "Торс",
