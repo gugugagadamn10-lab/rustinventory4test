@@ -33,7 +33,7 @@ public class RustInventoryScreen extends Screen {
     private static final int COLS = 6;
     private static final int ROWS = 5;
 
-    private static final int LEFT_W = 130;
+    private static final int LEFT_W = 8 * 24;
     private static final int GRID_W = COLS * CELL;
     private static final int RIGHT_W = 130;
     private static final int GAP = 14;
@@ -46,11 +46,18 @@ public class RustInventoryScreen extends Screen {
     private static final int BELT_Y = GRID_Y + ROWS * CELL + 10;
     private static final int ARMOR_Y = BELT_Y;
     /** 7 Rust clothing slots: vertical column at the left edge, top to bottom. */
-    private static final int WEAR_Y = 8;
+    private static final int WEAR_Y = ARMOR_Y;
     private static final WearSlot[] WEAR_ORDER = {WearSlot.HEAD, WearSlot.FACE, WearSlot.TORSO, WearSlot.CHEST,
             WearSlot.HANDS, WearSlot.PANTS, WearSlot.LEGS, WearSlot.FEET};
     private static final int OFFHAND_X = LEFT_W - CELL;
-    private static final int CHAR_X = CELL + (LEFT_W - CELL) / 2;
+    private static final int OFFHAND_Y = ARMOR_Y - CELL - 8;
+    private static final int CHAR_X = LEFT_W / 2;
+    private static final String[] RES_IDS = {"projectile", "melee", "bite", "radiation", "cold", "explosion"};
+    private static final int RES_SIZE = 18;
+    private static final int RES_X = LEFT_W - RES_SIZE - 4;
+    private static final int RES_Y = 34;
+    private static final int RES_STEP = 22;
+    private static final int BODY_GREEN = 0x5522DD44;
 
     private static final int SLOT_BG = 0x66B4B4A0;
     private static final int SLOT_HOVER = 0x99DCDCC8;
@@ -108,10 +115,10 @@ public class RustInventoryScreen extends Screen {
         // clothing column: head, face, torso, chest, hands, legs, feet
         for (int i = 0; i < WEAR_ORDER.length; i++) {
             if (WearManager.injected(this.player) || !WEAR_ORDER[i].isExtra()) {
-                slots.add(new int[] {WEAR_ORDER[i].menuIndex, 0, WEAR_Y + i * CELL, 0});
+                slots.add(new int[] {WEAR_ORDER[i].menuIndex, i * CELL, WEAR_Y, 0});
             }
         }
-        slots.add(new int[] {45, OFFHAND_X, ARMOR_Y, 0});
+        slots.add(new int[] {45, OFFHAND_X, OFFHAND_Y, 0});
     }
 
     // ---- coordinate helpers (virtual = scaled space) ----
@@ -179,20 +186,46 @@ public class RustInventoryScreen extends Screen {
         g.pose().scale(scale, scale, 1.0F);
 
         // player name over the character
-        g.drawString(this.font, this.player.getName(), ox + CELL + 6, oy + 2, 0xFFFFFFFF, true);
+        g.drawString(this.font, this.player.getName(), ox + 4, oy + 2, 0xFFFFFFFF, true);
 
         // character preview (no panel, like Rust)
         InventoryScreen.renderEntityInInventoryFollowsMouse(
                 g, ox + CHAR_X, oy + 160, 70,
                 (float) (ox + CHAR_X) - mx, (float) (oy + 160 - 100) - my, this.player);
 
+        // body part under the hovered clothing slot: green overlay
+        WearSlot hw = WearSlot.byMenuIndex(hovered);
+        if (hw != null) {
+            int cx = ox + CHAR_X;
+            int top = oy + 34;
+            int[] r = switch (hw) {
+                case HEAD -> new int[] {-16, 0, 16, 31};
+                case FACE -> new int[] {-11, 14, 11, 31};
+                case TORSO, CHEST -> new int[] {-16, 31, 16, 79};
+                case HANDS -> new int[] {-32, 66, -16, 79, 16, 66, 32, 79};
+                case PANTS, LEGS -> new int[] {-16, 79, 16, 122};
+                case FEET -> new int[] {-16, 113, 16, 126};
+            };
+            for (int i = 0; i + 3 < r.length; i += 4) {
+                g.fill(cx + r[i], top + r[i + 1], cx + r[i + 2], top + r[i + 3], BODY_GREEN);
+            }
+        }
+
+        // protection icons (values come later)
+        g.fill(ox + RES_X - 3, oy + RES_Y - 3, ox + RES_X + RES_SIZE + 3, oy + RES_Y + RES_IDS.length * RES_STEP + 1,
+                PANEL_BG);
+        for (int i = 0; i < RES_IDS.length; i++) {
+            g.blit(new ResourceLocation(RustInventoryMod.MODID, "textures/gui/dmg_" + RES_IDS[i] + ".png"),
+                    ox + RES_X, oy + RES_Y + i * RES_STEP, RES_SIZE, RES_SIZE, 0.0F, 0.0F, 32, 32, 32, 32);
+        }
+
         // INVENTORY title + grid backdrop
         g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
                 ox + GRID_X, oy + 30, TITLE_COLOR, true);
         g.fill(ox + GRID_X - 3, oy + GRID_Y - 3, ox + GRID_X + GRID_W + 1, oy + GRID_Y + ROWS * CELL + 1, PANEL_BG);
         g.fill(ox + GRID_X - 3, oy + BELT_Y - 3, ox + GRID_X + GRID_W + 1, oy + BELT_Y + CELL + 1, PANEL_BG);
-        g.fill(ox - 3, oy + WEAR_Y - 3, ox + CELL + 1, oy + WEAR_Y + WEAR_ORDER.length * CELL + 1, PANEL_BG);
-        g.fill(ox + OFFHAND_X - 3, oy + ARMOR_Y - 3, ox + OFFHAND_X + CELL + 1, oy + ARMOR_Y + CELL + 1, PANEL_BG);
+        g.fill(ox - 3, oy + WEAR_Y - 3, ox + WEAR_ORDER.length * CELL + 1, oy + WEAR_Y + CELL + 1, PANEL_BG);
+        g.fill(ox + OFFHAND_X - 3, oy + OFFHAND_Y - 3, ox + OFFHAND_X + CELL + 1, oy + OFFHAND_Y + CELL + 1, PANEL_BG);
 
         // slots
         hovered = -1;
@@ -247,6 +280,16 @@ public class RustInventoryScreen extends Screen {
         }
 
         g.pose().popPose();
+
+        // protection icon tooltip
+        for (int i = 0; i < RES_IDS.length; i++) {
+            int ix = ox + RES_X;
+            int iy = oy + RES_Y + i * RES_STEP;
+            if (mx >= ix && mx < ix + RES_SIZE && my >= iy && my < iy + RES_SIZE) {
+                g.renderTooltip(this.font, Component.translatable("gui.rustinventory.res." + RES_IDS[i])
+                        .append(Component.literal("  —").withStyle(net.minecraft.ChatFormatting.GRAY)), rawMx, rawMy);
+            }
+        }
 
         // tooltip in real screen space
         if (carried.isEmpty() && hovered >= 0) {

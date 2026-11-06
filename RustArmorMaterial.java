@@ -14,6 +14,12 @@ public enum RustArmorMaterial implements ArmorMaterial {
             () -> Ingredient.of(Items.IRON_INGOT)),
     WOOD("wood", 6, new int[] {1, 3, 2, 1}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
             () -> Ingredient.of(net.minecraft.tags.ItemTags.PLANKS)),
+    /** coffee can helmet: weak scrap helmet */
+    COFFEE("coffee", 8, new int[] {1, 0, 0, 0}, 6, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.IRON_NUGGET)),
+    /** road sign pants: light scrap pants */
+    ROAD_PANTS("road_pants", 8, new int[] {0, 0, 2, 0}, 6, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.IRON_NUGGET)),
     HOODIE("hoodie", 8, new int[] {0, 2, 0, 0}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
             () -> Ingredient.of(Items.LEATHER)),
     ROADSIGN_GLOVES("roadsign_gloves", 12, new int[] {0, 1, 0, 0}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,

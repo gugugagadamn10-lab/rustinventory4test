@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.3.0'
+version = '1.3.2'
 group = 'com.rustinv'
 
 base {
@@ -95,8 +95,12 @@ processResources {
         into 'assets/rustinventory/animations'
     }
     from('.') {
-        include 'rust_armor*.png', 'wooden_armor.png', 'hoodie.png', 'roadsign_gloves.png'
+        include 'rust_armor*.png', 'wooden_armor.png', 'roadsign_clothes.png'
         into 'assets/rustinventory/textures/armor'
+    }
+    from('.') {
+        include 'dmg_*.png'
+        into 'assets/rustinventory/textures/gui'
     }
     from('.') {
         include 'icon_*.png'

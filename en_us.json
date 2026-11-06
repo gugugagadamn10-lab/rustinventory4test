@@ -31,5 +31,11 @@
   "gui.rustinventory.slot.feet": "Feet",
   "item.rustinventory.hoodie": "Hoodie",
   "item.rustinventory.roadsign_gloves": "Road Sign Gloves",
-  "gui.rustinventory.slot.pants": "Legs (under)"
+  "gui.rustinventory.slot.pants": "Legs (under)",
+  "gui.rustinventory.res.projectile": "Projectile protection",
+  "gui.rustinventory.res.melee": "Melee protection",
+  "gui.rustinventory.res.bite": "Bite protection",
+  "gui.rustinventory.res.radiation": "Radiation protection",
+  "gui.rustinventory.res.cold": "Cold protection",
+  "gui.rustinventory.res.explosion": "Explosion protection"
 }

@@ -31,5 +31,11 @@
   "gui.rustinventory.slot.feet": "Ступни",
   "item.rustinventory.hoodie": "Толстовка",
   "item.rustinventory.roadsign_gloves": "Перчатки из дорожных знаков",
-  "gui.rustinventory.slot.pants": "Ноги (под одеждой)"
+  "gui.rustinventory.slot.pants": "Ноги (под одеждой)",
+  "gui.rustinventory.res.projectile": "Защита от снарядов",
+  "gui.rustinventory.res.melee": "Защита от ближнего боя",
+  "gui.rustinventory.res.bite": "Защита от укусов",
+  "gui.rustinventory.res.radiation": "Защита от радиации",
+  "gui.rustinventory.res.cold": "Защита от холода",
+  "gui.rustinventory.res.explosion": "Защита от взрывов"
 }

@@ -24,11 +24,11 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.BOOTS, new Item.Properties()));
 
     public static final RegistryObject<Item> COFFEE_HELMET = ITEMS.register("coffee_helmet",
-            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.HELMET, new Item.Properties(), "rust_armor2").blocking(WearSlot.FACE));
+            () -> new RustArmorItem(RustArmorMaterial.COFFEE, ArmorItem.Type.HELMET, new Item.Properties(), "rust_armor2").blocking(WearSlot.FACE));
     public static final RegistryObject<Item> ROADSIGN_JACKET = ITEMS.register("roadsign_jacket",
             () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.CHESTPLATE, new Item.Properties(), "rust_armor2"));
     public static final RegistryObject<Item> WORK_PANTS = ITEMS.register("work_pants",
-            () -> new RustArmorItem(RustArmorMaterial.HQM, ArmorItem.Type.LEGGINGS, new Item.Properties(), "rust_armor2"));
+            () -> new RustArmorItem(RustArmorMaterial.ROAD_PANTS, ArmorItem.Type.LEGGINGS, new Item.Properties(), "rust_armor2"));
 
     public static final RegistryObject<Item> WOODEN_HELMET = ITEMS.register("wooden_helmet",
             () -> new RustArmorItem(RustArmorMaterial.WOOD, ArmorItem.Type.HELMET, new Item.Properties(),
@@ -45,10 +45,10 @@ public final class RustArmorItems {
 
     public static final RegistryObject<Item> HOODIE = ITEMS.register("hoodie",
             () -> new RustArmorItem(RustArmorMaterial.HOODIE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
-                    "hoodie", "hoodie", WearSlot.TORSO));
+                    "hoodie", "roadsign_clothes", WearSlot.TORSO));
     public static final RegistryObject<Item> ROADSIGN_GLOVES = ITEMS.register("roadsign_gloves",
             () -> new RustArmorItem(RustArmorMaterial.ROADSIGN_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
-                    "roadsign_gloves", "roadsign_gloves", WearSlot.HANDS));
+                    "roadsign_gloves", "roadsign_clothes", WearSlot.HANDS));
 
     private RustArmorItems() {
     }
