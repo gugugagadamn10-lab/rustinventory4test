@@ -39,13 +39,12 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private GeoArmorRenderer<?> renderer;
-            private final String set = RustArmorItem.this.set;
 
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
                     HumanoidModel<?> original) {
                 if (this.renderer == null) {
-                    this.renderer = new RustArmorRenderer(set);
+                    this.renderer = new RustArmorRenderer(RustArmorItem.this.set);
                 }
                 this.renderer.prepForRender(entity, stack, slot, original);
                 return this.renderer;
