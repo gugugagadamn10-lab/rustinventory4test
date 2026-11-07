@@ -65,14 +65,17 @@ public class LootCrateBE extends BlockEntity {
     private void fill() {
         RandomSource r = level.random;
         List<ItemStack> loot = new ArrayList<>();
+        // scrap is always there
+        loot.add(stack("jeg:scrap", 5));
+        // 50%: one extra item, weighted by the listed chances
         if (r.nextFloat() < 0.5F) {
             int total = 0;
-            for (Object[] o : ITEMS) total += (Integer) o[2];
+            for (int i = 1; i < ITEMS.length; i++) total += (Integer) ITEMS[i][2];
             int roll = r.nextInt(total);
-            for (Object[] o : ITEMS) {
-                roll -= (Integer) o[2];
+            for (int i = 1; i < ITEMS.length; i++) {
+                roll -= (Integer) ITEMS[i][2];
                 if (roll < 0) {
-                    ItemStack st = stack((String) o[0], (Integer) o[1]);
+                    ItemStack st = stack((String) ITEMS[i][0], (Integer) ITEMS[i][1]);
                     if (!st.isEmpty()) loot.add(st);
                     break;
                 }
@@ -82,10 +85,10 @@ public class LootCrateBE extends BlockEntity {
         Collections.shuffle(comps, new java.util.Random(r.nextLong()));
         loot.add(stack("rustinventory:" + comps.get(0), 1));
         if (r.nextFloat() < 0.25F) loot.add(stack("rustinventory:" + comps.get(1), 1));
-        List<Integer> slots = new ArrayList<>(List.of(0, 1, 2, 3, 4));
-        Collections.shuffle(slots, new java.util.Random(r.nextLong()));
-        for (int i = 0; i < loot.size() && i < 5; i++) {
-            if (!loot.get(i).isEmpty()) inv.setItem(slots.get(i), loot.get(i));
+        // one after another, starting from the first slot
+        int slot = 0;
+        for (ItemStack st : loot) {
+            if (!st.isEmpty() && slot < 5) inv.setItem(slot++, st);
         }
     }
 

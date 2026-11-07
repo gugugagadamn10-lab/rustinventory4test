@@ -33,6 +33,12 @@ public class ClothBushBlock extends BushBlock {
         return SHAPE;
     }
 
+    public static ItemStack clothStack(int count) {
+        ItemStack cloth = new ItemStack(Items.WHEAT, count);
+        cloth.setHoverName(Component.literal("Ткань").withStyle(st -> st.withItalic(false)));
+        return cloth;
+    }
+
     /** Server side: remove the bush and give the cloth. */
     public static void harvest(Level level, BlockPos pos, Player player) {
         if (level.isClientSide) return;

@@ -62,5 +62,14 @@
   "item.rustinventory.semi_auto_body": "Корпус полуавтомата",
   "item.rustinventory.tarp": "Брезент",
   "block.rustinventory.loot_crate": "Ящик",
-  "gui.rustinventory.crate.hint": "%s — открыть ящик"
+  "gui.rustinventory.crate.hint": "%s — открыть ящик",
+  "block.rustinventory.recycler": "Переработчик",
+  "gui.rustinventory.recycler.title": "Переработчик компонентов",
+  "gui.rustinventory.recycler.input": "ввод",
+  "gui.rustinventory.recycler.output": "вывод",
+  "gui.rustinventory.recycler.control": "Управление",
+  "gui.rustinventory.recycler.start": "Включить",
+  "gui.rustinventory.recycler.stop": "Выключить",
+  "gui.rustinventory.recycler.off": "Переработчик выключен. Положите предметы на переработку и включите",
+  "gui.rustinventory.recycler.on": "Идёт переработка..."
 }

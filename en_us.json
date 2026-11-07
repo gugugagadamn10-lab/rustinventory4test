@@ -62,5 +62,14 @@
   "item.rustinventory.semi_auto_body": "Semi-Automatic Body",
   "item.rustinventory.tarp": "Tarp",
   "block.rustinventory.loot_crate": "Crate",
-  "gui.rustinventory.crate.hint": "%s — open crate"
+  "gui.rustinventory.crate.hint": "%s — open crate",
+  "block.rustinventory.recycler": "Recycler",
+  "gui.rustinventory.recycler.title": "Component Recycler",
+  "gui.rustinventory.recycler.input": "input",
+  "gui.rustinventory.recycler.output": "output",
+  "gui.rustinventory.recycler.control": "Control",
+  "gui.rustinventory.recycler.start": "Start",
+  "gui.rustinventory.recycler.stop": "Stop",
+  "gui.rustinventory.recycler.off": "Recycler is off. Put items to recycle and turn it on.",
+  "gui.rustinventory.recycler.on": "Recycling..."
 }

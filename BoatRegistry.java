@@ -48,6 +48,13 @@ public final class BoatRegistry {
     public static final RegistryObject<MenuType<CrateMenu>> CRATE_MENU = MENUS.register("loot_crate",
             () -> IForgeMenuType.create((id, inv, buf) -> new CrateMenu(id, inv)));
 
+    public static final RegistryObject<Block> RECYCLER = BLOCKS.register("recycler", RecyclerBlock::new);
+    public static final RegistryObject<Item> RECYCLER_ITEM = BLOCK_ITEMS.register("recycler", () -> new BlockItem(RECYCLER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<RecyclerBE>> RECYCLER_BE = BES.register("recycler",
+            () -> BlockEntityType.Builder.of(RecyclerBE::new, RECYCLER.get()).build(null));
+    public static final RegistryObject<MenuType<RecyclerMenu>> RECYCLER_MENU = MENUS.register("recycler",
+            () -> IForgeMenuType.create((id, inv, buf) -> new RecyclerMenu(id, inv)));
+
     private BoatRegistry() {
     }
 
@@ -71,6 +78,7 @@ public final class BoatRegistry {
             e.enqueueWork(() -> {
                 MenuScreens.register(BOAT_MENU.get(), BoatScreen::new);
                 MenuScreens.register(CRATE_MENU.get(), CrateScreen::new);
+                MenuScreens.register(RECYCLER_MENU.get(), RecyclerScreen::new);
             });
         }
     }
