@@ -46,5 +46,7 @@
   "gui.rustinventory.boat.on": "Двигатель работает",
   "gui.rustinventory.boat.off": "Двигатель выключен",
   "gui.rustinventory.boat.hint_sit": "%s — сесть в лодку",
-  "gui.rustinventory.boat.hint_motor": "%s — мотор лодки"
+  "gui.rustinventory.boat.hint_motor": "%s — мотор лодки",
+  "block.rustinventory.cloth_bush": "Куст ткани",
+  "gui.rustinventory.cloth.hint": "%s — собрать ткань"
 }

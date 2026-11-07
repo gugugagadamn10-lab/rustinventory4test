@@ -46,5 +46,7 @@
   "gui.rustinventory.boat.on": "Engine running",
   "gui.rustinventory.boat.off": "Engine off",
   "gui.rustinventory.boat.hint_sit": "%s — board the boat",
-  "gui.rustinventory.boat.hint_motor": "%s — boat motor"
+  "gui.rustinventory.boat.hint_motor": "%s — boat motor",
+  "block.rustinventory.cloth_bush": "Cloth Bush",
+  "gui.rustinventory.cloth.hint": "%s — pick cloth"
 }

@@ -2,6 +2,9 @@ package com.rustinv;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.api.distmarker.Dist;
@@ -30,12 +33,20 @@ public final class BoatRegistry {
                 return new BoatMenu(id, inv, e instanceof RustBoat b ? b : null);
             }));
 
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, RustInventoryMod.MODID);
+    public static final DeferredRegister<Item> BLOCK_ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RustInventoryMod.MODID);
+    public static final RegistryObject<Block> CLOTH_BUSH = BLOCKS.register("cloth_bush", ClothBushBlock::new);
+    public static final RegistryObject<Item> CLOTH_BUSH_ITEM = BLOCK_ITEMS.register("cloth_bush",
+            () -> new BlockItem(CLOTH_BUSH.get(), new Item.Properties()));
+
     private BoatRegistry() {
     }
 
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         MENUS.register(bus);
+        BLOCKS.register(bus);
+        BLOCK_ITEMS.register(bus);
     }
 
     @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.4.1'
+version = '1.5.1'
 group = 'com.rustinv'
 
 base {
@@ -123,5 +123,39 @@ processResources {
         include 'item_*.json'
         into 'assets/rustinventory/models/item'
         rename { it.replace('item_', '') }
+    }
+    from('.') {
+        include 'cloth_bush.png'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'cloth_blockstate.json'
+        into 'assets/rustinventory/blockstates'
+        rename { 'cloth_bush.json' }
+    }
+    from('.') {
+        include 'cloth_model_block.json'
+        into 'assets/rustinventory/models/block'
+        rename { 'cloth_bush.json' }
+    }
+    from('.') {
+        include 'cloth_model_item.json'
+        into 'assets/rustinventory/models/item'
+        rename { 'cloth_bush.json' }
+    }
+    from('.') {
+        include 'configured_cloth_bush.json'
+        into 'data/rustinventory/worldgen/configured_feature'
+        rename { 'cloth_bush.json' }
+    }
+    from('.') {
+        include 'placed_cloth_bush.json'
+        into 'data/rustinventory/worldgen/placed_feature'
+        rename { 'cloth_bush.json' }
+    }
+    from('.') {
+        include 'biomemod_cloth_bush.json'
+        into 'data/rustinventory/forge/biome_modifier'
+        rename { 'cloth_bush.json' }
     }
 }

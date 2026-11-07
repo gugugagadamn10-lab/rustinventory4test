@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -39,11 +40,23 @@ public final class BoatClientEvents {
         return null;
     }
 
+    private static net.minecraft.core.BlockPos cloth(Minecraft mc) {
+        if (mc.level != null && mc.hitResult instanceof BlockHitResult r && r.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                && mc.level.getBlockState(r.getBlockPos()).getBlock() instanceof ClothBushBlock
+                && mc.player.distanceToSqr(r.getLocation()) < 25) return r.getBlockPos();
+        return null;
+    }
+
     @SubscribeEvent
     public static void onKey(InputEvent.Key e) {
         KeyMapping k = key();
         if (k == null || e.getAction() != 1) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.screen == null && cloth(mc) != null) {
+            if (k.isActiveAndMatches(InputConstants.getKey(e.getKey(), e.getScanCode())))
+                BoatNet.CHANNEL.sendToServer(new BoatNet.Cloth(cloth(mc)));
+            return;
+        }
         RustBoat b = target(mc);
         if (b == null) return;
         if (k.isActiveAndMatches(InputConstants.getKey(e.getKey(), e.getScanCode()))) {
@@ -56,6 +69,11 @@ public final class BoatClientEvents {
         KeyMapping k = key();
         Minecraft mc = Minecraft.getInstance();
         if (k == null || mc.options.hideGui) return;
+        if (mc.player != null && mc.screen == null && cloth(mc) != null) {
+            e.getGuiGraphics().drawCenteredString(mc.font, Component.translatable("gui.rustinventory.cloth.hint", k.getTranslatedKeyMessage()),
+                    e.getWindow().getGuiScaledWidth() / 2, e.getWindow().getGuiScaledHeight() / 2 + 14, 0xFFFFFF);
+            return;
+        }
         RustBoat b = target(mc);
         if (b == null) return;
         String id = b.hitsMotor(mc.player) ? "gui.rustinventory.boat.hint_motor"

@@ -8,6 +8,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue HOVER_MS;
     public static final ForgeConfigSpec.IntValue BG_DIM;
     public static final ForgeConfigSpec.BooleanValue BG_BLUR;
+    public static final ForgeConfigSpec.BooleanValue TAB_APPLIED;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -19,6 +20,7 @@ public class ClientConfig {
                 .defineInRange("dimPercent", 10, 0, 100);
         BG_BLUR = b.comment("Blur the world behind menus")
                 .define("blurEnabled", true);
+        TAB_APPLIED = b.comment("Internal: inventory key was switched to Tab once").define("tabInventoryApplied", false);
         SPEC = b.build();
     }
 }

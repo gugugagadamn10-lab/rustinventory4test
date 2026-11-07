@@ -19,6 +19,7 @@ public final class BoatNet {
 
     public static void init() {
         CHANNEL.registerMessage(0, Use.class, Use::encode, Use::decode, Use::handle);
+        CHANNEL.registerMessage(1, Cloth.class, Cloth::encode, Cloth::decode, Cloth::handle);
     }
 
     /** Client pressed the interact key (E) while looking at a boat. */
@@ -44,6 +45,35 @@ public final class BoatNet {
                 if (sp == null || !sp.isAlive() || sp.isSpectator()) return;
                 Entity e = sp.level().getEntity(m.id);
                 if (e instanceof RustBoat b && sp.distanceTo(b) < 7.0F) b.use(sp);
+            });
+            c.setPacketHandled(true);
+        }
+    }
+
+    /** Client pressed E while looking at a cloth bush. */
+    public static class Cloth {
+        final net.minecraft.core.BlockPos pos;
+
+        public Cloth(net.minecraft.core.BlockPos pos) {
+            this.pos = pos;
+        }
+
+        static void encode(Cloth m, FriendlyByteBuf b) {
+            b.writeBlockPos(m.pos);
+        }
+
+        static Cloth decode(FriendlyByteBuf b) {
+            return new Cloth(b.readBlockPos());
+        }
+
+        static void handle(Cloth m, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> {
+                ServerPlayer sp = c.getSender();
+                if (sp == null || !sp.isAlive() || sp.isSpectator()) return;
+                if (sp.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 49) return;
+                if (sp.level().getBlockState(m.pos).getBlock() instanceof ClothBushBlock)
+                    ClothBushBlock.harvest(sp.level(), m.pos, sp);
             });
             c.setPacketHandled(true);
         }
