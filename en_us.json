@@ -44,5 +44,7 @@
   "gui.rustinventory.boat.stop": "Stop engine",
   "gui.rustinventory.boat.fuel": "Fuel: magma cream (30/min)",
   "gui.rustinventory.boat.on": "Engine running",
-  "gui.rustinventory.boat.off": "Engine off"
+  "gui.rustinventory.boat.off": "Engine off",
+  "gui.rustinventory.boat.hint_sit": "%s — board the boat",
+  "gui.rustinventory.boat.hint_motor": "%s — boat motor"
 }

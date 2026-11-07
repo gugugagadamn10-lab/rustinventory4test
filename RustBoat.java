@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.NetworkHooks;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -39,13 +40,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /** Motor boat: floats, solid hitbox, 3 seats, motor menu with 1 fuel slot (magma cream). */
 public class RustBoat extends Entity implements GeoEntity {
     /** Model scale (model is ~2.9 blocks long at 1.0). */
-    public static final float SCALE = 1.2F;
-    public static final float W = 1.9F, H = 0.5F;
+    public static final float SCALE = 2.0F;
+    public static final float W = 3.0F, H = 0.8F;
     /** Seats in model pixels: {x, z, top y}. Model front (bow) is +z, motor at -z. */
     private static final double[][] SEATS = {{0, -19.5, 7}, {0, -4.5, 7}, {0, 10, 8}};
     /** Motor box in model pixels: min xyz, max xyz. */
     private static final double[] MOTOR = {-4.5, 0, -29.5, 3.5, 13, -19.5};
-    private static final double DRAFT = 0.25;
+    private static final double DRAFT = 0.08;
     /** 30 magma cream per minute. */
     private static final int TICKS_PER_FUEL = 40;
 
@@ -54,6 +55,7 @@ public class RustBoat extends Entity implements GeoEntity {
     public final SimpleContainer fuel = new SimpleContainer(1);
     private int fuelTicks;
     private int lerpSteps;
+    private float yawVel;
     private double lerpX, lerpY, lerpZ, lerpYRot, lerpXRot;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -88,8 +90,16 @@ public class RustBoat extends Entity implements GeoEntity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive()) return InteractionResult.PASS;
+        // with the "pickupkey" mod interaction goes through its key (E)
+        if (ModList.get().isLoaded("pickupkey") || player.isSecondaryUseActive()) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        use(player);
+        return InteractionResult.CONSUME;
+    }
+
+    /** Server side: sit on a free seat or open the motor menu depending on where the player looks. */
+    public void use(Player player) {
+        if (level().isClientSide) return;
         if (hitsMotor(player)) {
             if (player instanceof ServerPlayer sp) {
                 NetworkHooks.openScreen(sp, new SimpleMenuProvider(
@@ -97,16 +107,20 @@ public class RustBoat extends Entity implements GeoEntity {
                         Component.translatable("gui.rustinventory.boat.title")),
                         buf -> buf.writeVarInt(getId()));
             }
-            return InteractionResult.CONSUME;
+            return;
         }
-        if (getPassengers().size() < 3) {
+        if (getPassengers().size() < 3 && !hasPassenger(player)) {
             player.startRiding(this);
         }
-        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public boolean canRiderInteract() {
+        return true;
     }
 
     /** Ray from the player's eyes against the motor box (in boat-local space). */
-    private boolean hitsMotor(Player p) {
+    public boolean hitsMotor(Player p) {
         double yaw = Math.toRadians(getYRot());
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double rx = -fz, rz = fx;
@@ -267,10 +281,6 @@ public class RustBoat extends Entity implements GeoEntity {
             Vec3 oldPos = position();
             physics(fwd, turn);
             float dyaw = getYRot() - oldYaw;
-            for (Entity p : getPassengers()) {
-                p.setYRot(p.getYRot() + dyaw);
-                p.setYHeadRot(p.getYHeadRot() + dyaw);
-            }
             carryStanding(position().subtract(oldPos), dyaw);
         } else {
             setDeltaMovement(Vec3.ZERO);
@@ -314,7 +324,10 @@ public class RustBoat extends Entity implements GeoEntity {
             double yawR = Math.toRadians(getYRot());
             double fx = -Math.sin(yawR), fz = Math.cos(yawR);
             double speed = Math.sqrt(vx * vx + vz * vz);
-            if (turn != 0) setYRot(getYRot() - Math.signum(turn) * (speed > 0.03 ? 3.5F : 2.0F));
+            float want = -Math.signum(turn) * (1.5F + 2.5F * (float) Math.min(speed / 0.25, 1.0));
+            yawVel += (want - yawVel) * 0.15F;
+            if (Math.abs(yawVel) < 0.02F) yawVel = 0;
+            setYRot(getYRot() + yawVel);
             yawR = Math.toRadians(getYRot());
             fx = -Math.sin(yawR);
             fz = Math.cos(yawR);
