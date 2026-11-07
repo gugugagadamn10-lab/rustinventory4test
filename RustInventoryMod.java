@@ -12,6 +12,7 @@ public class RustInventoryMod {
     public RustInventoryMod() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         RustArmorItems.register(FMLJavaModLoadingContext.get().getModEventBus());
+        ComponentItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         BoatNet.init();
         BoatRegistry.register(FMLJavaModLoadingContext.get().getModEventBus());
         WearNet.init();

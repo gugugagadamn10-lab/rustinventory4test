@@ -48,5 +48,16 @@
   "gui.rustinventory.boat.hint_sit": "%s — сесть в лодку",
   "gui.rustinventory.boat.hint_motor": "%s — мотор лодки",
   "block.rustinventory.cloth_bush": "Куст ткани",
-  "gui.rustinventory.cloth.hint": "%s — собрать ткань"
+  "gui.rustinventory.cloth.hint": "%s — собрать ткань",
+  "item.rustinventory.road_signs": "Дорожные знаки",
+  "item.rustinventory.rifle_body": "Корпус винтовки",
+  "item.rustinventory.metal_spring": "Пружина",
+  "item.rustinventory.metal_pipe": "Металлическая труба",
+  "item.rustinventory.metal_blade": "Металлическое лезвие",
+  "item.rustinventory.sheet_metal": "Листовой металл",
+  "item.rustinventory.rope": "Верёвка",
+  "item.rustinventory.gears": "Шестерни",
+  "item.rustinventory.sewing_kit": "Швейный набор",
+  "item.rustinventory.smg_body": "Корпус ПП",
+  "item.rustinventory.semi_auto_body": "Корпус полуавтомата"
 }

@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.5.1'
+version = '1.6.0'
 group = 'com.rustinv'
 
 base {
@@ -144,18 +144,13 @@ processResources {
         rename { 'cloth_bush.json' }
     }
     from('.') {
-        include 'configured_cloth_bush.json'
-        into 'data/rustinventory/worldgen/configured_feature'
-        rename { 'cloth_bush.json' }
+        include 'cm_*.json'
+        into 'assets/rustinventory/models/item'
+        rename { it.replace('cm_', '') }
     }
     from('.') {
-        include 'placed_cloth_bush.json'
-        into 'data/rustinventory/worldgen/placed_feature'
-        rename { 'cloth_bush.json' }
-    }
-    from('.') {
-        include 'biomemod_cloth_bush.json'
-        into 'data/rustinventory/forge/biome_modifier'
-        rename { 'cloth_bush.json' }
+        include 'wheat_override.json'
+        into 'assets/minecraft/models/item'
+        rename { 'wheat.json' }
     }
 }

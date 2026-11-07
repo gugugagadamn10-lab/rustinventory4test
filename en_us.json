@@ -48,5 +48,16 @@
   "gui.rustinventory.boat.hint_sit": "%s — board the boat",
   "gui.rustinventory.boat.hint_motor": "%s — boat motor",
   "block.rustinventory.cloth_bush": "Cloth Bush",
-  "gui.rustinventory.cloth.hint": "%s — pick cloth"
+  "gui.rustinventory.cloth.hint": "%s — pick cloth",
+  "item.rustinventory.road_signs": "Road Signs",
+  "item.rustinventory.rifle_body": "Rifle Body",
+  "item.rustinventory.metal_spring": "Metal Spring",
+  "item.rustinventory.metal_pipe": "Metal Pipe",
+  "item.rustinventory.metal_blade": "Metal Blade",
+  "item.rustinventory.sheet_metal": "Sheet Metal",
+  "item.rustinventory.rope": "Rope",
+  "item.rustinventory.gears": "Gears",
+  "item.rustinventory.sewing_kit": "Sewing Kit",
+  "item.rustinventory.smg_body": "SMG Body",
+  "item.rustinventory.semi_auto_body": "Semi-Automatic Body"
 }
