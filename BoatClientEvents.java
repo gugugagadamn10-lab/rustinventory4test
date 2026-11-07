@@ -42,7 +42,9 @@ public final class BoatClientEvents {
 
     private static net.minecraft.core.BlockPos cloth(Minecraft mc) {
         if (mc.level != null && mc.hitResult instanceof BlockHitResult r && r.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                && mc.level.getBlockState(r.getBlockPos()).getBlock() instanceof ClothBushBlock
+                && (mc.level.getBlockState(r.getBlockPos()).getBlock() instanceof ClothBushBlock
+                    || (mc.level.getBlockState(r.getBlockPos()).getBlock() instanceof LootCrateBlock
+                        && mc.level.getBlockState(r.getBlockPos()).getValue(LootCrateBlock.ACTIVE)))
                 && mc.player.distanceToSqr(r.getLocation()) < 25) return r.getBlockPos();
         return null;
     }
@@ -70,7 +72,7 @@ public final class BoatClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (k == null || mc.options.hideGui) return;
         if (mc.player != null && mc.screen == null && cloth(mc) != null) {
-            e.getGuiGraphics().drawCenteredString(mc.font, Component.translatable("gui.rustinventory.cloth.hint", k.getTranslatedKeyMessage()),
+            e.getGuiGraphics().drawCenteredString(mc.font, Component.translatable(mc.level.getBlockState(cloth(mc)).getBlock() instanceof LootCrateBlock ? "gui.rustinventory.crate.hint" : "gui.rustinventory.cloth.hint", k.getTranslatedKeyMessage()),
                     e.getWindow().getGuiScaledWidth() / 2, e.getWindow().getGuiScaledHeight() / 2 + 14, 0xFFFFFF);
             return;
         }

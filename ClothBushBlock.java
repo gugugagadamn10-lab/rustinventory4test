@@ -38,7 +38,6 @@ public class ClothBushBlock extends BushBlock {
         if (level.isClientSide) return;
         level.removeBlock(pos, false);
         ItemStack cloth = new ItemStack(Items.WHEAT, 10);
-        cloth.getOrCreateTag().putInt("CustomModelData", 1);
         cloth.setHoverName(Component.literal("Ткань").withStyle(st -> st.withItalic(false)));
         if (!player.getInventory().add(cloth)) player.drop(cloth, false);
     }

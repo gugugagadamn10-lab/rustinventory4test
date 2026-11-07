@@ -59,5 +59,8 @@
   "item.rustinventory.gears": "Шестерни",
   "item.rustinventory.sewing_kit": "Швейный набор",
   "item.rustinventory.smg_body": "Корпус ПП",
-  "item.rustinventory.semi_auto_body": "Корпус полуавтомата"
+  "item.rustinventory.semi_auto_body": "Корпус полуавтомата",
+  "item.rustinventory.tarp": "Брезент",
+  "block.rustinventory.loot_crate": "Ящик",
+  "gui.rustinventory.crate.hint": "%s — открыть ящик"
 }

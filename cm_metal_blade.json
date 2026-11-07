@@ -1,4 +1,5 @@
 {
+ "gui_light": "front",
  "loader": "forge:separate_transforms",
  "base": {
   "parent": "minecraft:item/generated",

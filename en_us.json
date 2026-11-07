@@ -59,5 +59,8 @@
   "item.rustinventory.gears": "Gears",
   "item.rustinventory.sewing_kit": "Sewing Kit",
   "item.rustinventory.smg_body": "SMG Body",
-  "item.rustinventory.semi_auto_body": "Semi-Automatic Body"
+  "item.rustinventory.semi_auto_body": "Semi-Automatic Body",
+  "item.rustinventory.tarp": "Tarp",
+  "block.rustinventory.loot_crate": "Crate",
+  "gui.rustinventory.crate.hint": "%s — open crate"
 }

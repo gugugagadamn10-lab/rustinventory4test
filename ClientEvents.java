@@ -32,6 +32,10 @@ public class ClientEvents {
             event.setNewScreen(new RustLootScreen(acs.getMenu(), acs.getTitle()));
             return;
         }
+        if (ns instanceof CrateScreen cs && Minecraft.getInstance().player != null) {
+            event.setNewScreen(new RustLootScreen(cs.getMenu(), cs.getTitle()));
+            return;
+        }
         if (ns instanceof AbstractContainerScreen<?> acs2
                 && ns.getClass().getName().equals("noppes.npcs.client.gui.player.GuiNPCTrader")
                 && Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isSpectator()) {

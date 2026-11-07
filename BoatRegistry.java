@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.api.distmarker.Dist;
@@ -39,6 +40,14 @@ public final class BoatRegistry {
     public static final RegistryObject<Item> CLOTH_BUSH_ITEM = BLOCK_ITEMS.register("cloth_bush",
             () -> new BlockItem(CLOTH_BUSH.get(), new Item.Properties()));
 
+    public static final DeferredRegister<BlockEntityType<?>> BES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, RustInventoryMod.MODID);
+    public static final RegistryObject<Block> CRATE = BLOCKS.register("loot_crate", LootCrateBlock::new);
+    public static final RegistryObject<Item> CRATE_ITEM = BLOCK_ITEMS.register("loot_crate", () -> new BlockItem(CRATE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<LootCrateBE>> CRATE_BE = BES.register("loot_crate",
+            () -> BlockEntityType.Builder.of(LootCrateBE::new, CRATE.get()).build(null));
+    public static final RegistryObject<MenuType<CrateMenu>> CRATE_MENU = MENUS.register("loot_crate",
+            () -> IForgeMenuType.create((id, inv, buf) -> new CrateMenu(id, inv)));
+
     private BoatRegistry() {
     }
 
@@ -46,6 +55,7 @@ public final class BoatRegistry {
         ENTITIES.register(bus);
         MENUS.register(bus);
         BLOCKS.register(bus);
+        BES.register(bus);
         BLOCK_ITEMS.register(bus);
     }
 
@@ -58,7 +68,10 @@ public final class BoatRegistry {
 
         @SubscribeEvent
         public static void setup(FMLClientSetupEvent e) {
-            e.enqueueWork(() -> MenuScreens.register(BOAT_MENU.get(), BoatScreen::new));
+            e.enqueueWork(() -> {
+                MenuScreens.register(BOAT_MENU.get(), BoatScreen::new);
+                MenuScreens.register(CRATE_MENU.get(), CrateScreen::new);
+            });
         }
     }
 }

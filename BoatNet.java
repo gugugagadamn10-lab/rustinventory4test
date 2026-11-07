@@ -72,8 +72,9 @@ public final class BoatNet {
                 ServerPlayer sp = c.getSender();
                 if (sp == null || !sp.isAlive() || sp.isSpectator()) return;
                 if (sp.distanceToSqr(m.pos.getX() + 0.5, m.pos.getY() + 0.5, m.pos.getZ() + 0.5) > 49) return;
-                if (sp.level().getBlockState(m.pos).getBlock() instanceof ClothBushBlock)
-                    ClothBushBlock.harvest(sp.level(), m.pos, sp);
+                var blk = sp.level().getBlockState(m.pos).getBlock();
+                if (blk instanceof ClothBushBlock) ClothBushBlock.harvest(sp.level(), m.pos, sp);
+                else if (blk instanceof LootCrateBlock) LootCrateBlock.open(sp.level(), m.pos, sp);
             });
             c.setPacketHandled(true);
         }

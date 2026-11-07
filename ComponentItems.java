@@ -14,7 +14,7 @@ import java.util.List;
 public final class ComponentItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RustInventoryMod.MODID);
     private static final List<RegistryObject<Item>> ALL = new ArrayList<>();
-    private static final String[] IDS = {"road_signs", "rifle_body", "metal_spring", "metal_pipe", "metal_blade", "sheet_metal", "rope", "gears", "sewing_kit", "smg_body", "semi_auto_body"};
+    private static final String[] IDS = {"road_signs", "tarp", "rifle_body", "metal_spring", "metal_pipe", "metal_blade", "sheet_metal", "rope", "gears", "sewing_kit", "smg_body", "semi_auto_body"};
 
     static {
         for (String id : IDS) ALL.add(ITEMS.register(id, () -> new Item(new Item.Properties())));

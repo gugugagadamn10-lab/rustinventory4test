@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.6.0'
+version = '1.7.0'
 group = 'com.rustinv'
 
 base {
@@ -149,8 +149,27 @@ processResources {
         rename { it.replace('cm_', '') }
     }
     from('.') {
-        include 'wheat_override.json'
-        into 'assets/minecraft/models/item'
-        rename { 'wheat.json' }
+        include 'crate_tex*.png'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'crate_blockstate.json'
+        into 'assets/rustinventory/blockstates'
+        rename { 'loot_crate.json' }
+    }
+    from('.') {
+        include 'crate_model_block.json'
+        into 'assets/rustinventory/models/block'
+        rename { 'loot_crate.json' }
+    }
+    from('.') {
+        include 'crate_model_empty.json'
+        into 'assets/rustinventory/models/block'
+        rename { 'loot_crate_empty.json' }
+    }
+    from('.') {
+        include 'crate_model_item.json'
+        into 'assets/rustinventory/models/item'
+        rename { 'loot_crate.json' }
     }
 }

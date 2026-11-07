@@ -1,0 +1,1 @@
+{"variants": {"active=true": {"model": "rustinventory:block/loot_crate"}, "active=false": {"model": "rustinventory:block/loot_crate_empty"}}}
