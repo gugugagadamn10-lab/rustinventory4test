@@ -37,5 +37,12 @@
   "gui.rustinventory.res.bite": "Защита от укусов",
   "gui.rustinventory.res.radiation": "Защита от радиации",
   "gui.rustinventory.res.cold": "Защита от холода",
-  "gui.rustinventory.res.explosion": "Защита от взрывов"
+  "gui.rustinventory.res.explosion": "Защита от взрывов",
+  "entity.rustinventory.boat": "Лодка",
+  "gui.rustinventory.boat.title": "Мотор лодки",
+  "gui.rustinventory.boat.start": "Запустить двигатель",
+  "gui.rustinventory.boat.stop": "Остановить двигатель",
+  "gui.rustinventory.boat.fuel": "Топливо: сгустки магмы (30/мин)",
+  "gui.rustinventory.boat.on": "Двигатель работает",
+  "gui.rustinventory.boat.off": "Двигатель выключен"
 }

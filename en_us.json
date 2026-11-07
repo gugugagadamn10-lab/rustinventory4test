@@ -37,5 +37,12 @@
   "gui.rustinventory.res.bite": "Bite protection",
   "gui.rustinventory.res.radiation": "Radiation protection",
   "gui.rustinventory.res.cold": "Cold protection",
-  "gui.rustinventory.res.explosion": "Explosion protection"
+  "gui.rustinventory.res.explosion": "Explosion protection",
+  "entity.rustinventory.boat": "Boat",
+  "gui.rustinventory.boat.title": "Boat motor",
+  "gui.rustinventory.boat.start": "Start engine",
+  "gui.rustinventory.boat.stop": "Stop engine",
+  "gui.rustinventory.boat.fuel": "Fuel: magma cream (30/min)",
+  "gui.rustinventory.boat.on": "Engine running",
+  "gui.rustinventory.boat.off": "Engine off"
 }
