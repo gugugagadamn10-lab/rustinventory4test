@@ -43,14 +43,18 @@ public class LootCrateBlock extends Block implements EntityBlock {
         b.add(ACTIVE);
     }
 
+    protected VoxelShape activeShape() {
+        return FULL;
+    }
+
     @Override
     public VoxelShape getShape(BlockState s, BlockGetter g, BlockPos p, CollisionContext c) {
-        return s.getValue(ACTIVE) ? FULL : Shapes.empty();
+        return s.getValue(ACTIVE) ? activeShape() : Shapes.empty();
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState s, BlockGetter g, BlockPos p, CollisionContext c) {
-        return s.getValue(ACTIVE) ? FULL : Shapes.empty();
+        return s.getValue(ACTIVE) ? activeShape() : Shapes.empty();
     }
 
     @Override
@@ -85,7 +89,7 @@ public class LootCrateBlock extends Block implements EntityBlock {
         if (level.isClientSide || !(p instanceof ServerPlayer sp)) return;
         if (level.getBlockEntity(pos) instanceof LootCrateBE be && level.getBlockState(pos).getValue(ACTIVE)) {
             NetworkHooks.openScreen(sp, new SimpleMenuProvider((id, inv, pl) -> new CrateMenu(id, inv, be.inv, be),
-                    Component.literal("Ящик")), buf -> buf.writeBlockPos(pos));
+                    level.getBlockState(pos).getBlock().getName()), buf -> buf.writeBlockPos(pos));
         }
     }
 }

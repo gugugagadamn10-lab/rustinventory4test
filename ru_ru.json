@@ -71,5 +71,6 @@
   "gui.rustinventory.recycler.start": "Включить",
   "gui.rustinventory.recycler.stop": "Выключить",
   "gui.rustinventory.recycler.off": "Переработчик выключен. Положите предметы на переработку и включите",
-  "gui.rustinventory.recycler.on": "Идёт переработка..."
+  "gui.rustinventory.recycler.on": "Идёт переработка...",
+  "block.rustinventory.military_crate": "Военный ящик"
 }

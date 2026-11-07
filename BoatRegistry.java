@@ -43,8 +43,10 @@ public final class BoatRegistry {
     public static final DeferredRegister<BlockEntityType<?>> BES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, RustInventoryMod.MODID);
     public static final RegistryObject<Block> CRATE = BLOCKS.register("loot_crate", LootCrateBlock::new);
     public static final RegistryObject<Item> CRATE_ITEM = BLOCK_ITEMS.register("loot_crate", () -> new BlockItem(CRATE.get(), new Item.Properties()));
+    public static final RegistryObject<Block> MILITARY = BLOCKS.register("military_crate", MilitaryCrateBlock::new);
+    public static final RegistryObject<Item> MILITARY_ITEM = BLOCK_ITEMS.register("military_crate", () -> new BlockItem(MILITARY.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<LootCrateBE>> CRATE_BE = BES.register("loot_crate",
-            () -> BlockEntityType.Builder.of(LootCrateBE::new, CRATE.get()).build(null));
+            () -> BlockEntityType.Builder.of(LootCrateBE::new, CRATE.get(), MILITARY.get()).build(null));
     public static final RegistryObject<MenuType<CrateMenu>> CRATE_MENU = MENUS.register("loot_crate",
             () -> IForgeMenuType.create((id, inv, buf) -> new CrateMenu(id, inv)));
 

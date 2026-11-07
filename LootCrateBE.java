@@ -17,6 +17,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 public class LootCrateBE extends BlockEntity {
     public static final int RESPAWN_TICKS = 5 * 60 * 20;
+    public static final int MILITARY_RESPAWN = 7 * 60 * 20;
     private static final String[] COMPONENTS = {"metal_pipe", "gears", "metal_spring", "sheet_metal", "tarp", "road_signs"};
     /** {item id, count, weight} */
     private static final Object[][] ITEMS = {
@@ -37,13 +38,57 @@ public class LootCrateBE extends BlockEntity {
         super(BoatRegistry.CRATE_BE.get(), pos, state);
     }
 
+    private boolean military() {
+        return getBlockState().getBlock() instanceof MilitaryCrateBlock;
+    }
+
+    private void fillMilitary() {
+        RandomSource r = level.random;
+        List<ItemStack> loot = new ArrayList<>();
+        loot.add(stack("jeg:scrap", 10));
+        if (r.nextFloat() < 0.30F) {
+            // {id, weight}; "chainsaw" also gives 50 low quality fuel
+            Object[][] pool = {{"jeg:dummy_tommy", 3}, {"jeg:semi_auto_rifle", 2}, {"jeg:semi_auto_pistol", 5}, {"jeg:pump_shotgun", 6},
+                    {"jeg:custom_smg", 4}, {"jeg:rocket_launcher", 3}, {"jeg:chainsaw", 3}, {"rustinventory:metal_kilt", 6},
+                    {"rustinventory:coffee_helmet", 8}, {"rustinventory:roadsign_jacket", 7}, {"rustinventory:metal_boots", 10}};
+            int total = 0;
+            for (Object[] o : pool) total += (Integer) o[1];
+            int roll = r.nextInt(total);
+            for (Object[] o : pool) {
+                roll -= (Integer) o[1];
+                if (roll < 0) {
+                    ItemStack st = stack((String) o[0], 1);
+                    if (!st.isEmpty()) loot.add(st);
+                    if (o[0].equals("jeg:chainsaw")) {
+                        ItemStack fuel = new ItemStack(Items.MAGMA_CREAM, 50);
+                        fuel.setHoverName(net.minecraft.network.chat.Component.literal("Топливо низкого качества")
+                                .withStyle(s -> s.withItalic(false)));
+                        loot.add(fuel);
+                    }
+                    break;
+                }
+            }
+        }
+        // components: one guaranteed, sometimes a second different one. {id, count}
+        Object[][] comps = {{"rustinventory:metal_pipe", 6}, {"rustinventory:gears", 2}, {"rustinventory:metal_spring", 1},
+                {"rustinventory:road_signs", 2}, {"rustinventory:semi_auto_body", 1}, {"rustinventory:rifle_body", 1}, {"jeg:tech_trash", 1}};
+        List<Object[]> list = new ArrayList<>(List.of(comps));
+        Collections.shuffle(list, new java.util.Random(r.nextLong()));
+        loot.add(stack((String) list.get(0)[0], (Integer) list.get(0)[1]));
+        if (r.nextFloat() < 0.25F) loot.add(stack((String) list.get(1)[0], (Integer) list.get(1)[1]));
+        int slot = 0;
+        for (ItemStack st : loot) {
+            if (!st.isEmpty() && slot < 5) inv.setItem(slot++, st);
+        }
+    }
+
     private boolean active() {
         return getBlockState().getValue(LootCrateBlock.ACTIVE);
     }
 
     private void onInvChanged() {
         if (level == null || level.isClientSide || !active() || !inv.isEmpty()) return;
-        respawnAt = level.getGameTime() + RESPAWN_TICKS;
+        respawnAt = level.getGameTime() + (military() ? MILITARY_RESPAWN : RESPAWN_TICKS);
         level.setBlock(worldPosition, getBlockState().setValue(LootCrateBlock.ACTIVE, false), 3);
     }
 
@@ -63,6 +108,10 @@ public class LootCrateBE extends BlockEntity {
     }
 
     private void fill() {
+        if (military()) {
+            fillMilitary();
+            return;
+        }
         RandomSource r = level.random;
         List<ItemStack> loot = new ArrayList<>();
         // scrap is always there

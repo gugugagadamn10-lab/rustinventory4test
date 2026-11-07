@@ -105,13 +105,11 @@ public class HoverLoot {
                 first = false;
                 continue;
             }
-            fan(m, c[0], c[1], 10.0F, 0.0F, full, 32, RING);
             if (first) {
-                fan(m, c[0], c[1], 8.5F, 0.0F, full, 32, DARK);
-                fan(m, c[0], c[1], 8.5F, top, full * progress, Math.max(2, (int) (progress * 40)), LIME);
+                fan(m, c[0], c[1], 5.5F, 0.0F, full, 32, DARK);
+                fan(m, c[0], c[1], 5.5F, top, full * progress, Math.max(2, (int) (progress * 40)), LIME);
             } else {
-                fan(m, c[0], c[1], 8.5F, 0.0F, full, 32, LIME);
-                fan(m, c[0], c[1], 3.0F, 0.0F, full, 16, DARK);
+                fan(m, c[0], c[1], 5.5F, 0.0F, full, 32, LIME);
             }
             first = false;
         }

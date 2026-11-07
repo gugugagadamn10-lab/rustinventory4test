@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.8.1'
+version = '1.9.0'
 group = 'com.rustinv'
 
 base {
@@ -195,5 +195,24 @@ processResources {
         include 'loot_recycler.json'
         into 'data/rustinventory/loot_tables/blocks'
         rename { 'recycler.json' }
+    }
+    from('.') {
+        include 'military_crate.png'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'military_blockstate.json'
+        into 'assets/rustinventory/blockstates'
+        rename { 'military_crate.json' }
+    }
+    from('.') {
+        include 'military_model_block.json'
+        into 'assets/rustinventory/models/block'
+        rename { 'military_crate.json' }
+    }
+    from('.') {
+        include 'military_model_item.json'
+        into 'assets/rustinventory/models/item'
+        rename { 'military_crate.json' }
     }
 }
