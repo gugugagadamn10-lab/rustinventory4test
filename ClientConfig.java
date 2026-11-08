@@ -9,6 +9,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue BG_DIM;
     public static final ForgeConfigSpec.BooleanValue BG_BLUR;
     public static final ForgeConfigSpec.BooleanValue TAB_APPLIED;
+    public static final ForgeConfigSpec.BooleanValue CRAFT_APPLIED;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -21,6 +22,7 @@ public class ClientConfig {
         BG_BLUR = b.comment("Blur the world behind menus")
                 .define("blurEnabled", true);
         TAB_APPLIED = b.comment("Internal: inventory key was switched to Tab once").define("tabInventoryApplied", false);
+        CRAFT_APPLIED = b.comment("Internal: craft key Q applied once (drop moved to G)").define("craftKeyApplied", false);
         SPEC = b.build();
     }
 }
