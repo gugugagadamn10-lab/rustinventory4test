@@ -10,6 +10,7 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
 public final class CraftNet {
     private static final String PROTOCOL = "1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -18,7 +19,17 @@ public final class CraftNet {
     private CraftNet() {
     }
 
+    // The class is loaded while the mod is constructed (EventBusSubscriber scan), so the channel and the messages
+    // are registered in time even if nobody calls init().
+    static {
+        registerMessages();
+    }
+
     public static void init() {
+        // no-op: see static initializer
+    }
+
+    private static void registerMessages() {
         CHANNEL.registerMessage(0, QueuePkt.class, QueuePkt::encode, QueuePkt::decode, QueuePkt::handle);
         CHANNEL.registerMessage(1, CancelPkt.class, CancelPkt::encode, CancelPkt::decode, CancelPkt::handle);
         CHANNEL.registerMessage(2, SyncPkt.class, SyncPkt::encode, SyncPkt::decode, SyncPkt::handle);
