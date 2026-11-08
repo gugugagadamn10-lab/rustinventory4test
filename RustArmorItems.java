@@ -45,7 +45,7 @@ public final class RustArmorItems {
 
     public static final RegistryObject<Item> HOODIE = ITEMS.register("hoodie",
             () -> new RustArmorItem(RustArmorMaterial.HOODIE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
-                    "hoodie", "roadsign_clothes", WearSlot.TORSO));
+                    "hoodie", "hoodie", WearSlot.TORSO));
     public static final RegistryObject<Item> ROADSIGN_GLOVES = ITEMS.register("roadsign_gloves",
             () -> new RustArmorItem(RustArmorMaterial.ROADSIGN_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "roadsign_gloves", "roadsign_clothes", WearSlot.HANDS));

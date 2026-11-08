@@ -29,7 +29,8 @@ public final class RecyclerRecipes {
             Map.entry("rustinventory:semi_auto_body", List.of(new Out(S, 25), new Out(H, 2))),
             Map.entry("rustinventory:rope", List.of(new Out("cloth", 15))),
             Map.entry("rustinventory:sewing_kit", List.of(new Out("rustinventory:rope", 2), new Out("cloth", 10))),
-            Map.entry("rustinventory:tarp", List.of(new Out("cloth", 50))));
+            Map.entry("rustinventory:tarp", List.of(new Out("cloth", 50))),
+            Map.entry("jeg:tech_trash", List.of(new Out(S, 20), new Out(H, 1))));
 
     private RecyclerRecipes() {
     }
