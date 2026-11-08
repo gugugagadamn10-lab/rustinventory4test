@@ -82,8 +82,8 @@ public class RustHud {
         bar(g, font, bx, by, p.getHealth(), p.getMaxHealth(), 0xFF7BA32A, String.valueOf((int) Math.ceil(p.getHealth())));
         bar(g, font, bx, by + BAR_H + BAR_GAP, p.getFoodData().getFoodLevel(), 20.0F, 0xFFE08A1E,
                 String.valueOf(p.getFoodData().getFoodLevel()));
-        bar(g, font, bx, by + 2 * (BAR_H + BAR_GAP), p.getArmorValue(), 20.0F, 0xFF3F8CCB,
-                String.valueOf(p.getArmorValue()));
+        bar(g, font, bx, by + 2 * (BAR_H + BAR_GAP), SegmentArmor.average(p), 20.0F, 0xFF3F8CCB,
+                String.valueOf(Math.round(SegmentArmor.average(p))));
 
         // while a Rust screen is open the belt is shown inside it, so hide this one
         if (mc.screen instanceof RustInventoryScreen || mc.screen instanceof RustLootScreen) {

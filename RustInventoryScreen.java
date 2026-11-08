@@ -77,6 +77,7 @@ public class RustInventoryScreen extends Screen {
     private int oy;
     private long openedAt = 0L;
     private int hovered = -1;
+    private WearSlot.Segment shownSegment = null;
     private final java.util.Map<Integer, int[]> centers = new java.util.HashMap<>();
     private final HoverLoot hoverLoot = new HoverLoot();
     private long lastClickTime = 0;
@@ -193,31 +194,45 @@ public class RustInventoryScreen extends Screen {
                 g, ox + CHAR_X, oy + 160, 70,
                 (float) (ox + CHAR_X) - mx, (float) (oy + 160 - 100) - my, this.player);
 
-        // body part under the hovered clothing slot: green overlay
+        // body segment under the hovered clothing slot / under the mouse: green overlay
+        int cx = ox + CHAR_X;
+        int top = oy + 34;
         WearSlot hw = WearSlot.byMenuIndex(hovered);
-        if (hw != null) {
-            int cx = ox + CHAR_X;
-            int top = oy + 34;
-            int[] r = switch (hw) {
+        WearSlot.Segment seg = hw != null ? hw.segment() : null;
+        if (seg == null && hovered < 0) {
+            int rx = mx - cx;
+            int ry = my - top;
+            if (rx >= -16 && rx < 16 && ry >= 0 && ry < 31) {
+                seg = WearSlot.Segment.HEAD;
+            } else if (rx >= -32 && rx < 32 && ry >= 31 && ry < 79) {
+                seg = WearSlot.Segment.BODY;
+            } else if (rx >= -16 && rx < 16 && ry >= 79 && ry < 126) {
+                seg = WearSlot.Segment.LEGS;
+            }
+        }
+        if (seg != null) {
+            int[] r = switch (seg) {
                 case HEAD -> new int[] {-16, 0, 16, 31};
-                case FACE -> new int[] {-11, 14, 11, 31};
-                case TORSO, CHEST -> new int[] {-16, 31, 16, 79};
-                case HANDS -> new int[] {-32, 66, -16, 79, 16, 66, 32, 79};
-                case PANTS, LEGS -> new int[] {-16, 79, 16, 122};
-                case FEET -> new int[] {-16, 113, 16, 126};
+                case BODY -> new int[] {-16, 31, 16, 79, -32, 33, -16, 79, 16, 33, 32, 79};
+                case LEGS -> new int[] {-16, 79, 16, 126};
             };
             for (int i = 0; i + 3 < r.length; i += 4) {
                 g.fill(cx + r[i], top + r[i + 1], cx + r[i + 2], top + r[i + 3], BODY_GREEN);
             }
         }
+        shownSegment = seg;
 
-        // protection icons (values come later)
+        // protection icons: the projectile row shows the armor of the hovered segment (average when none)
         g.fill(ox + RES_X - 3, oy + RES_Y - 3, ox + RES_X + RES_SIZE + 3, oy + RES_Y + RES_IDS.length * RES_STEP + 1,
                 PANEL_BG);
         for (int i = 0; i < RES_IDS.length; i++) {
             g.blit(new ResourceLocation(RustInventoryMod.MODID, "textures/gui/dmg_" + RES_IDS[i] + ".png"),
                     ox + RES_X, oy + RES_Y + i * RES_STEP, RES_SIZE, RES_SIZE, 0.0F, 0.0F, 32, 32, 32, 32);
         }
+        String val = seg != null ? String.valueOf(WearManager.segmentArmor(this.player, seg))
+                : String.valueOf(Math.round(SegmentArmor.average(this.player)));
+        g.drawString(this.font, val, ox + RES_X - 4 - this.font.width(val), oy + RES_Y + 5,
+                seg != null ? 0xFF55FF55 : 0xFFFFFFFF, true);
 
         // INVENTORY title + grid backdrop
         g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
@@ -286,8 +301,13 @@ public class RustInventoryScreen extends Screen {
             int ix = ox + RES_X;
             int iy = oy + RES_Y + i * RES_STEP;
             if (mx >= ix && mx < ix + RES_SIZE && my >= iy && my < iy + RES_SIZE) {
-                g.renderTooltip(this.font, Component.translatable("gui.rustinventory.res." + RES_IDS[i])
-                        .append(Component.literal("  —").withStyle(net.minecraft.ChatFormatting.GRAY)), rawMx, rawMy);
+                Component tip = Component.translatable("gui.rustinventory.res." + RES_IDS[i]);
+                if (i == 0) {
+                    tip = tip.copy().append(Component.literal("  " + val).withStyle(net.minecraft.ChatFormatting.GREEN));
+                } else {
+                    tip = tip.copy().append(Component.literal("  —").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+                g.renderTooltip(this.font, tip, rawMx, rawMy);
             }
         }
 

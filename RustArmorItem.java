@@ -21,12 +21,38 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
     private final String set;
     private final String texture;
     private final WearSlot wear;
+    private int armorPoints = 0;
     private final java.util.EnumSet<WearSlot> blocked = java.util.EnumSet.noneOf(WearSlot.class);
 
     /** Slots that can't be worn together with this item (e.g. a full helmet blocks the face mask). */
     public RustArmorItem blocking(WearSlot... slots) {
         java.util.Collections.addAll(this.blocked, slots);
         return this;
+    }
+
+    /** Armor this item gives to its body segment (the vanilla armor attribute is not used). */
+    public RustArmorItem armor(int points) {
+        this.armorPoints = points;
+        return this;
+    }
+
+    public int armorPoints() {
+        return this.armorPoints;
+    }
+
+    /** No vanilla armor attribute: protection is handled per body segment (SegmentArmor). */
+    @Override
+    public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        com.google.common.collect.ImmutableMultimap.Builder<net.minecraft.world.entity.ai.attributes.Attribute,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier> b = com.google.common.collect.ImmutableMultimap.builder();
+        for (java.util.Map.Entry<net.minecraft.world.entity.ai.attributes.Attribute,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier> en : super.getDefaultAttributeModifiers(slot).entries()) {
+            if (en.getKey() != net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) {
+                b.put(en.getKey(), en.getValue());
+            }
+        }
+        return b.build();
     }
 
     public java.util.Set<WearSlot> blockedSlots() {
@@ -97,6 +123,9 @@ public class RustArmorItem extends ArmorItem implements GeoItem {
             java.util.List<net.minecraft.network.chat.Component> tips, net.minecraft.world.item.TooltipFlag flag) {
         tips.add(net.minecraft.network.chat.Component.translatable("gui.rustinventory.slot." + this.wear.id)
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
+        tips.add(net.minecraft.network.chat.Component.translatable("gui.rustinventory.armor_tip", this.armorPoints,
+                net.minecraft.network.chat.Component.translatable("gui.rustinventory.seg." + this.wear.segment().id))
+                .withStyle(net.minecraft.ChatFormatting.DARK_GREEN));
         super.appendHoverText(stack, level, tips, flag);
     }
 

@@ -94,6 +94,17 @@ public final class WearManager {
         return p.inventoryMenu.getSlot(w.menuIndex).getItem();
     }
 
+    /** Armor points worn on one body segment (works on both sides). */
+    public static int segmentArmor(Player p, WearSlot.Segment seg) {
+        int sum = 0;
+        for (WearSlot w : WearSlot.values()) {
+            if (w.segment() == seg && worn(p, w).getItem() instanceof RustArmorItem r) {
+                sum += r.armorPoints();
+            }
+        }
+        return sum;
+    }
+
     /** true if putting `incoming` into slot `target` clashes with something already worn. */
     public static boolean conflict(Player p, WearSlot target, ItemStack incoming) {
         if (target == null || incoming.isEmpty()) {

@@ -72,5 +72,9 @@
   "gui.rustinventory.recycler.stop": "Stop",
   "gui.rustinventory.recycler.off": "Recycler is off. Put items to recycle and turn it on.",
   "gui.rustinventory.recycler.on": "Recycling...",
-  "block.rustinventory.military_crate": "Military Crate"
+  "block.rustinventory.military_crate": "Military Crate",
+  "gui.rustinventory.seg.head": "head",
+  "gui.rustinventory.seg.body": "body",
+  "gui.rustinventory.seg.legs": "legs",
+  "gui.rustinventory.armor_tip": "Armor: +%s (%s)"
 }

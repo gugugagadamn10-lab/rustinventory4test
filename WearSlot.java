@@ -15,6 +15,31 @@ public enum WearSlot {
     LEGS(7, -1, "legs"),
     FEET(8, -1, "feet");
 
+    /** Body segments: each worn item only protects the segment it is worn on. */
+    public enum Segment {
+        HEAD("head"), BODY("body"), LEGS("legs");
+
+        public final String id;
+
+        Segment(String id) {
+            this.id = id;
+        }
+    }
+
+    public Segment segment() {
+        switch (this) {
+            case HEAD:
+            case FACE:
+                return Segment.HEAD;
+            case TORSO:
+            case CHEST:
+            case HANDS:
+                return Segment.BODY;
+            default:
+                return Segment.LEGS;
+        }
+    }
+
     public static final int FIRST_EXTRA_MENU_INDEX = 46;
     public static final int EXTRA_COUNT = 4;
 
