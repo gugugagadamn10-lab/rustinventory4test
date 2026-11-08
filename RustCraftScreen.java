@@ -38,6 +38,8 @@ public class RustCraftScreen extends Screen {
     private static final int ORANGE = 0xFFE8742A;
     private static final int GREEN = 0xFF8CC63F;
 
+    private static final String[] CAT_RU = {"Ресурсы", "Оружие", "Амуниция", "Медицина", "Броня", "Инструменты", "Строительство"};
+
     private final LocalPlayer player;
     private float scale = 1.0F;
     private int ox;
@@ -49,7 +51,7 @@ public class RustCraftScreen extends Screen {
     private final float[] anim = new float[16];
 
     public RustCraftScreen(LocalPlayer player) {
-        super(Component.translatable("gui.rustinventory.craft.title"));
+        super(Component.translatableWithFallback("gui.rustinventory.craft.title", "Крафт"));
         this.player = player;
         selectFirst();
     }
@@ -124,7 +126,7 @@ public class RustCraftScreen extends Screen {
         int bx = ox + W / 2 - 70;
         boolean overInv = in(mx, my, bx, oy, 140, 22);
         g.fill(bx, oy, bx + 140, oy + 22, overInv ? 0xDD6E6E60 : 0xDD4F4F46);
-        centered(g, Component.translatable("gui.rustinventory.craft.inventory").getString().toUpperCase(),
+        centered(g, Component.translatableWithFallback("gui.rustinventory.craft.inventory", "Инвентарь").getString().toUpperCase(),
                 bx + 70, oy + 7, 1.0F, 0xFFE6E6D2);
 
         // categories
@@ -135,7 +137,7 @@ public class RustCraftScreen extends Screen {
             boolean sel = cats[i] == cat;
             boolean over = in(mx, my, x, y, CAT_W, CAT_H);
             g.fill(x, y, x + CAT_W, y + CAT_H, sel ? BLUE : (over ? 0x99555555 : 0x77222222));
-            g.drawString(this.font, Component.translatable("gui.rustinventory.craft.cat." + cats[i].id).getString().toUpperCase(),
+            g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.cat." + cats[i].id, CAT_RU[i]).getString().toUpperCase(),
                     x + 6, y + 6, sel ? 0xFFFFFFFF : 0xFFC8C8C8, true);
             String n = String.valueOf(CraftRecipes.valid(cats[i]).size());
             g.drawString(this.font, n, x + CAT_W - 6 - this.font.width(n), y + 6, sel ? 0xFFFFFFFF : 0xFF8C8C8C, true);
@@ -208,10 +210,10 @@ public class RustCraftScreen extends Screen {
 
         int ty = py + 124;
         g.fill(px, ty - 3, px + PW, ty + 11 + 12 * 3 + 2, 0x55000000);
-        g.drawString(this.font, Component.translatable("gui.rustinventory.craft.amount").getString().toUpperCase(), px + 6, ty, 0xFF9C9C9C, false);
-        g.drawString(this.font, Component.translatable("gui.rustinventory.craft.type").getString().toUpperCase(), px + 40, ty, 0xFF9C9C9C, false);
-        g.drawString(this.font, Component.translatable("gui.rustinventory.craft.total").getString().toUpperCase(), px + 104, ty, 0xFF9C9C9C, false);
-        String hv = Component.translatable("gui.rustinventory.craft.have").getString().toUpperCase();
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.amount", "Кол-во").getString().toUpperCase(), px + 6, ty, 0xFF9C9C9C, false);
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.type", "Предмет").getString().toUpperCase(), px + 40, ty, 0xFF9C9C9C, false);
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.total", "Всего").getString().toUpperCase(), px + 104, ty, 0xFF9C9C9C, false);
+        String hv = Component.translatableWithFallback("gui.rustinventory.craft.have", "Есть").getString().toUpperCase();
         g.drawString(this.font, hv, px + PW - 6 - this.font.width(hv), ty, 0xFF9C9C9C, false);
         int row = 0;
         for (CraftRecipes.Ing i : selected.ing()) {
@@ -236,7 +238,7 @@ public class RustCraftScreen extends Screen {
         boolean can = CraftRecipes.canCraft(player, selected, qty);
         boolean overCraft = in(mx, my, px + PW - 60, by, 54, 18);
         g.fill(px + PW - 60, by, px + PW - 6, by + 18, can ? (overCraft ? 0xFF9DD64F : GREEN) : 0xFF555555);
-        centered(g, Component.translatable("gui.rustinventory.craft.craft").getString().toUpperCase(), px + PW - 33, by + 5, 1.0F,
+        centered(g, Component.translatableWithFallback("gui.rustinventory.craft.craft", "Создать").getString().toUpperCase(), px + PW - 33, by + 5, 1.0F,
                 can ? 0xFFFFFFFF : 0xFF999999);
     }
 
@@ -246,7 +248,7 @@ public class RustCraftScreen extends Screen {
     }
 
     private void drawQueue(GuiGraphics g, int mx, int my) {
-        text(g, Component.translatable("gui.rustinventory.craft.queue").getString().toUpperCase(), ox + 4, oy + H - 30, 2.0F, 0x33FFFFFF);
+        text(g, Component.translatableWithFallback("gui.rustinventory.craft.queue", "Очередь крафта").getString().toUpperCase(), ox + 4, oy + H - 30, 2.0F, 0x33FFFFFF);
         List<CraftRecipes.Recipe> q = ClientCraft.QUEUE;
         for (int i = 0; i < q.size(); i++) {
             int x = ox + (i % QCOLS) * QCELL;

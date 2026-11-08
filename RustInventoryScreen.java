@@ -284,7 +284,7 @@ public class RustInventoryScreen extends Screen {
         {
             int qx = ox + RIGHT_X;
             int qy = oy + GRID_Y;
-            g.drawString(this.font, Component.translatable("gui.rustinventory.craft.quick").getString().toUpperCase(),
+            g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.quick", "Быстрый крафт").getString().toUpperCase(),
                     qx, qy - 12, TITLE_COLOR, true);
             g.fill(qx - 3, qy - 3, qx + 4 * CELL + 1, qy + ROWS * CELL + 1, PANEL_BG);
             List<CraftRecipes.Recipe> ql = quickList();
