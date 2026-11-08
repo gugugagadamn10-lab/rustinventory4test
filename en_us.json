@@ -102,5 +102,8 @@
   "block.minecraft.emerald_block": "Large Wood Box",
   "item.minecraft.raw_gold": "Animal Fat",
   "item.rustinventory.wolf_hat": "Wolf Fur Hat",
-  "item.rustinventory.bandana": "Bandana"
+  "item.rustinventory.bandana": "Bandana",
+  "item.rustinventory.heavy_helmet": "Heavy Bulletproof Helmet",
+  "item.rustinventory.heavy_chestplate": "Heavy Bulletproof Chestplate",
+  "item.rustinventory.heavy_leggings": "Heavy Bulletproof Leggings"
 }

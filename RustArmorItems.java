@@ -58,6 +58,18 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.ROADSIGN_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "roadsign_gloves", "roadsign_clothes", WearSlot.HANDS).armor(3));
 
+    /** Heavy bulletproof set: blocks the neighbouring slots, slows down, no sprint (see HeavyGear). */
+    public static final RegistryObject<Item> HEAVY_HELMET = ITEMS.register("heavy_helmet",
+            () -> new RustArmorItem(RustArmorMaterial.HEAVY, ArmorItem.Type.HELMET, new Item.Properties().rarity(Rarity.EPIC),
+                    "jager_helmet", "jager", WearSlot.HEAD).armor(25).blocking(WearSlot.FACE));
+    public static final RegistryObject<Item> HEAVY_CHESTPLATE = ITEMS.register("heavy_chestplate",
+            () -> new RustArmorItem(RustArmorMaterial.HEAVY, ArmorItem.Type.CHESTPLATE, new Item.Properties().rarity(Rarity.EPIC),
+                    "jager_chest", "jager", WearSlot.CHEST).armor(25).blocking(WearSlot.TORSO, WearSlot.HANDS));
+    /** boots (FEET) may still be worn under the heavy leggings */
+    public static final RegistryObject<Item> HEAVY_LEGGINGS = ITEMS.register("heavy_leggings",
+            () -> new RustArmorItem(RustArmorMaterial.HEAVY, ArmorItem.Type.LEGGINGS, new Item.Properties().rarity(Rarity.EPIC),
+                    "jager_legs", "jager", WearSlot.LEGS).armor(25).blocking(WearSlot.PANTS, WearSlot.LEGS));
+
     private RustArmorItems() {
     }
 
@@ -84,6 +96,9 @@ public final class RustArmorItems {
             e.accept(BANDANA);
             e.accept(HOODIE);
             e.accept(ROADSIGN_GLOVES);
+            e.accept(HEAVY_HELMET);
+            e.accept(HEAVY_CHESTPLATE);
+            e.accept(HEAVY_LEGGINGS);
         }
     }
 }

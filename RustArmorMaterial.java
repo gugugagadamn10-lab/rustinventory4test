@@ -26,6 +26,9 @@ public enum RustArmorMaterial implements ArmorMaterial {
             () -> Ingredient.of(Items.LEATHER)),
     BANDANA("bandana", 5, new int[] {1, 0, 0, 0}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
             () -> Ingredient.of(Items.LEATHER)),
+    /** heavy bulletproof armor: protection is handled per body segment, only durability matters here */
+    HEAVY("heavy", 60, new int[] {0, 0, 0, 0}, 5, SoundEvents.ARMOR_EQUIP_NETHERITE, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.IRON_INGOT)),
     ROADSIGN_GLOVES("roadsign_gloves", 12, new int[] {0, 1, 0, 0}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
             () -> Ingredient.of(Items.IRON_INGOT)),
     /** gloves use the chestplate slot index of the material: keep it tiny. */
