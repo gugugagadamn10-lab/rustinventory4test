@@ -100,5 +100,7 @@
   "item.minecraft.magma_cream": "Low Grade Fuel",
   "item.minecraft.rabbit_hide": "Bandage",
   "block.minecraft.emerald_block": "Large Wood Box",
-  "item.minecraft.raw_gold": "Animal Fat"
+  "item.minecraft.raw_gold": "Animal Fat",
+  "item.rustinventory.wolf_hat": "Wolf Fur Hat",
+  "item.rustinventory.bandana": "Bandana"
 }

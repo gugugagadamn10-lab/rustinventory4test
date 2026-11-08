@@ -50,6 +50,13 @@ public class ClientEvents {
                 event.setNewScreen(new RustLootScreen(cs.getMenu(), Component.translatable("gui.rustinventory.heli_crate")));
                 return;
             }
+            if (mc.hitResult instanceof BlockHitResult bhr2 && mc.level != null) {
+                var st = mc.level.getBlockState(bhr2.getBlockPos());
+                if (st.is(Blocks.CHEST) || st.is(Blocks.TRAPPED_CHEST) || st.is(Blocks.ENDER_CHEST)) {
+                    event.setNewScreen(new RustLootScreen(cs.getMenu(), cs.getTitle()));
+                    return;
+                }
+            }
         }
         if (event.getNewScreen() != null && event.getNewScreen().getClass() == InventoryScreen.class) {
             LocalPlayer player = Minecraft.getInstance().player;

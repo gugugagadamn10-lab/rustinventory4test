@@ -43,6 +43,14 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.WOOD_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "wooden_gloves", "wooden_armor", WearSlot.HANDS).armor(2));
 
+    public static final RegistryObject<Item> WOLF_HAT = ITEMS.register("wolf_hat",
+            () -> new RustArmorItem(RustArmorMaterial.WOLF, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "wolf_hat", "wolf", WearSlot.HEAD).armor(10));
+    /** Face slot: can be worn under a wooden helmet (those don't block the face slot). */
+    public static final RegistryObject<Item> BANDANA = ITEMS.register("bandana",
+            () -> new RustArmorItem(RustArmorMaterial.BANDANA, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "bandana", "wolf", WearSlot.FACE).armor(2));
+
     public static final RegistryObject<Item> HOODIE = ITEMS.register("hoodie",
             () -> new RustArmorItem(RustArmorMaterial.HOODIE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "hoodie", "hoodie", WearSlot.TORSO).armor(3));
@@ -72,6 +80,8 @@ public final class RustArmorItems {
             e.accept(WOODEN_CHEST);
             e.accept(WOODEN_LEGS);
             e.accept(WOODEN_GLOVES);
+            e.accept(WOLF_HAT);
+            e.accept(BANDANA);
             e.accept(HOODIE);
             e.accept(ROADSIGN_GLOVES);
         }

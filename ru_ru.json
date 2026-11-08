@@ -100,5 +100,7 @@
   "item.minecraft.magma_cream": "Топливо низкого качества",
   "item.minecraft.rabbit_hide": "Бинт",
   "block.minecraft.emerald_block": "Шкаф",
-  "item.minecraft.raw_gold": "Животный жир"
+  "item.minecraft.raw_gold": "Животный жир",
+  "item.rustinventory.wolf_hat": "Шапка из шкуры волка",
+  "item.rustinventory.bandana": "Бандана"
 }

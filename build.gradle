@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.11.0'
+version = '1.13.0'
 group = 'com.rustinv'
 
 base {
@@ -87,7 +87,7 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'boat.geo.json'
+        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'boat.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {
@@ -95,7 +95,7 @@ processResources {
         into 'assets/rustinventory/animations'
     }
     from('.') {
-        include 'rust_armor*.png', 'wooden_armor.png', 'roadsign_clothes.png', 'hoodie.png'
+        include 'rust_armor*.png', 'wooden_armor.png', 'roadsign_clothes.png', 'hoodie.png', 'wolf.png'
         into 'assets/rustinventory/textures/armor'
     }
     from('.') {

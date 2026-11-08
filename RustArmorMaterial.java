@@ -22,6 +22,10 @@ public enum RustArmorMaterial implements ArmorMaterial {
             () -> Ingredient.of(Items.IRON_NUGGET)),
     HOODIE("hoodie", 8, new int[] {0, 2, 0, 0}, 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
             () -> Ingredient.of(Items.LEATHER)),
+    WOLF("wolf", 8, new int[] {1, 0, 0, 0}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.LEATHER)),
+    BANDANA("bandana", 5, new int[] {1, 0, 0, 0}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.LEATHER)),
     ROADSIGN_GLOVES("roadsign_gloves", 12, new int[] {0, 1, 0, 0}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
             () -> Ingredient.of(Items.IRON_INGOT)),
     /** gloves use the chestplate slot index of the material: keep it tiny. */

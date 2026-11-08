@@ -86,6 +86,7 @@ public final class CraftRecipes {
         // building
         add(Cat.BUILD, "minecraft:emerald_block", 1, i(WOOD, 1000));
         add(Cat.BUILD, "minecraft:oak_door", 1, i(WOOD, 250));
+        add(Cat.BUILD, "minecraft:birch_door", 1, i("minecraft:iron_ingot", 250));
         add(Cat.BUILD, "minecraft:furnace", 1, i(FUEL, 50), i(COBBLE, 250), i(WOOD, 200));
         add(Cat.BUILD, "minecraft:chest", 1, i(WOOD, 250), i("minecraft:iron_ingot", 50));
     }

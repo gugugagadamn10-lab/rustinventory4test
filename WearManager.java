@@ -115,6 +115,9 @@ public final class WearManager {
                 continue;
             }
             ItemStack other = worn(p, w);
+            if (!other.isEmpty() && other.getItem() == incoming.getItem()) {
+                return true; // at most one item of each kind
+            }
             if (other.getItem() instanceof RustArmorItem o && o.blockedSlots().contains(target)) {
                 return true;
             }
