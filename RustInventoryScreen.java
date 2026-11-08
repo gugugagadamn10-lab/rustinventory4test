@@ -78,6 +78,7 @@ public class RustInventoryScreen extends Screen {
     private long openedAt = 0L;
     private int hovered = -1;
     private WearSlot.Segment shownSegment = null;
+    private CraftRecipes.Recipe quickHover = null;
     private final java.util.Map<Integer, int[]> centers = new java.util.HashMap<>();
     private final HoverLoot hoverLoot = new HoverLoot();
     private long lastClickTime = 0;
@@ -278,6 +279,28 @@ public class RustInventoryScreen extends Screen {
             }
         }
 
+        // quick craft (right): recipes that can be crafted right now
+        quickHover = null;
+        {
+            int qx = ox + RIGHT_X;
+            int qy = oy + GRID_Y;
+            g.drawString(this.font, Component.translatable("gui.rustinventory.craft.quick").getString().toUpperCase(),
+                    qx, qy - 12, TITLE_COLOR, true);
+            g.fill(qx - 3, qy - 3, qx + 4 * CELL + 1, qy + ROWS * CELL + 1, PANEL_BG);
+            List<CraftRecipes.Recipe> ql = quickList();
+            for (int k = 0; k < ql.size() && k < 20; k++) {
+                int x = qx + (k % 4) * CELL;
+                int y = qy + (k / 4) * CELL;
+                boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
+                if (over) {
+                    quickHover = ql.get(k);
+                }
+                g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
+                outline(g, x, y, BOX, BOX, SLOT_BORDER);
+                g.renderItem(ql.get(k).stack(), x + 3, y + 3);
+            }
+        }
+
         // hover-loot wheel
         boolean hasItem = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty();
         hoverLoot.update(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding(),
@@ -312,6 +335,9 @@ public class RustInventoryScreen extends Screen {
         }
 
         // tooltip in real screen space
+        if (quickHover != null && carried.isEmpty()) {
+            g.renderTooltip(this.font, quickHover.stack().getHoverName(), rawMx, rawMy);
+        }
         if (carried.isEmpty() && hovered >= 0) {
             ItemStack hs = menu.getSlot(hovered).getItem();
             if (!hs.isEmpty()) {
@@ -321,6 +347,16 @@ public class RustInventoryScreen extends Screen {
                         "gui.rustinventory.slot." + WearSlot.byMenuIndex(hovered).id), rawMx, rawMy);
             }
         }
+    }
+
+    private List<CraftRecipes.Recipe> quickList() {
+        List<CraftRecipes.Recipe> l = new ArrayList<>();
+        for (CraftRecipes.Recipe r : CraftRecipes.valid(null)) {
+            if (CraftRecipes.canCraft(this.player, r, 1)) {
+                l.add(r);
+            }
+        }
+        return l;
     }
 
     private void click(int slot, int button, ClickType type) {
@@ -333,6 +369,10 @@ public class RustInventoryScreen extends Screen {
     public boolean mouseClicked(double rawMx, double rawMy, int button) {
         double mx = vx(rawMx);
         double my = vy(rawMy);
+        if (button == 0 && quickHover != null) {
+            CraftNet.queue(quickHover.id(), 1);
+            return true;
+        }
         int s = slotAt(mx, my);
         if (s >= 0) {
             long now = System.currentTimeMillis();
@@ -395,6 +435,10 @@ public class RustInventoryScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (this.minecraft != null) {
+            if (CraftKeys.KEY.matches(key, scan)) {
+                this.minecraft.setScreen(new RustCraftScreen(this.player));
+                return true;
+            }
             if (this.minecraft.options.keyInventory.matches(key, scan)) {
                 this.onClose();
                 return true;
