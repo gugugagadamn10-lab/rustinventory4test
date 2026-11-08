@@ -1,1 +1,0 @@
-{"variants": {"facing=north": {"model": "rustinventory:block/recycler"}, "facing=east": {"model": "rustinventory:block/recycler", "y": 90}, "facing=south": {"model": "rustinventory:block/recycler", "y": 180}, "facing=west": {"model": "rustinventory:block/recycler", "y": 270}}}
