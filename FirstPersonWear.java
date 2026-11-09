@@ -54,13 +54,19 @@ public final class FirstPersonWear {
 
     /** Called through reflection from patched JEG (all-Object signature on purpose). */
     public static void renderArm(Object player, Object arm, Object poseStack, Object buffers, int light) {
-        draw((AbstractClientPlayer) player, (HumanoidArm) arm, (PoseStack) poseStack, (MultiBufferSource) buffers,
-                light);
+        // nothing to do: PlayerRenderer.renderRightHand/renderLeftHand (used by JEG too) fires RenderArmEvent,
+        // which is handled below. Kept so the patched JEG jar keeps working.
     }
+
+    /** renderRightHand/renderLeftHand fire the event themselves: ignore the nested call we trigger below. */
+    private static boolean inside = false;
 
     @SubscribeEvent
     @SuppressWarnings("unchecked")
     public static void onArm(RenderArmEvent e) {
+        if (inside) {
+            return;
+        }
         AbstractClientPlayer p = e.getPlayer();
         if (worn(p).isEmpty()) {
             return;
@@ -69,10 +75,15 @@ public final class FirstPersonWear {
             return;
         }
         e.setCanceled(true);
-        if (e.getArm() == HumanoidArm.RIGHT) {
-            pr.renderRightHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), p);
-        } else {
-            pr.renderLeftHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), p);
+        inside = true;
+        try {
+            if (e.getArm() == HumanoidArm.RIGHT) {
+                pr.renderRightHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), p);
+            } else {
+                pr.renderLeftHand(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), p);
+            }
+        } finally {
+            inside = false;
         }
         draw(p, e.getArm(), e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
     }
@@ -82,8 +93,7 @@ public final class FirstPersonWear {
         List<ItemStack> list = worn(p);
         if (logged < 6) {
             logged++;
-            LOG.info("[first-person wear] draw arm={} worn={} extras={}", arm, list.size(),
-                    ClientWear.get(p.getId()) == null ? "none" : java.util.Arrays.toString(ClientWear.get(p.getId())));
+            LOG.info("[first-person wear] draw arm=" + arm + " worn=" + list.size());
         }
         if (list.isEmpty() || !(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof PlayerRenderer pr)) {
             return;
@@ -101,7 +111,7 @@ public final class FirstPersonWear {
             RustArmorRenderer.onlyArm = arm;
             if (logged < 12) {
                 logged++;
-                LOG.info("[first-person wear] render {} with {}", ai.geoName(), model.getClass().getSimpleName());
+                LOG.info("[first-person wear] render " + ai.geoName() + " with " + model.getClass().getSimpleName());
             }
             try {
                 model.renderToBuffer(ps, buf.getBuffer(RenderType.armorCutoutNoCull(tex)), light,
