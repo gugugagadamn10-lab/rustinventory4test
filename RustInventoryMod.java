@@ -16,5 +16,7 @@ public class RustInventoryMod {
         BoatNet.init();
         BoatRegistry.register(FMLJavaModLoadingContext.get().getModEventBus());
         WearNet.init();
+        CraftNet.init();
+        ExplosiveAmmo.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }
