@@ -125,5 +125,11 @@ public final class FirstPersonWear {
                 RustArmorRenderer.onlyArm = null;
             }
         }
+        // GeckoLib draws into the game's main buffer source. JEG sets up its own view-model projection while it draws
+        // the hands, so our geometry must be flushed right now (inside that projection), not later.
+        if (buf instanceof MultiBufferSource.BufferSource bs) {
+            bs.endBatch();
+        }
+        Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
     }
 }
