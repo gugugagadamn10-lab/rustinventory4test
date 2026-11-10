@@ -1,0 +1,241 @@
+package com.rustinv;
+
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.network.NetworkHooks;
+
+/**
+ * One box of a building piece. It is an entity, not a block, so it never replaces or breaks the blocks it stands on
+ * or in (grass stays untouched). It has a solid collision box (like a boat) and does not move.
+ * A piece with several boxes (doorway, stairs) is a group: the box with master == true carries the piece data.
+ */
+public class BuildPieceEntity extends Entity {
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ROT = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> MASTER = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.BOOLEAN);
+    /** own box relative to the entity position: min x, min y, min z, max x, max y, max z */
+    private static final EntityDataAccessor<Float> X0 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> Y0 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> Z0 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> X1 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> Y1 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> Z1 = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    /** bottom centre of the whole piece (needed to snap other pieces to it) */
+    private static final EntityDataAccessor<Float> AX = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> AY = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> AZ = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+
+    private UUID owner;
+    private long group;
+    /** false while the super constructor runs (entity data is not defined yet at that point) */
+    private boolean ready;
+
+    public BuildPieceEntity(EntityType<? extends BuildPieceEntity> type, Level level) {
+        super(type, level);
+        this.noPhysics = true;
+        this.setNoGravity(true);
+        this.ready = true;
+    }
+
+    /** server side: configure this box. box is in world space. */
+    public void setup(BuildPiece kind, int rot, boolean master, AABB box, double ax, double ay, double az, long group,
+            UUID owner) {
+        this.entityData.set(KIND, kind.ordinal());
+        this.entityData.set(ROT, rot);
+        this.entityData.set(MASTER, master);
+        this.entityData.set(AX, (float) ax);
+        this.entityData.set(AY, (float) ay);
+        this.entityData.set(AZ, (float) az);
+        double px = (box.minX + box.maxX) / 2.0D;
+        double pz = (box.minZ + box.maxZ) / 2.0D;
+        this.entityData.set(X0, (float) (box.minX - px));
+        this.entityData.set(Y0, 0.0F);
+        this.entityData.set(Z0, (float) (box.minZ - pz));
+        this.entityData.set(X1, (float) (box.maxX - px));
+        this.entityData.set(Y1, (float) (box.maxY - box.minY));
+        this.entityData.set(Z1, (float) (box.maxZ - pz));
+        this.group = group;
+        this.owner = owner;
+        this.setPos(px, box.minY, pz);
+        this.fixBox();
+    }
+
+    public BuildPiece kind() {
+        return BuildPiece.byOrdinal(this.entityData.get(KIND));
+    }
+
+    public int rot() {
+        return this.entityData.get(ROT);
+    }
+
+    public boolean isMaster() {
+        return this.entityData.get(MASTER);
+    }
+
+    public double anchorX() {
+        return this.entityData.get(AX);
+    }
+
+    public double anchorY() {
+        return this.entityData.get(AY);
+    }
+
+    public double anchorZ() {
+        return this.entityData.get(AZ);
+    }
+
+    public long group() {
+        return this.group;
+    }
+
+    public UUID owner() {
+        return this.owner;
+    }
+
+    private AABB wanted() {
+        double x = this.getX();
+        double y = this.getY();
+        double z = this.getZ();
+        return new AABB(x + this.entityData.get(X0), y + this.entityData.get(Y0), z + this.entityData.get(Z0),
+                x + this.entityData.get(X1), y + this.entityData.get(Y1), z + this.entityData.get(Z1));
+    }
+
+    private void fixBox() {
+        if (!this.ready) {
+            return;
+        }
+        if (this.entityData.get(X1) - this.entityData.get(X0) > 0.0F) {
+            AABB w = this.wanted();
+            if (!w.equals(this.getBoundingBox())) {
+                this.setBoundingBox(w);
+            }
+        }
+    }
+
+    /** the box relative to the entity position (client renderer) */
+    public AABB localBox() {
+        return new AABB(this.entityData.get(X0), this.entityData.get(Y0), this.entityData.get(Z0),
+                this.entityData.get(X1), this.entityData.get(Y1), this.entityData.get(Z1));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        this.fixBox();
+    }
+
+    @Override
+    public void tick() {
+        // no super.tick(): the piece never moves; only keep the (non-standard) box in place
+        this.fixBox();
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        super.setPos(x, y, z);
+        this.fixBox();
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        this.entityData.define(KIND, 0);
+        this.entityData.define(ROT, 0);
+        this.entityData.define(MASTER, false);
+        this.entityData.define(X0, 0.0F);
+        this.entityData.define(Y0, 0.0F);
+        this.entityData.define(Z0, 0.0F);
+        this.entityData.define(X1, 0.0F);
+        this.entityData.define(Y1, 0.0F);
+        this.entityData.define(Z1, 0.0F);
+        this.entityData.define(AX, 0.0F);
+        this.entityData.define(AY, 0.0F);
+        this.entityData.define(AZ, 0.0F);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag t) {
+        this.entityData.set(KIND, t.getInt("Kind"));
+        this.entityData.set(ROT, t.getInt("Rot"));
+        this.entityData.set(MASTER, t.getBoolean("Master"));
+        this.entityData.set(X0, t.getFloat("X0"));
+        this.entityData.set(Y0, t.getFloat("Y0"));
+        this.entityData.set(Z0, t.getFloat("Z0"));
+        this.entityData.set(X1, t.getFloat("X1"));
+        this.entityData.set(Y1, t.getFloat("Y1"));
+        this.entityData.set(Z1, t.getFloat("Z1"));
+        this.entityData.set(AX, t.getFloat("AX"));
+        this.entityData.set(AY, t.getFloat("AY"));
+        this.entityData.set(AZ, t.getFloat("AZ"));
+        this.group = t.getLong("Group");
+        this.owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
+        this.fixBox();
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag t) {
+        t.putInt("Kind", this.entityData.get(KIND));
+        t.putInt("Rot", this.entityData.get(ROT));
+        t.putBoolean("Master", this.entityData.get(MASTER));
+        t.putFloat("X0", this.entityData.get(X0));
+        t.putFloat("Y0", this.entityData.get(Y0));
+        t.putFloat("Z0", this.entityData.get(Z0));
+        t.putFloat("X1", this.entityData.get(X1));
+        t.putFloat("Y1", this.entityData.get(Y1));
+        t.putFloat("Z1", this.entityData.get(Z1));
+        t.putFloat("AX", this.entityData.get(AX));
+        t.putFloat("AY", this.entityData.get(AY));
+        t.putFloat("AZ", this.entityData.get(AZ));
+        t.putLong("Group", this.group);
+        if (this.owner != null) {
+            t.putUUID("Owner", this.owner);
+        }
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return true;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean hurt(DamageSource src, float amount) {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource src) {
+        return true;
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return false;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return NetworkHooks.getEntitySpawningPacket(this);
+    }
+}

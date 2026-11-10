@@ -49,7 +49,7 @@ public final class RustArmorItems {
     /** Face slot: can be worn under a wooden helmet (those don't block the face slot). */
     public static final RegistryObject<Item> BANDANA = ITEMS.register("bandana",
             () -> new RustArmorItem(RustArmorMaterial.BANDANA, ArmorItem.Type.HELMET, new Item.Properties(),
-                    "bandana", "wolf", WearSlot.FACE).armor(2));
+                    "bandana", "bandana", WearSlot.FACE).armor(2));
 
     public static final RegistryObject<Item> HOODIE = ITEMS.register("hoodie",
             () -> new RustArmorItem(RustArmorMaterial.HOODIE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
@@ -57,6 +57,28 @@ public final class RustArmorItems {
     public static final RegistryObject<Item> ROADSIGN_GLOVES = ITEMS.register("roadsign_gloves",
             () -> new RustArmorItem(RustArmorMaterial.ROADSIGN_GLOVES, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "roadsign_gloves", "roadsign_clothes", WearSlot.HANDS).armor(3));
+
+    /** Burlap clothes and hide gear. The headwrap blocks the face slot (nothing can be worn under it). */
+    public static final RegistryObject<Item> BURLAP_HEADWRAP = ITEMS.register("burlap_headwrap",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "burlap_headwrap", "cloth_hide", WearSlot.HEAD).armor(5).blocking(WearSlot.FACE));
+    /** pants slot: a kilt or wooden leggings can go over it */
+    public static final RegistryObject<Item> BURLAP_PANTS = ITEMS.register("burlap_pants",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.LEGGINGS, new Item.Properties(),
+                    "burlap_pants", "cloth_hide", WearSlot.PANTS).armor(5));
+    public static final RegistryObject<Item> BURLAP_SHIRT = ITEMS.register("burlap_shirt",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "burlap_shirt", "cloth_hide", WearSlot.TORSO).armor(3));
+    /** feet slot: can be worn under pants */
+    public static final RegistryObject<Item> BURLAP_BOOTS = ITEMS.register("burlap_boots",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.BOOTS, new Item.Properties(),
+                    "burlap_boots", "cloth_hide", WearSlot.FEET).armor(2));
+    public static final RegistryObject<Item> HIDE_PONCHO = ITEMS.register("hide_poncho",
+            () -> new RustArmorItem(RustArmorMaterial.HIDE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "hide_poncho", "cloth_hide", WearSlot.CHEST).armor(4));
+    public static final RegistryObject<Item> HIDE_GLOVES = ITEMS.register("hide_gloves",
+            () -> new RustArmorItem(RustArmorMaterial.HIDE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "hide_gloves", "cloth_hide", WearSlot.HANDS).armor(2));
 
     /** Heavy bulletproof set: blocks the neighbouring slots, slows down, no sprint (see HeavyGear). */
     public static final RegistryObject<Item> HEAVY_HELMET = ITEMS.register("heavy_helmet",
@@ -96,6 +118,12 @@ public final class RustArmorItems {
             e.accept(BANDANA);
             e.accept(HOODIE);
             e.accept(ROADSIGN_GLOVES);
+            e.accept(BURLAP_HEADWRAP);
+            e.accept(BURLAP_PANTS);
+            e.accept(BURLAP_SHIRT);
+            e.accept(BURLAP_BOOTS);
+            e.accept(HIDE_PONCHO);
+            e.accept(HIDE_GLOVES);
             e.accept(HEAVY_HELMET);
             e.accept(HEAVY_CHESTPLATE);
             e.accept(HEAVY_LEGGINGS);

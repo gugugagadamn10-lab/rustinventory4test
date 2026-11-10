@@ -105,5 +105,14 @@
   "item.rustinventory.bandana": "Бандана",
   "item.rustinventory.heavy_helmet": "Тяжёлый пуленепробиваемый шлем",
   "item.rustinventory.heavy_chestplate": "Тяжёлый пуленепробиваемый нагрудник",
-  "item.rustinventory.heavy_leggings": "Тяжёлые пуленепробиваемые поножи"
+  "item.rustinventory.heavy_leggings": "Тяжёлые пуленепробиваемые поножи",
+  "item.rustinventory.explosive_ammo": "Разрывные патроны",
+  "item.rustinventory.burlap_headwrap": "Повязка из мешковины",
+  "item.rustinventory.burlap_pants": "Штаны из мешковины",
+  "item.rustinventory.burlap_shirt": "Рубашка из мешковины",
+  "item.rustinventory.burlap_boots": "Обувь из мешковины",
+  "item.rustinventory.hide_poncho": "Пончо из шкуры",
+  "item.rustinventory.hide_gloves": "Перчатки из шкуры",
+  "item.rustinventory.hammer": "Киянка",
+  "item.rustinventory.building_plan": "План постройки"
 }

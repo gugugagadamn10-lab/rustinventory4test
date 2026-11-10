@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.16.0'
+version = '1.18.0'
 group = 'com.rustinv'
 
 base {
@@ -87,7 +87,7 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'jager_*.geo.json', 'boat.geo.json'
+        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'burlap_*.geo.json', 'hide_*.geo.json', 'jager_*.geo.json', 'boat.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {
@@ -95,7 +95,7 @@ processResources {
         into 'assets/rustinventory/animations'
     }
     from('.') {
-        include 'rust_armor*.png', 'wooden_armor.png', 'roadsign_clothes.png', 'hoodie.png', 'wolf.png', 'jager.png'
+        include 'rust_armor*.png', 'wooden_armor.png', 'roadsign_clothes.png', 'hoodie.png', 'wolf.png', 'jager.png', 'bandana.png', 'cloth_hide.png'
         into 'assets/rustinventory/textures/armor'
     }
     from('.') {
@@ -103,7 +103,7 @@ processResources {
         into 'assets/rustinventory/textures/misc'
     }
     from('.') {
-        include 'boat.png'
+        include 'boat.png', 'explosion_blast.png'
         into 'assets/rustinventory/textures/entity'
     }
     from('.') {

@@ -77,12 +77,19 @@ public final class CraftRecipes {
         add(Cat.ARMOR, "rustinventory:wooden_legs", 1, i("rustinventory:rope", 1), i(WOOD, 200));
         add(Cat.ARMOR, "rustinventory:wooden_chest", 1, i("rustinventory:rope", 2), i(WOOD, 250));
         add(Cat.ARMOR, "rustinventory:wooden_helmet", 1, i(CLOTH, 15), i(WOOD, 200));
+        // burlap clothes and hide gear (cloth only; adjust the numbers here)
+        add(Cat.ARMOR, "rustinventory:burlap_headwrap", 1, i(CLOTH, 25));
+        add(Cat.ARMOR, "rustinventory:burlap_shirt", 1, i(CLOTH, 40));
+        add(Cat.ARMOR, "rustinventory:burlap_pants", 1, i(CLOTH, 50));
+        add(Cat.ARMOR, "rustinventory:burlap_boots", 1, i(CLOTH, 25));
+        add(Cat.ARMOR, "rustinventory:hide_poncho", 1, i(CLOTH, 60));
+        add(Cat.ARMOR, "rustinventory:hide_gloves", 1, i(CLOTH, 30));
         // tools
         add(Cat.TOOLS, "minecraft:wooden_pickaxe", 1, i(COBBLE, 10));
         add(Cat.TOOLS, "minecraft:stone_pickaxe", 1, i(COBBLE, 125), i(WOOD, 200));
         add(Cat.TOOLS, "minecraft:stone_axe", 1, i(COBBLE, 125), i(WOOD, 200));
-        add(Cat.TOOLS, "tfc_items:blue_steel_foil", 1, i(WOOD, 25));
-        add(Cat.TOOLS, "minecraft:wooden_shovel", 1, i(WOOD, 100));
+        add(Cat.TOOLS, "rustinventory:building_plan", 1, i(WOOD, 25));
+        add(Cat.TOOLS, "rustinventory:hammer", 1, i(WOOD, 100));
         // building
         add(Cat.BUILD, "minecraft:emerald_block", 1, i(WOOD, 1000));
         add(Cat.BUILD, "minecraft:oak_door", 1, i(WOOD, 250));

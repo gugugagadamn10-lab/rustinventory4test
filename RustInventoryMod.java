@@ -18,5 +18,6 @@ public class RustInventoryMod {
         WearNet.init();
         CraftNet.init();
         ExplosiveAmmo.register(FMLJavaModLoadingContext.get().getModEventBus());
+        BuildSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }

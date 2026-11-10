@@ -1,0 +1,116 @@
+package com.rustinv;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The pieces of the building plan. Geometry is given in local coordinates (x = width, z = thickness / depth,
+ * origin = centre of the piece at its bottom) and is rotated in 90 degree steps around Y.
+ * A piece is a list of boxes; every box becomes one BuildPieceEntity (they share a group id).
+ */
+public enum BuildPiece {
+    FOUNDATION("foundation", 50),
+    WALL("wall", 50),
+    DOORWAY("doorway", 35),
+    FLOOR("floor", 25),
+    STAIRS("stairs", 40);
+
+    public final String id;
+    /** cost in wood (minecraft:coal is "Дерево" in this pack) */
+    public final int cost;
+
+    BuildPiece(String id, int cost) {
+        this.id = id;
+        this.cost = cost;
+    }
+
+    /** Russian name used when the language file has no entry */
+    public String fallback() {
+        return switch (this) {
+            case FOUNDATION -> "Фундамент";
+            case WALL -> "Стена";
+            case DOORWAY -> "Дверной проём";
+            case FLOOR -> "Перекрытие";
+            case STAIRS -> "Лестница";
+        };
+    }
+
+    public String langKey() {
+        return "build.rustinventory.piece." + id;
+    }
+
+    public static BuildPiece byOrdinal(int i) {
+        BuildPiece[] v = values();
+        return v[Math.floorMod(i, v.length)];
+    }
+
+    /** total height of the piece (used to find the aim target) */
+    public double height() {
+        return switch (this) {
+            case FOUNDATION -> 1.0D;
+            case FLOOR -> 0.5D;
+            case WALL, DOORWAY, STAIRS -> 3.0D;
+        };
+    }
+
+    /** top of the 3x3 slab for foundations / floors */
+    public double slab() {
+        return this == FOUNDATION ? 1.0D : 0.5D;
+    }
+
+    public boolean isSlab() {
+        return this == FOUNDATION || this == FLOOR;
+    }
+
+    public boolean isWall() {
+        return this == WALL || this == DOORWAY;
+    }
+
+    private static double[] box(double x0, double y0, double z0, double x1, double y1, double z1) {
+        return new double[] {x0, y0, z0, x1, y1, z1};
+    }
+
+    private static List<double[]> local(BuildPiece p) {
+        List<double[]> l = new ArrayList<>();
+        switch (p) {
+            case FOUNDATION -> l.add(box(-1.5, 0, -1.5, 1.5, 1.0, 1.5));
+            case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, 0.5, 1.5));
+            case WALL -> l.add(box(-1.5, 0, -0.25, 1.5, 3.0, 0.25));
+            case DOORWAY -> {
+                l.add(box(-1.5, 0, -0.25, -0.5, 3.0, 0.25));
+                l.add(box(0.5, 0, -0.25, 1.5, 3.0, 0.25));
+                l.add(box(-0.5, 2.0, -0.25, 0.5, 3.0, 0.25));
+            }
+            case STAIRS -> {
+                // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
+                double d = 2.5D / 6.0D;
+                for (int i = 0; i < 6; i++) {
+                    l.add(box(-1.25, 0, -1.25 + i * d, 1.25, 0.5 * (i + 1), -1.25 + (i + 1) * d));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** the boxes of this piece in world space; (cx, y0, cz) = bottom centre, rot = 0..3 quarter turns */
+    public List<AABB> boxes(double cx, double y0, double cz, int rot) {
+        List<AABB> out = new ArrayList<>();
+        for (double[] b : local(this)) {
+            double[] a = rotate(b[0], b[2], rot);
+            double[] c = rotate(b[3], b[5], rot);
+            out.add(new AABB(cx + Math.min(a[0], c[0]), y0 + b[1], cz + Math.min(a[1], c[1]),
+                    cx + Math.max(a[0], c[0]), y0 + b[4], cz + Math.max(a[1], c[1])));
+        }
+        return out;
+    }
+
+    private static double[] rotate(double x, double z, int rot) {
+        return switch (rot & 3) {
+            case 1 -> new double[] {-z, x};
+            case 2 -> new double[] {-x, -z};
+            case 3 -> new double[] {z, -x};
+            default -> new double[] {x, z};
+        };
+    }
+}

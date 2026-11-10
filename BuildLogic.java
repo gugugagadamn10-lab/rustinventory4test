@@ -1,0 +1,413 @@
+package com.rustinv;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+
+/**
+ * Shared (client + server) logic of the building plan: where a piece would go, whether it fits and what it costs.
+ * The client uses it for the blue / red preview, the server runs it again before really placing anything.
+ */
+public final class BuildLogic {
+    public static final double REACH = 6.0D;
+    /** boxes are shrunk by this much for every overlap test, so touching faces are not a collision */
+    private static final double EPS = 0.01D;
+
+    private BuildLogic() {
+    }
+
+    public static final class Target {
+        public final BuildPiece piece;
+        public final double cx;
+        public final double y;
+        public final double cz;
+        public final int rot;
+        public final List<AABB> boxes;
+        /** false: something is in the way */
+        public boolean fits;
+
+        Target(BuildPiece piece, double cx, double y, double cz, int rot) {
+            this.piece = piece;
+            this.cx = cx;
+            this.y = y;
+            this.cz = cz;
+            this.rot = rot;
+            this.boxes = piece.boxes(cx, y, cz, rot);
+        }
+    }
+
+    private static final class Hit {
+        Vec3 pos;
+        Direction face;
+        BuildPieceEntity ent;
+    }
+
+    // ------------------------------------------------------------------------------------------ wood
+
+    public static int wood(Player p) {
+        int n = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(Items.COAL)) {
+                n += s.getCount();
+            }
+        }
+        return n;
+    }
+
+    public static boolean free(Player p) {
+        return p.getAbilities().instabuild;
+    }
+
+    public static boolean affordable(Player p, BuildPiece piece) {
+        return free(p) || wood(p) >= piece.cost;
+    }
+
+    public static void pay(Player p, BuildPiece piece) {
+        if (free(p)) {
+            return;
+        }
+        int left = piece.cost;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(Items.COAL)) {
+                int take = Math.min(left, s.getCount());
+                s.shrink(take);
+                left -= take;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ aiming
+
+    private static Hit raycast(Level level, Player p) {
+        Vec3 eye = p.getEyePosition(1.0F);
+        Vec3 end = eye.add(p.getViewVector(1.0F).scale(REACH));
+        Hit h = new Hit();
+        double best = Double.MAX_VALUE;
+        // COLLIDER: grass, flowers and other plants without a collision box are looked through
+        BlockHitResult br = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (br.getType() == HitResult.Type.BLOCK) {
+            h.pos = br.getLocation();
+            h.face = br.getDirection();
+            best = eye.distanceToSqr(h.pos);
+        }
+        for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class,
+                new AABB(eye, end).inflate(1.0D))) {
+            AABB b = e.getBoundingBox();
+            var hit = b.clip(eye, end);
+            if (hit.isPresent()) {
+                double d = eye.distanceToSqr(hit.get());
+                if (d < best) {
+                    best = d;
+                    h.pos = hit.get();
+                    h.ent = e;
+                    h.face = faceOf(b, hit.get());
+                }
+            }
+        }
+        if (h.pos == null) {
+            return null;
+        }
+        if (best == Double.MAX_VALUE) {
+            return null;
+        }
+        // entity hits have no block information
+        if (h.ent != null) {
+            return h;
+        }
+        return h;
+    }
+
+    private static Direction faceOf(AABB b, Vec3 v) {
+        double e = 1.0E-4D;
+        if (Math.abs(v.y - b.maxY) < e) {
+            return Direction.UP;
+        }
+        if (Math.abs(v.y - b.minY) < e) {
+            return Direction.DOWN;
+        }
+        if (Math.abs(v.x - b.minX) < e) {
+            return Direction.WEST;
+        }
+        if (Math.abs(v.x - b.maxX) < e) {
+            return Direction.EAST;
+        }
+        if (Math.abs(v.z - b.minZ) < e) {
+            return Direction.NORTH;
+        }
+        return Direction.SOUTH;
+    }
+
+    /** the centre of the 3x3 cell that touches the slab on the side where (hx, hz) lies */
+    private static double[] neighbour(double ax, double az, double hx, double hz) {
+        double dx = hx - ax;
+        double dz = hz - az;
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            return new double[] {ax + (dx >= 0 ? 3.0D : -3.0D), az};
+        }
+        return new double[] {ax, az + (dz >= 0 ? 3.0D : -3.0D)};
+    }
+
+    /** a slab (foundation / floor) close to the point, other than the one the aim points at */
+    private static BuildPieceEntity nearSlab(Level level, double x, double z, double y) {
+        BuildPieceEntity best = null;
+        double bd = Double.MAX_VALUE;
+        for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class,
+                new AABB(x - 5, y - 4, z - 5, x + 5, y + 4, z + 5))) {
+            if (!e.isMaster() || !e.kind().isSlab()) {
+                continue;
+            }
+            double dx = Math.abs(x - e.anchorX());
+            double dz = Math.abs(z - e.anchorZ());
+            double cheb = Math.max(dx, dz);
+            if (cheb > 1.5D && cheb <= 4.5D && Math.abs(y - e.anchorY()) <= 1.0D) {
+                double d = dx * dx + dz * dz;
+                if (d < bd) {
+                    bd = d;
+                    best = e;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static int rotFromFacing(Direction d) {
+        // stairs rise towards local +z for rot 0: south, west, north, east
+        return switch (d) {
+            case WEST -> 1;
+            case NORTH -> 2;
+            case EAST -> 3;
+            default -> 0;
+        };
+    }
+
+    /** where would this piece go? null: the aim does not point at anything the piece can be attached to */
+    public static Target compute(Level level, Player p, BuildPiece piece) {
+        Hit h = raycast(level, p);
+        if (h == null) {
+            return null;
+        }
+        BuildPieceEntity e = h.ent;
+        double cx;
+        double cz;
+        double y;
+        int rot = 0;
+        switch (piece) {
+            case FOUNDATION -> {
+                if (e != null) {
+                    if (!e.kind().isSlab()) {
+                        return null;
+                    }
+                    double[] n = neighbour(e.anchorX(), e.anchorZ(), h.pos.x, h.pos.z);
+                    cx = n[0];
+                    cz = n[1];
+                    y = e.anchorY();
+                } else {
+                    if (h.face != Direction.UP) {
+                        return null;
+                    }
+                    BuildPieceEntity s = nearSlab(level, h.pos.x, h.pos.z, h.pos.y);
+                    if (s != null) {
+                        double[] n = neighbour(s.anchorX(), s.anchorZ(), h.pos.x, h.pos.z);
+                        cx = n[0];
+                        cz = n[1];
+                        y = s.anchorY();
+                    } else {
+                        cx = Math.floor(h.pos.x) + 0.5D;
+                        cz = Math.floor(h.pos.z) + 0.5D;
+                        y = h.pos.y;
+                    }
+                }
+            }
+            case FLOOR -> {
+                if (e == null) {
+                    return null;
+                }
+                if (e.kind().isSlab()) {
+                    double[] n = neighbour(e.anchorX(), e.anchorZ(), h.pos.x, h.pos.z);
+                    cx = n[0];
+                    cz = n[1];
+                    y = e.anchorY() + (e.kind() == BuildPiece.FOUNDATION ? 0.5D : 0.0D);
+                } else if (e.kind().isWall()) {
+                    // on top of a wall, on the side the player aims at
+                    boolean alongX = (e.rot() & 1) == 0;
+                    cx = e.anchorX();
+                    cz = e.anchorZ();
+                    if (alongX) {
+                        cz += (h.pos.z >= e.anchorZ() ? 1.5D : -1.5D);
+                    } else {
+                        cx += (h.pos.x >= e.anchorX() ? 1.5D : -1.5D);
+                    }
+                    y = e.anchorY() + 3.0D;
+                } else {
+                    return null;
+                }
+            }
+            case WALL, DOORWAY -> {
+                if (e == null) {
+                    return null;
+                }
+                if (e.kind().isSlab()) {
+                    double dx = h.pos.x - e.anchorX();
+                    double dz = h.pos.z - e.anchorZ();
+                    if (Math.abs(dx) >= Math.abs(dz)) {
+                        cx = e.anchorX() + (dx >= 0 ? 1.5D : -1.5D);
+                        cz = e.anchorZ();
+                        rot = 1;
+                    } else {
+                        cx = e.anchorX();
+                        cz = e.anchorZ() + (dz >= 0 ? 1.5D : -1.5D);
+                        rot = 0;
+                    }
+                    y = e.anchorY() + e.kind().slab();
+                } else if (e.kind().isWall()) {
+                    cx = e.anchorX();
+                    cz = e.anchorZ();
+                    rot = e.rot();
+                    y = e.anchorY() + 3.0D;
+                } else {
+                    return null;
+                }
+            }
+            case STAIRS -> {
+                if (e == null || !e.kind().isSlab()) {
+                    return null;
+                }
+                cx = e.anchorX();
+                cz = e.anchorZ();
+                y = e.anchorY() + e.kind().slab();
+                rot = rotFromFacing(p.getDirection());
+            }
+            default -> {
+                return null;
+            }
+        }
+        Target t = new Target(piece, cx, y, cz, rot);
+        t.fits = fits(level, t, 0L);
+        return t;
+    }
+
+    public static Target target(BuildPiece piece, double cx, double y, double cz, int rot) {
+        return new Target(piece, cx, y, cz, rot);
+    }
+
+    // ------------------------------------------------------------------------------------------ collisions
+
+    /**
+     * Does the piece fit? A solid block in the way stops it; plants and other blocks without a collision box
+     * (grass, flowers, ferns, snow layer...) are ignored - and are never replaced either.
+     * ignoreGroup: pieces of this group do not count (used when a piece is rotated in place).
+     */
+    public static boolean fits(Level level, Target t, long ignoreGroup) {
+        for (AABB raw : t.boxes) {
+            AABB b = raw.deflate(EPS);
+            int x0 = (int) Math.floor(b.minX);
+            int y0 = (int) Math.floor(b.minY);
+            int z0 = (int) Math.floor(b.minZ);
+            int x1 = (int) Math.floor(b.maxX);
+            int y1 = (int) Math.floor(b.maxY);
+            int z1 = (int) Math.floor(b.maxZ);
+            BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+            for (int x = x0; x <= x1; x++) {
+                for (int y = y0; y <= y1; y++) {
+                    for (int z = z0; z <= z1; z++) {
+                        mp.set(x, y, z);
+                        BlockState st = level.getBlockState(mp);
+                        if (st.isAir()) {
+                            continue;
+                        }
+                        if (!st.getFluidState().isEmpty()) {
+                            return false;
+                        }
+                        var shape = st.getCollisionShape(level, mp);
+                        if (shape.isEmpty()) {
+                            continue;
+                        }
+                        if (Shapes.joinIsNotEmpty(shape.move(x, y, z), Shapes.create(b), BooleanOp.AND)) {
+                            return false;
+                        }
+                    }
+                }
+            }
+            if (!level.getEntitiesOfClass(LivingEntity.class, b).isEmpty()) {
+                return false;
+            }
+        }
+        // other pieces
+        AABB all = new AABB(t.cx - 5, t.y - 1, t.cz - 5, t.cx + 5, t.y + 5, t.cz + 5);
+        for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, all)) {
+            if (ignoreGroup != 0L && o.group() == ignoreGroup) {
+                continue;
+            }
+            boolean bothWalls = o.kind().isWall() && t.piece.isWall();
+            if (bothWalls) {
+                // walls may cross at corners; only an identical wall is a collision
+                if (Math.abs(o.anchorX() - t.cx) < 0.01D && Math.abs(o.anchorY() - t.y) < 0.01D
+                        && Math.abs(o.anchorZ() - t.cz) < 0.01D) {
+                    return false;
+                }
+                continue;
+            }
+            for (AABB raw : t.boxes) {
+                if (o.getBoundingBox().intersects(raw.deflate(EPS))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------------------ placing
+
+    public static long spawn(Level level, BuildPiece piece, double cx, double y, double cz, int rot,
+            java.util.UUID owner) {
+        long group = level.random.nextLong() | 1L;
+        List<AABB> boxes = piece.boxes(cx, y, cz, rot);
+        for (int i = 0; i < boxes.size(); i++) {
+            BuildPieceEntity e = BuildSystem.PIECE.get().create(level);
+            if (e == null) {
+                continue;
+            }
+            e.setup(piece, rot, i == 0, boxes.get(i), cx, y, cz, group, owner);
+            level.addFreshEntity(e);
+        }
+        return group;
+    }
+
+    /** every box of the piece that contains the clicked one */
+    public static List<BuildPieceEntity> groupOf(Level level, BuildPieceEntity any) {
+        List<BuildPieceEntity> out = new ArrayList<>();
+        AABB area = new AABB(any.anchorX() - 4, any.anchorY() - 1, any.anchorZ() - 4, any.anchorX() + 4,
+                any.anchorY() + 5, any.anchorZ() + 4);
+        for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
+            if (o.group() == any.group()) {
+                out.add(o);
+            }
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------ plan item data
+
+    public static BuildPiece selected(ItemStack plan) {
+        int i = plan.hasTag() ? plan.getTag().getInt("Piece") : 0;
+        return BuildPiece.byOrdinal(i);
+    }
+}

@@ -105,5 +105,14 @@
   "item.rustinventory.bandana": "Bandana",
   "item.rustinventory.heavy_helmet": "Heavy Bulletproof Helmet",
   "item.rustinventory.heavy_chestplate": "Heavy Bulletproof Chestplate",
-  "item.rustinventory.heavy_leggings": "Heavy Bulletproof Leggings"
+  "item.rustinventory.heavy_leggings": "Heavy Bulletproof Leggings",
+  "item.rustinventory.explosive_ammo": "Explosive Rounds",
+  "item.rustinventory.burlap_headwrap": "Burlap Headwrap",
+  "item.rustinventory.burlap_pants": "Burlap Pants",
+  "item.rustinventory.burlap_shirt": "Burlap Shirt",
+  "item.rustinventory.burlap_boots": "Burlap Boots",
+  "item.rustinventory.hide_poncho": "Hide Poncho",
+  "item.rustinventory.hide_gloves": "Hide Gloves",
+  "item.rustinventory.hammer": "Mallet",
+  "item.rustinventory.building_plan": "Building Plan"
 }
