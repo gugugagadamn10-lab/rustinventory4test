@@ -87,6 +87,7 @@ public final class BuildSystem {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
+        BuildSounds.SOUNDS.register(modBus);
         modBus.addListener(BuildSystem::addToTab);
     }
 

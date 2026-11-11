@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "0": "rustinventory:block/bp_floor_stone",
+  "particle": "rustinventory:block/bp_floor_stone"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8,
+      0,
+      16,
+      1
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8,
+      1,
+      16,
+      2
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      8,
+      2,
+      16,
+      3
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      8,
+      3,
+      16,
+      4
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      0,
+      8,
+      8,
+      16
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,8 +22,10 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -91,6 +94,9 @@ public final class BuildClient {
         public static void models(ModelEvent.RegisterAdditional e) {
             e.register(BuildPieceRenderer.WALL_WOOD);
             e.register(BuildPieceRenderer.WALL_STONE);
+            e.register(BuildPieceRenderer.FOUNDATION_STONE);
+            e.register(BuildPieceRenderer.FLOOR_WOOD);
+            e.register(BuildPieceRenderer.FLOOR_STONE);
         }
     }
 
@@ -120,7 +126,9 @@ public final class BuildClient {
         }
 
         /** plan: LMB places, RMB opens the wheel. hammer: LMB applies the mode, RMB opens the wheel. C4: LMB sticks it */
-        @SubscribeEvent
+        // HIGHEST + receiveCanceled: JEG cancels the attack key while a gun / grenade is in the hand, and then the C4
+        // click never arrived
+        @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
         public static void onInput(InputEvent.InteractionKeyMappingTriggered e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) {
@@ -134,8 +142,11 @@ public final class BuildClient {
                 return;
             }
             if (e.isAttack()) {
-                if (c4 && aimed == null) {
-                    return;
+                if (c4) {
+                    BuildLogic.Hit ch = BuildLogic.raycast(mc.level, mc.player, BuildSystem.C4_REACH);
+                    if (ch == null || ch.ent == null) {
+                        return;
+                    }
                 }
                 e.setCanceled(true);
                 e.setSwingHand(false);
@@ -150,6 +161,58 @@ public final class BuildClient {
                         openHammerWheel(mc);
                     }
                 }
+            }
+        }
+
+        private static java.lang.reflect.Method setPos;
+
+        /** the third-person camera (F5) may not pass through building pieces: they are entities, so vanilla ignores them */
+        @SubscribeEvent
+        public static void onCamera(ViewportEvent.ComputeCameraAngles e) {
+            Camera cam = e.getCamera();
+            Minecraft mc = Minecraft.getInstance();
+            if (!cam.isDetached() || mc.level == null || cam.getEntity() == null) {
+                return;
+            }
+            Vec3 eye = cam.getEntity().getEyePosition((float) e.getPartialTick());
+            Vec3 pos = cam.getPosition();
+            Vec3 d = pos.subtract(eye);
+            double len = d.length();
+            if (len < 1.0E-3D) {
+                return;
+            }
+            double best = -1.0D;
+            for (BuildPieceEntity o : mc.level.getEntitiesOfClass(BuildPieceEntity.class,
+                    new AABB(eye, pos).inflate(1.0D))) {
+                var hit = o.getBoundingBox().clip(eye, pos);
+                if (hit.isPresent()) {
+                    double t = hit.get().distanceTo(eye);
+                    if (best < 0.0D || t < best) {
+                        best = t;
+                    }
+                }
+            }
+            if (best < 0.0D) {
+                return;
+            }
+            double nt = Math.max(0.0D, best - 0.25D);
+            Vec3 np = eye.add(d.scale(nt / len));
+            try {
+                if (setPos == null) {
+                    for (java.lang.reflect.Method m : Camera.class.getDeclaredMethods()) {
+                        if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == Vec3.class
+                                && m.getReturnType() == void.class) {
+                            m.setAccessible(true);
+                            setPos = m;
+                            break;
+                        }
+                    }
+                }
+                if (setPos != null) {
+                    setPos.invoke(cam, np);
+                }
+            } catch (Throwable t) {
+                // no camera clipping then
             }
         }
 

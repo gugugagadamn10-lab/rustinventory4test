@@ -245,7 +245,7 @@ public final class BuildLogic {
                     double[] n = neighbour(e.anchorX(), e.anchorZ(), h.pos.x, h.pos.z);
                     cx = n[0];
                     cz = n[1];
-                    y = e.anchorY() + (e.kind() == BuildPiece.FOUNDATION ? 0.5D : 0.0D);
+                    y = e.anchorY() + (e.kind() == BuildPiece.FOUNDATION ? 1.0D - BuildPiece.FLOOR_T : 0.0D);
                 } else if (e.kind().isWall()) {
                     // on top of a wall, on the side the player aims at
                     boolean alongX = (e.rot() & 1) == 0;

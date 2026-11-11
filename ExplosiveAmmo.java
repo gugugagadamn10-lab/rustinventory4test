@@ -52,7 +52,7 @@ public final class ExplosiveAmmo {
                     .clientTrackingRange(8).updateInterval(1).fireImmune().noSave()
                     .build("rustinventory:explosive_blast"));
 
-    private static final String FLAG = "rust_explosive";
+    static final String FLAG = "rust_explosive";
     private static final String LOADED = "RustExpl";
     private static final String PROJECTILE_CLASS = "ttv.migami.jeg.entity.projectile.ProjectileEntity";
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("RustInventory");
@@ -208,6 +208,24 @@ public final class ExplosiveAmmo {
         }
     }
 
+    /** an explosive round goes off at pos (also used when a round is stopped by a building piece) */
+    static void detonate(Entity proj, Vec3 pos) {
+        try {
+            spawnBlast(proj, pos);
+        } catch (Throwable t) {
+            LOG.error("Explosive ammo: cannot spawn the explosion", t);
+        }
+    }
+
+    private static void spawnBlast(Entity proj, Vec3 pos) throws Exception {
+        Level level = proj.level();
+        BlastEntity blast = new BlastEntity(BLAST.get(), level);
+        blast.setPos(pos.x, pos.y, pos.z);
+        Object shooter = getShooter == null ? null : getShooter.invoke(proj);
+        blast.setOwner(shooter instanceof LivingEntity le ? le : null);
+        level.addFreshEntity(blast);
+    }
+
     private static void onHit(Event ev, Method gp, Method gr) {
         try {
             Entity proj = (Entity) gp.invoke(ev);
@@ -221,14 +239,9 @@ public final class ExplosiveAmmo {
                 pos = pos.add(b.getDirection().getStepX() * 0.3D, b.getDirection().getStepY() * 0.3D,
                         b.getDirection().getStepZ() * 0.3D);
             }
-            Level level = proj.level();
-            BlastEntity blast = new BlastEntity(BLAST.get(), level);
-            blast.setPos(pos.x, pos.y, pos.z);
-            Object shooter = getShooter == null ? null : getShooter.invoke(proj);
-            blast.setOwner(shooter instanceof LivingEntity le ? le : null);
-            level.addFreshEntity(blast);
+            spawnBlast(proj, pos);
             // raid damage to building pieces at the point of impact
-            BuildRaid.bullet(level, hit.getLocation());
+            BuildRaid.bullet(proj.level(), hit.getLocation());
         } catch (Throwable t) {
             LOG.error("Explosive ammo: cannot spawn the explosion", t);
         }

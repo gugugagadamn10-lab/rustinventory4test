@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.18.0'
+version = '1.21.0'
 group = 'com.rustinv'
 
 base {
@@ -131,6 +131,15 @@ processResources {
         include 'bpmodel_*.json'
         into 'assets/rustinventory/models/build'
         rename { it.replace('bpmodel_', '') }
+    }
+    from('.') {
+        include 'sounds.json'
+        into 'assets/rustinventory'
+    }
+    from('.') {
+        include 'snd_*.ogg'
+        into 'assets/rustinventory/sounds'
+        rename { it.replace('snd_', '') }
     }
     from('.') {
         include 'item_*.json'

@@ -20,22 +20,24 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Raids, part 2 (server): JEG rockets and thrown C4.
- * - Rockets are followed every tick; when one disappears (it exploded) the building pieces near its last position
- *   take rocket damage, the same way the old CustomNPCs script did it.
+ * Raids, part 2 (server): JEG bullets, rockets and thrown C4.
+ * - Every JEG projectile is followed every tick and its flight line is tested against the building pieces (they are
+ *   entities, so JEG's own collision let shots fly through them). A shot that crosses a piece stops there: a rocket
+ *   explodes (rocket damage + splash), an explosive round detonates, a plain bullet is simply stopped.
  * - A thrown C4 from JEG is cancelled and handed back: C4 is only stuck on pieces with left click (BuildSystem).
  */
 @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RaidEvents {
     private static final class Track {
         final Entity e;
+        final boolean rocket;
+        /** position at the end of the previous tick */
         Vec3 last;
-        Vec3 prev;
 
-        Track(Entity e) {
+        Track(Entity e, boolean rocket) {
             this.e = e;
+            this.rocket = rocket;
             this.last = e.position();
-            this.prev = this.last;
         }
     }
 
@@ -63,6 +65,20 @@ public final class RaidEvents {
         }
         String s = describe(e);
         return s.contains("charge") || s.contains("c4");
+    }
+
+    private static final String PROJECTILE_CLASS = "ttv.migami.jeg.entity.projectile.ProjectileEntity";
+    private static final Map<Class<?>, Boolean> IS_PROJECTILE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean isProjectile(Entity e) {
+        return IS_PROJECTILE.computeIfAbsent(e.getClass(), k -> {
+            for (Class<?> x = k; x != null; x = x.getSuperclass()) {
+                if (x.getName().equals(PROJECTILE_CLASS)) {
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 
     private static boolean isRocket(Entity e) {
@@ -102,9 +118,36 @@ public final class RaidEvents {
                 best.displayClientMessage(net.minecraft.network.chat.Component.literal(
                         "Бросать C4 нельзя: держи C4 и нажми ЛКМ по постройке."), true);
             }
-        } else if (isRocket(e)) {
-            TRACKS.put(e.getUUID(), new Track(e));
+        } else if (isProjectile(e) || isRocket(e)) {
+            TRACKS.put(e.getUUID(), new Track(e, isRocket(e)));
         }
+    }
+
+    private static final class Cross {
+        BuildPieceEntity piece;
+        Vec3 point;
+    }
+
+    /** the first building piece the segment from -> to goes through (null: none) */
+    private static Cross sweep(Level level, Vec3 from, Vec3 to) {
+        if (from.distanceToSqr(to) < 1.0E-6D) {
+            return null;
+        }
+        Cross best = null;
+        double bd = Double.MAX_VALUE;
+        for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, new AABB(from, to).inflate(1.0D))) {
+            var hit = o.getBoundingBox().inflate(0.03D).clip(from, to);
+            if (hit.isPresent()) {
+                double d = from.distanceToSqr(hit.get());
+                if (d < bd) {
+                    bd = d;
+                    best = new Cross();
+                    best.piece = o;
+                    best.point = hit.get();
+                }
+            }
+        }
+        return best;
     }
 
     @SubscribeEvent
@@ -115,15 +158,49 @@ public final class RaidEvents {
         List<UUID> done = new ArrayList<>();
         for (Map.Entry<UUID, Track> en : TRACKS.entrySet()) {
             Track t = en.getValue();
-            if (t.e.isRemoved()) {
-                done.add(en.getKey());
-                Entity.RemovalReason rr = t.e.getRemovalReason();
-                if (rr != null && rr.shouldDestroy()) {
-                    explode(t);
+            Level level = t.e.level();
+            Vec3 cur = t.e.position();
+            boolean removed = t.e.isRemoved();
+            Cross c = sweep(level, t.last, cur);
+            Vec3 dir = cur.subtract(t.last);
+            dir = dir.lengthSqr() > 1.0E-6D ? dir.normalize() : null;
+            Vec3 point = c == null ? null : (dir == null ? c.point : c.point.subtract(dir.scale(0.3D)));
+            if (t.rocket) {
+                if (!removed && c != null) {
+                    // the rocket would have flown through the piece: it explodes on its surface
+                    t.e.discard();
+                    level.explode(null, point.x, point.y, point.z, 2.5F, Level.ExplosionInteraction.NONE);
+                    BuildRaid.rocket(level, point, c.piece);
+                    done.add(en.getKey());
+                    continue;
                 }
+                if (removed) {
+                    done.add(en.getKey());
+                    Entity.RemovalReason rr = t.e.getRemovalReason();
+                    if (rr != null && rr.shouldDestroy()) {
+                        explode(t, c, point);
+                    }
+                    continue;
+                }
+            } else if (c != null) {
+                boolean explosive = t.e.getPersistentData().getBoolean(ExplosiveAmmo.FLAG);
+                if (!removed || explosive) {
+                    if (explosive) {
+                        t.e.getPersistentData().remove(ExplosiveAmmo.FLAG);
+                        ExplosiveAmmo.detonate(t.e, point);
+                        BuildRaid.bulletOn(level, c.piece);
+                    }
+                    if (!removed) {
+                        t.e.discard();
+                    }
+                }
+                done.add(en.getKey());
+                continue;
+            }
+            if (removed) {
+                done.add(en.getKey());
             } else {
-                t.prev = t.last;
-                t.last = t.e.position();
+                t.last = cur;
             }
         }
         for (UUID id : done) {
@@ -131,35 +208,31 @@ public final class RaidEvents {
         }
     }
 
-    /** where the rocket hit: follow its flight line into the first piece, else the closest piece to the last point */
-    private static void explode(Track t) {
+    /** a rocket that JEG itself removed: first the piece it crossed, else the closest piece to where it ended */
+    private static void explode(Track t, Cross crossed, Vec3 point) {
         Level level = t.e.level();
-        Vec3 v = t.last.subtract(t.prev);
+        if (crossed != null) {
+            BuildRaid.rocket(level, point, crossed.piece);
+            return;
+        }
+        Vec3 end = t.e.position();
+        Vec3 v = end.subtract(t.last);
         double speed = v.length();
         Vec3 dir = speed > 0.05D ? v.scale(1.0D / speed) : null;
         BuildPieceEntity direct = null;
-        Vec3 point = t.last;
+        Vec3 p = end;
         if (dir != null) {
-            Vec3 from = t.last.subtract(dir.scale(0.5D));
-            Vec3 to = t.last.add(dir.scale(speed * 2.5D + 2.0D));
-            double best = Double.MAX_VALUE;
-            for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, new AABB(from, to).inflate(1.0D))) {
-                var hit = o.getBoundingBox().inflate(0.05D).clip(from, to);
-                if (hit.isPresent()) {
-                    double d = from.distanceToSqr(hit.get());
-                    if (d < best) {
-                        best = d;
-                        direct = o;
-                        // a point in the air in front of the wall, so the splash does not reach through it
-                        point = hit.get().subtract(dir.scale(0.3D));
-                    }
-                }
+            Vec3 from = end.subtract(dir.scale(0.5D));
+            Vec3 to = end.add(dir.scale(speed * 2.5D + 2.0D));
+            Cross c = sweep(level, from, to);
+            if (c != null) {
+                direct = c.piece;
+                p = c.point.subtract(dir.scale(0.3D));
             }
         }
-        if (direct == null && BuildRaid.nearest(level, t.last, 1.5D) == null
-                && BuildRaid.nearest(level, t.last, BuildRaid.SPLASH_RADIUS) == null) {
+        if (direct == null && BuildRaid.nearest(level, end, BuildRaid.SPLASH_RADIUS) == null) {
             return;
         }
-        BuildRaid.rocket(level, point, direct);
+        BuildRaid.rocket(level, p, direct);
     }
 }

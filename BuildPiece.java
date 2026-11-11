@@ -16,6 +16,9 @@ public enum BuildPiece {
     FLOOR("floor", 25),
     STAIRS("stairs", 40);
 
+    /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
+    public static final double FLOOR_T = 0.125D;
+
     public final String id;
     /** cost in wood (minecraft:coal is "Дерево" in this pack) */
     public final int cost;
@@ -49,14 +52,14 @@ public enum BuildPiece {
     public double height() {
         return switch (this) {
             case FOUNDATION -> 1.0D;
-            case FLOOR -> 0.5D;
+            case FLOOR -> FLOOR_T;
             case WALL, DOORWAY, STAIRS -> 3.0D;
         };
     }
 
     /** top of the 3x3 slab for foundations / floors */
     public double slab() {
-        return this == FOUNDATION ? 1.0D : 0.5D;
+        return this == FOUNDATION ? 1.0D : FLOOR_T;
     }
 
     public boolean isSlab() {
@@ -75,7 +78,7 @@ public enum BuildPiece {
         List<double[]> l = new ArrayList<>();
         switch (p) {
             case FOUNDATION -> l.add(box(-1.5, 0, -1.5, 1.5, 1.0, 1.5));
-            case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, 0.5, 1.5));
+            case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, FLOOR_T, 1.5));
             case WALL -> l.add(box(-1.5, 0, -0.15, 1.5, 3.0, 0.15));
             case DOORWAY -> {
                 l.add(box(-1.5, 0, -0.15, -0.5, 3.0, 0.15));

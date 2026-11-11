@@ -75,7 +75,7 @@ public final class BuildRaid {
                 sl.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 20, 0.8D, 0.8D, 0.8D, 0.05D);
                 sl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 2, 0.5D, 0.5D, 0.5D, 0.0D);
             }
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 2.0F, 0.4F);
+            level.playSound(null, c.x, c.y, c.z, BuildSounds.fall(tier), SoundSource.BLOCKS, 4.0F, 1.0F);
             notifyNear(level, c, "§c[Рейд (" + weapon + ")] " + name + " уничтожена!");
             return;
         }
@@ -160,6 +160,11 @@ public final class BuildRaid {
         if (d != null) {
             damage(level, d, bulletDamage(d.tier()), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
         }
+    }
+
+    /** an explosive round went off on this piece */
+    public static void bulletOn(Level level, BuildPieceEntity piece) {
+        damage(level, piece, bulletDamage(piece.tier()), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
     }
 
     public static void c4(Level level, BuildPieceEntity piece) {

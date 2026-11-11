@@ -19,13 +19,16 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Look of a building piece. Wooden and stone walls use the 3D models (models/build/wall_wood.json, wall_stone.json,
- * one 1x1 tile each, repeated 3x3). Everything else is still a plain box with a block texture per tier
+ * Look of a building piece. Wooden and stone walls, stone foundations and wooden / stone ceilings use the 3D models
+ * (models/build/*.json, one 1x1 tile each, repeated 3x3). Everything else is still a plain box with a block texture per tier
  * (placeholder until more models exist): wood = spruce planks, stone = cobblestone, metal = iron block.
  */
 public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation WALL_WOOD = new ResourceLocation(RustInventoryMod.MODID, "build/wall_wood");
     public static final ResourceLocation WALL_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/wall_stone");
+    public static final ResourceLocation FOUNDATION_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/foundation_stone");
+    public static final ResourceLocation FLOOR_WOOD = new ResourceLocation(RustInventoryMod.MODID, "build/floor_wood");
+    public static final ResourceLocation FLOOR_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/floor_stone");
     private static final ResourceLocation[] TIER_TEX = {
             new ResourceLocation("minecraft", "block/spruce_planks"),
             new ResourceLocation("minecraft", "block/cobblestone"),
@@ -46,20 +49,36 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             return;
         }
         int tier = Math.max(0, Math.min(2, e.tier()));
+        ResourceLocation modelId = null;
         if (e.kind() == BuildPiece.WALL && tier < 2) {
-            BakedModel bm = Minecraft.getInstance().getModelManager().getModel(tier == 0 ? WALL_WOOD : WALL_STONE);
+            modelId = tier == 0 ? WALL_WOOD : WALL_STONE;
+        } else if (e.kind() == BuildPiece.FOUNDATION && tier == 1) {
+            modelId = FOUNDATION_STONE;
+        } else if (e.kind() == BuildPiece.FLOOR && tier < 2) {
+            modelId = tier == 0 ? FLOOR_WOOD : FLOOR_STONE;
+        }
+        if (modelId != null) {
+            BakedModel bm = Minecraft.getInstance().getModelManager().getModel(modelId);
             if (bm != null && bm != Minecraft.getInstance().getModelManager().getMissingModel()) {
                 VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-                // the entity stands at the bottom centre of the wall; the wall is 3 wide and 3 high
+                // the entity stands at the bottom centre of the piece
                 ps.pushPose();
                 ps.mulPose(Axis.YP.rotationDegrees(90.0F * e.rot()));
-                for (int i = 0; i < 3; i++) {
-                    for (int j = 0; j < 3; j++) {
-                        ps.pushPose();
-                        ps.translate(-1.5D + i, j, -0.5D);
-                        Minecraft.getInstance().getItemRenderer().renderModelLists(bm, ItemStack.EMPTY, light,
-                                OverlayTexture.NO_OVERLAY, ps, vc);
-                        ps.popPose();
+                if (e.kind() == BuildPiece.WALL) {
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 3; j++) {
+                            tile(bm, ps, vc, light, -1.5D + i, j, -0.5D, 1.0F);
+                        }
+                    }
+                } else {
+                    // foundation: the model is 18 px high, the top plate is sunk 2 px so the top is level with the
+                    // collision box. wooden ceiling: 1 px thick model, stretched to the 2 px of the stone one.
+                    double dy = e.kind() == BuildPiece.FOUNDATION ? -0.125D : 0.0D;
+                    float sy = e.kind() == BuildPiece.FLOOR && tier == 0 ? 2.0F : 1.0F;
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 3; j++) {
+                            tile(bm, ps, vc, light, -1.5D + i, dy, -1.5D + j, sy);
+                        }
                     }
                 }
                 ps.popPose();
@@ -68,6 +87,18 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         boxQuads(vc, ps.last(), b, sprite(TIER_TEX[tier]), 255, 255, 255, 255, light);
+    }
+
+    private static void tile(BakedModel bm, PoseStack ps, VertexConsumer vc, int light, double x, double y, double z,
+            float sy) {
+        ps.pushPose();
+        ps.translate(x, y, z);
+        if (sy != 1.0F) {
+            ps.scale(1.0F, sy, 1.0F);
+        }
+        Minecraft.getInstance().getItemRenderer().renderModelLists(bm, ItemStack.EMPTY, light,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        ps.popPose();
     }
 
     /** the six faces of a box; the whole sprite is stretched over every face (placeholder look) */
