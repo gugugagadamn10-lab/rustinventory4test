@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "0": "rustinventory:block/bp_mvk_door",
+  "particle": "rustinventory:block/bp_mvk_door"
+ },
+ "elements": [
+  {
+   "from": [
+    7.25,
+    22,
+    4
+   ],
+   "to": [
+    8.75,
+    25,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.75,
+      10,
+      11.25,
+      10.75
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      9,
+      4,
+      11,
+      4.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      10.75,
+      10.75,
+      11.25,
+      11.5
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9,
+      4.75,
+      11,
+      5.5
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      10.25,
+      7.5,
+      10.75,
+      9.5
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      10.25,
+      9.5,
+      10.75,
+      11.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

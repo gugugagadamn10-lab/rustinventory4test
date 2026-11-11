@@ -104,6 +104,11 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.FOUNDATION_STONE);
             e.register(BuildPieceRenderer.FLOOR_WOOD);
             e.register(BuildPieceRenderer.FLOOR_STONE);
+            e.register(BuildPieceRenderer.FOUNDATION_METAL);
+            e.register(BuildPieceRenderer.WALL_METAL);
+            e.register(BuildPieceRenderer.FLOOR_METAL);
+            e.register(BuildPieceRenderer.MVK_DOOR);
+            e.register(BuildPieceRenderer.MVK_SHELL);
             e.register(BuildPieceRenderer.DOOR);
             e.register(BuildPieceRenderer.CODE_LOCK);
         }
@@ -150,12 +155,12 @@ public final class BuildClient {
             if (e.isUseItem() && mc.screen == null) {
                 BuildLogic.Hit dh = BuildLogic.raycast(mc.level, mc.player, BuildSystem.HAMMER_REACH);
                 if (dh != null && dh.ent != null) {
-                    boolean doorItem = hand.is(BuildSystem.METAL_DOOR.get());
+                    boolean doorItem = hand.is(BuildSystem.METAL_DOOR.get()) || hand.is(BuildSystem.MVK_DOOR.get());
                     boolean lockItem = hand.is(BuildSystem.CODE_LOCK.get());
                     int op = -1;
                     if (doorItem && dh.ent.kind() == BuildPiece.DOORWAY) {
                         op = 5;
-                    } else if (dh.ent.kind() == BuildPiece.DOOR && !plan && !hammer) {
+                    } else if (dh.ent.kind().isDoor() && !plan && !hammer) {
                         op = lockItem && !dh.ent.hasLock() ? 7 : 8;
                     }
                     if (op >= 0) {
@@ -205,11 +210,13 @@ public final class BuildClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null || mc.screen != null
                     || e.getNewScreen() == null
-                    || e.getNewScreen().getClass() != net.minecraft.client.gui.screens.inventory.InventoryScreen.class) {
+                    || !(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+                            || e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
+                            || e.getNewScreen() instanceof RustInventoryScreen)) {
                 return;
             }
             BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
-            if (h != null && h.ent != null && h.ent.kind() == BuildPiece.DOOR) {
+            if (h != null && h.ent != null && h.ent.kind().isDoor()) {
                 e.setCanceled(true);
                 BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
             }
@@ -308,6 +315,47 @@ public final class BuildClient {
             ps.popPose();
         }
 
+        /** "OPEN DOOR" prompt under the crosshair (like the Rust one) */
+        @SubscribeEvent
+        public static void onDoorPrompt(RenderGuiOverlayEvent.Post e) {
+            if (e.getOverlay() != VanillaGuiOverlay.CROSSHAIR.type()) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
+                return;
+            }
+            BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
+            if (h == null || h.ent == null || !h.ent.kind().isDoor()) {
+                return;
+            }
+            BuildPieceEntity d = h.ent;
+            var g = e.getGuiGraphics();
+            int cx = e.getWindow().getGuiScaledWidth() / 2;
+            int cy = e.getWindow().getGuiScaledHeight() / 2;
+            // door icon
+            int ix = cx - 5;
+            int iy = cy + 12;
+            g.fill(ix - 1, iy - 1, ix + 11, iy + 17, 0xFFD8D4CC);
+            g.fill(ix, iy, ix + 10, iy + 16, 0xFF3B3B3B);
+            g.fill(ix + 7, iy + 8, ix + 9, iy + 10, 0xFFD8D4CC);
+            String main = (d.isOpen() ? "ЗАКРЫТЬ" : "ОТКРЫТЬ") + " ДВЕРЬ";
+            g.drawCenteredString(mc.font, "[E] " + main, cx, iy + 22, 0xFFE6E0D4);
+            int ly = iy + 33;
+            boolean lockInHand = mc.player.getMainHandItem().is(BuildSystem.CODE_LOCK.get());
+            if (lockInHand && !d.hasLock()) {
+                g.drawCenteredString(mc.font, "[ПКМ] УСТАНОВИТЬ ЗАМОК", cx, ly, 0xFFB9B4A8);
+                ly += 11;
+            } else if (d.hasLock()) {
+                g.drawCenteredString(mc.font, "[ПКМ] ВВЕСТИ КОД", cx, ly, 0xFFB9B4A8);
+                ly += 11;
+            }
+            if (d.kind() == BuildPiece.MVK_DOOR) {
+                g.drawCenteredString(mc.font, "[ПКМ] " + (d.isWindowOpen() ? "ЗАКРЫТЬ" : "ОТКРЫТЬ") + " ОКНО", cx, ly,
+                        0xFFB9B4A8);
+            }
+        }
+
         @SubscribeEvent
         public static void onHud(RenderGuiOverlayEvent.Post e) {
             if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
@@ -334,7 +382,7 @@ public final class BuildClient {
                 }
             } else if (aimed != null) {
                 BuildPiece kind = aimed.kind();
-                g.drawString(mc.font, kind == BuildPiece.DOOR ? name(kind)
+                g.drawString(mc.font, kind.isDoor() ? name(kind)
                         : name(kind) + " (" + BuildRaid.tierName(aimed.tier()).toLowerCase() + ")", x, y,
                         0xFFFFFFFF, true);
                 g.drawString(mc.font, "HP: " + (int) Math.ceil(aimed.hp()) + "/" + (int) aimed.maxHp(), x, y + 10,

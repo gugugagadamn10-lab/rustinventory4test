@@ -137,6 +137,9 @@ public final class RaidEvents {
         double bd = Double.MAX_VALUE;
         for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, new AABB(from, to).inflate(1.0D))) {
             var hit = o.getBoundingBox().inflate(0.03D).clip(from, to);
+            if (hit.isPresent() && o.windowHit(hit.get())) {
+                continue; // the open window of an MVK door lets shots through
+            }
             if (hit.isPresent()) {
                 double d = from.distanceToSqr(hit.get());
                 if (d < bd) {

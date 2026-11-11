@@ -49,6 +49,9 @@ public class BuildPieceEntity extends Entity {
     private static final EntityDataAccessor<Boolean> LOCKED = SynchedEntityData.defineId(BuildPieceEntity.class,
             EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Boolean> WINDOW = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.BOOLEAN);
+
     private String code = "";
     private final java.util.Set<UUID> authorised = new java.util.HashSet<>();
 
@@ -126,7 +129,7 @@ public class BuildPieceEntity extends Entity {
 
     /** the metal door always has 250 hit points */
     public static float maxHp(BuildPiece kind, int tier) {
-        return kind == BuildPiece.DOOR ? 250.0F : maxHp(tier);
+        return kind == BuildPiece.DOOR ? 250.0F : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
     }
 
     public float maxHp() {
@@ -137,6 +140,25 @@ public class BuildPieceEntity extends Entity {
 
     public boolean isOpen() {
         return this.entityData.get(OPEN);
+    }
+
+    /** MVK door: the shell (window) is open, shots can fly through it */
+    public boolean isWindowOpen() {
+        return this.entityData.get(WINDOW);
+    }
+
+    public void setWindowOpen(boolean o) {
+        this.entityData.set(WINDOW, o);
+    }
+
+    /** is this world point inside the opened window of the MVK door? */
+    public boolean windowHit(net.minecraft.world.phys.Vec3 p) {
+        if (this.kind() != BuildPiece.MVK_DOOR || !this.isWindowOpen()) {
+            return false;
+        }
+        double[] l = BuildPiece.rotate(p.x - this.anchorX(), p.z - this.anchorZ(), (4 - this.rot()) % 4);
+        double y = p.y - this.anchorY();
+        return Math.abs(l[0]) <= 0.28D && y >= 1.345D && y <= 1.59D;
     }
 
     public boolean hasLock() {
@@ -262,6 +284,7 @@ public class BuildPieceEntity extends Entity {
         this.entityData.define(HP, 250.0F);
         this.entityData.define(OPEN, false);
         this.entityData.define(LOCKED, false);
+        this.entityData.define(WINDOW, false);
     }
 
     @Override
@@ -281,6 +304,7 @@ public class BuildPieceEntity extends Entity {
         this.entityData.set(TIER, t.getInt("Tier"));
         this.entityData.set(HP, t.contains("Hp") ? t.getFloat("Hp") : maxHp(t.getInt("Tier")));
         this.entityData.set(OPEN, t.getBoolean("Open"));
+        this.entityData.set(WINDOW, t.getBoolean("Window"));
         this.entityData.set(LOCKED, t.getBoolean("Locked"));
         this.code = t.getString("Code");
         this.authorised.clear();
@@ -311,6 +335,7 @@ public class BuildPieceEntity extends Entity {
         t.putInt("Tier", this.entityData.get(TIER));
         t.putFloat("Hp", this.entityData.get(HP));
         t.putBoolean("Open", this.entityData.get(OPEN));
+        t.putBoolean("Window", this.entityData.get(WINDOW));
         t.putBoolean("Locked", this.entityData.get(LOCKED));
         t.putString("Code", this.code);
         net.minecraft.nbt.ListTag al = new net.minecraft.nbt.ListTag();

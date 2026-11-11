@@ -72,7 +72,7 @@ public final class BuildRaid {
         float before = hp;
         hp -= amount;
         Vec3 c = m.getBoundingBox().getCenter();
-        String name = m.kind() == BuildPiece.DOOR ? m.kind().fallback()
+        String name = m.kind().isDoor() ? m.kind().fallback()
                 : m.kind().fallback() + " (" + tierName(tier).toLowerCase() + ")";
         if (hp <= 0.0F) {
             if (m.kind() == BuildPiece.DOORWAY) {

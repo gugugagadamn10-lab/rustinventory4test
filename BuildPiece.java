@@ -16,10 +16,16 @@ public enum BuildPiece {
     FLOOR("floor", 25),
     STAIRS("stairs", 40),
     /** not on the plan wheel: placed with the metal door item into a single doorway */
-    DOOR("door", 0);
+    DOOR("door", 0),
+    /** armoured door with a window (shell) that can be opened */
+    MVK_DOOR("mvk_door", 0);
 
     /** how many pieces the building plan offers (the door is not one of them) */
     public static final int PLAN_COUNT = 5;
+
+    public boolean isDoor() {
+        return this == DOOR || this == MVK_DOOR;
+    }
 
     /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
     public static final double FLOOR_T = 0.125D;
@@ -42,6 +48,7 @@ public enum BuildPiece {
             case FLOOR -> "Перекрытие";
             case STAIRS -> "Лестница";
             case DOOR -> "Металлическая дверь";
+            case MVK_DOOR -> "Дверь МВК";
         };
     }
 
@@ -65,7 +72,7 @@ public enum BuildPiece {
             case FOUNDATION -> 1.0D;
             case FLOOR -> FLOOR_T;
             case WALL, DOORWAY, STAIRS -> 3.0D;
-            case DOOR -> 2.0D;
+            case DOOR, MVK_DOOR -> 2.0D;
         };
     }
 
@@ -97,7 +104,7 @@ public enum BuildPiece {
                 l.add(box(0.5, 0, -0.15, 1.5, 3.0, 0.15));
                 l.add(box(-0.5, 2.0, -0.15, 0.5, 3.0, 0.15));
             }
-            case DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
+            case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case STAIRS -> {
                 // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
                 double d = 2.5D / 6.0D;

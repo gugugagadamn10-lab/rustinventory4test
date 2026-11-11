@@ -19,7 +19,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Look of a building piece. Wooden and stone walls, stone foundations and wooden / stone ceilings use the 3D models
+ * Look of a building piece. Walls and doorways (all tiers), stone / metal foundations and all ceilings use the 3D models
  * (models/build/*.json, one 1x1 tile each, repeated 3x3). Everything else is still a plain box with a block texture per tier
  * (placeholder until more models exist): wood = spruce planks, stone = cobblestone, metal = iron block.
  */
@@ -29,6 +29,11 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation FOUNDATION_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/foundation_stone");
     public static final ResourceLocation FLOOR_WOOD = new ResourceLocation(RustInventoryMod.MODID, "build/floor_wood");
     public static final ResourceLocation FLOOR_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/floor_stone");
+    public static final ResourceLocation WALL_METAL = new ResourceLocation(RustInventoryMod.MODID, "build/wall_metal");
+    public static final ResourceLocation FOUNDATION_METAL = new ResourceLocation(RustInventoryMod.MODID, "build/foundation_metal");
+    public static final ResourceLocation FLOOR_METAL = new ResourceLocation(RustInventoryMod.MODID, "build/floor_metal");
+    public static final ResourceLocation MVK_DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_door");
+    public static final ResourceLocation MVK_SHELL = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_shell");
     public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
     private static final ResourceLocation[] TIER_TEX = {
@@ -51,36 +56,54 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             return;
         }
         int tier = Math.max(0, Math.min(2, e.tier()));
-        if (e.kind() == BuildPiece.DOOR) {
+        if (e.kind().isDoor()) {
             renderDoor(e, ps, buf, light);
             return;
         }
         ResourceLocation modelId = null;
-        if (e.kind() == BuildPiece.WALL && tier < 2) {
-            modelId = tier == 0 ? WALL_WOOD : WALL_STONE;
-        } else if (e.kind() == BuildPiece.FOUNDATION && tier == 1) {
-            modelId = FOUNDATION_STONE;
-        } else if (e.kind() == BuildPiece.FLOOR && tier < 2) {
-            modelId = tier == 0 ? FLOOR_WOOD : FLOOR_STONE;
+        BuildPiece k = e.kind();
+        if (k == BuildPiece.WALL || k == BuildPiece.DOORWAY) {
+            modelId = tier == 0 ? WALL_WOOD : (tier == 1 ? WALL_STONE : WALL_METAL);
+        } else if (k == BuildPiece.FOUNDATION && tier >= 1) {
+            modelId = tier == 1 ? FOUNDATION_STONE : FOUNDATION_METAL;
+        } else if (k == BuildPiece.FLOOR) {
+            modelId = tier == 0 ? FLOOR_WOOD : (tier == 1 ? FLOOR_STONE : FLOOR_METAL);
         }
         if (modelId != null) {
             BakedModel bm = Minecraft.getInstance().getModelManager().getModel(modelId);
             if (bm != null && bm != Minecraft.getInstance().getModelManager().getMissingModel()) {
                 VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-                // the entity stands at the bottom centre of the piece
                 ps.pushPose();
-                ps.mulPose(Axis.YP.rotationDegrees(90.0F * e.rot()));
-                if (e.kind() == BuildPiece.WALL) {
-                    for (int i = 0; i < 3; i++) {
-                        for (int j = 0; j < 3; j++) {
-                            tile(bm, ps, vc, light, -1.5D + i, j, -0.5D, 1.0F);
+                if (k == BuildPiece.WALL || k == BuildPiece.DOORWAY) {
+                    // this entity is one box of the piece: find it in the piece's own (unturned) frame and fill it
+                    // with 1x1 wall tiles. A doorway is three such boxes (two sides and the lintel).
+                    int rot = e.rot();
+                    double rx = e.getX() - e.anchorX();
+                    double rz = e.getZ() - e.anchorZ();
+                    double[] c = BuildPiece.rotate(rx, rz, (4 - rot) % 4);
+                    double hx = (b.maxX - b.minX) / 2.0D;
+                    double hz = (b.maxZ - b.minZ) / 2.0D;
+                    if (rot % 2 == 1) {
+                        double t = hx;
+                        hx = hz;
+                        hz = t;
+                    }
+                    double ry = e.getY() - e.anchorY();
+                    int c0 = (int) Math.floor(c[0] - hx + 1.5D + 0.01D);
+                    int c1 = (int) Math.ceil(c[0] + hx + 1.5D - 0.01D) - 1;
+                    int r0 = (int) Math.floor(ry + 0.01D);
+                    int r1 = (int) Math.ceil(ry + (b.maxY - b.minY) - 0.01D) - 1;
+                    ps.mulPose(Axis.YP.rotationDegrees(-90.0F * rot));
+                    for (int i = c0; i <= c1; i++) {
+                        for (int j = r0; j <= r1; j++) {
+                            tile(bm, ps, vc, light, -1.5D + i - c[0], j - ry, -0.5D - c[1], 1.0F);
                         }
                     }
                 } else {
                     // foundation: the model is 18 px high, the top plate is sunk 2 px so the top is level with the
-                    // collision box. wooden ceiling: 1 px thick model, stretched to the 2 px of the stone one.
-                    double dy = e.kind() == BuildPiece.FOUNDATION ? -0.125D : 0.0D;
-                    float sy = e.kind() == BuildPiece.FLOOR && tier == 0 ? 2.0F : 1.0F;
+                    // collision box. wooden ceiling: 1 px thick model, stretched to the 2 px of the others.
+                    double dy = k == BuildPiece.FOUNDATION ? -0.125D : 0.0D;
+                    float sy = k == BuildPiece.FLOOR && tier == 0 ? 2.0F : 1.0F;
                     for (int i = 0; i < 3; i++) {
                         for (int j = 0; j < 3; j++) {
                             tile(bm, ps, vc, light, -1.5D + i, dy, -1.5D + j, sy);
@@ -102,7 +125,8 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
      */
     private static void renderDoor(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
         var mm = Minecraft.getInstance().getModelManager();
-        BakedModel door = mm.getModel(DOOR);
+        boolean mvk = e.kind() == BuildPiece.MVK_DOOR;
+        BakedModel door = mm.getModel(mvk ? MVK_DOOR : DOOR);
         if (door == mm.getMissingModel()) {
             return;
         }
@@ -119,6 +143,13 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         ps.mulPose(Axis.YP.rotationDegrees(90.0F));
         Minecraft.getInstance().getItemRenderer().renderModelLists(door, ItemStack.EMPTY, light,
                 OverlayTexture.NO_OVERLAY, ps, vc);
+        if (mvk && !e.isWindowOpen()) {
+            BakedModel shell = mm.getModel(MVK_SHELL);
+            if (shell != mm.getMissingModel()) {
+                Minecraft.getInstance().getItemRenderer().renderModelLists(shell, ItemStack.EMPTY, light,
+                        OverlayTexture.NO_OVERLAY, ps, vc);
+            }
+        }
         if (e.hasLock()) {
             BakedModel lock = mm.getModel(CODE_LOCK);
             if (lock != mm.getMissingModel()) {

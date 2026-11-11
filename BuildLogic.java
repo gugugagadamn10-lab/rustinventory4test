@@ -435,7 +435,7 @@ public final class BuildLogic {
         AABB area = new AABB(doorway.anchorX() - 2, doorway.anchorY() - 1, doorway.anchorZ() - 2,
                 doorway.anchorX() + 2, doorway.anchorY() + 4, doorway.anchorZ() + 2);
         for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
-            if (o.kind() == BuildPiece.DOOR && Math.abs(o.anchorX() - doorway.anchorX()) < 0.01D
+            if (o.kind().isDoor() && Math.abs(o.anchorX() - doorway.anchorX()) < 0.01D
                     && Math.abs(o.anchorY() - doorway.anchorY()) < 0.01D
                     && Math.abs(o.anchorZ() - doorway.anchorZ()) < 0.01D) {
                 return o;
