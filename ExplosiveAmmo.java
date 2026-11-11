@@ -227,6 +227,8 @@ public final class ExplosiveAmmo {
             Object shooter = getShooter == null ? null : getShooter.invoke(proj);
             blast.setOwner(shooter instanceof LivingEntity le ? le : null);
             level.addFreshEntity(blast);
+            // raid damage to building pieces at the point of impact
+            BuildRaid.bullet(level, hit.getLocation());
         } catch (Throwable t) {
             LOG.error("Explosive ammo: cannot spawn the explosion", t);
         }

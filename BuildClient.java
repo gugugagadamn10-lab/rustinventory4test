@@ -2,41 +2,95 @@ package com.rustinv;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
 
 /**
- * Client side of the building plan. The blue / red preview is drawn only here, on the player's own screen:
- * it is never an entity and never sent over the network, so other players cannot see it.
+ * Client side of building. The blue / red preview is drawn only here, on the player's own screen: it is never an
+ * entity and never sent over the network, so other players cannot see it.
  */
 public final class BuildClient {
+    private static final int FULL_BRIGHT = 15728880;
+    private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "block/white_concrete");
+
     private BuildClient() {
     }
 
     /** the current aim (computed once per tick) */
     private static BuildLogic.Target target;
     private static boolean affordable;
+    /** hammer / C4: the piece you aim at */
+    private static BuildPieceEntity aimed;
+
+    private static final String[] PIECE_DESC = {
+            "Каждому дому нужен фундамент. Ставится на землю и рядом с другим фундаментом.",
+            "Стена по краю фундамента или перекрытия, можно ставить друг на друга.",
+            "Стена с проходом.",
+            "Перекрытие: рядом с перекрытием или на верх стены.",
+            "Лестница на фундамент или перекрытие, поднимается туда, куда ты смотришь."};
+
+    private static String name(BuildPiece p) {
+        return Component.translatableWithFallback(p.langKey(), p.fallback()).getString();
+    }
+
+    private static void openPlanWheel(Minecraft mc) {
+        List<RingScreen.Entry> l = new ArrayList<>();
+        for (BuildPiece p : BuildPiece.values()) {
+            l.add(new RingScreen.Entry(name(p), PIECE_DESC[p.ordinal()], "Дерево: -" + p.cost));
+        }
+        int cur = BuildLogic.selected(mc.player.getMainHandItem()).ordinal();
+        mc.setScreen(new RingScreen(l, cur, i -> {
+            BuildSystem.CH.sendToServer(new BuildSystem.Msg(1, i));
+            mc.player.getMainHandItem().getOrCreateTag().putInt("Piece", i);
+        }));
+    }
+
+    private static void openHammerWheel(Minecraft mc) {
+        List<RingScreen.Entry> l = new ArrayList<>();
+        l.add(new RingScreen.Entry("Повернуть", "Повернуть или перевернуть блок, чтобы он смотрел в другую сторону.", ""));
+        l.add(new RingScreen.Entry("Улучшить", "Улучшить постройку: дерево, камень, металл. Камень: булыжник, металл: железные слитки.", ""));
+        l.add(new RingScreen.Entry("Снести", "Убрать постройку (только свою).", ""));
+        ItemStack h = mc.player.getMainHandItem();
+        int cur = h.hasTag() ? h.getTag().getInt("Mode") : 0;
+        mc.setScreen(new RingScreen(l, cur, i -> {
+            BuildSystem.CH.sendToServer(new BuildSystem.Msg(2, i));
+            mc.player.getMainHandItem().getOrCreateTag().putInt("Mode", i);
+        }));
+    }
 
     @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(BuildSystem.PIECE.get(), BuildPieceRenderer::new);
+            e.registerEntityRenderer(BuildSystem.C4.get(), C4Renderer::new);
+        }
+
+        @SubscribeEvent
+        public static void models(ModelEvent.RegisterAdditional e) {
+            e.register(BuildPieceRenderer.WALL_WOOD);
+            e.register(BuildPieceRenderer.WALL_STONE);
         }
     }
 
@@ -49,113 +103,130 @@ public final class BuildClient {
             }
             Minecraft mc = Minecraft.getInstance();
             target = null;
+            aimed = null;
             if (mc.player == null || mc.level == null || mc.screen != null) {
                 return;
             }
-            ItemStack plan = mc.player.getMainHandItem();
-            if (!plan.is(BuildSystem.PLAN.get())) {
-                return;
+            ItemStack hand = mc.player.getMainHandItem();
+            if (hand.is(BuildSystem.PLAN.get())) {
+                BuildPiece piece = BuildLogic.selected(hand);
+                affordable = BuildLogic.affordable(mc.player, piece);
+                target = BuildLogic.compute(mc.level, mc.player, piece);
+            } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isC4(hand)) {
+                double reach = hand.is(BuildSystem.HAMMER.get()) ? BuildSystem.HAMMER_REACH : BuildSystem.C4_REACH;
+                BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, reach);
+                aimed = h == null ? null : h.ent;
             }
-            BuildPiece piece = BuildLogic.selected(plan);
-            affordable = BuildLogic.affordable(mc.player, piece);
-            target = BuildLogic.compute(mc.level, mc.player, piece);
         }
 
-        /** plan in hand: left click places, right click opens the wheel */
+        /** plan: LMB places, RMB opens the wheel. hammer: LMB applies the mode, RMB opens the wheel. C4: LMB sticks it */
         @SubscribeEvent
         public static void onInput(InputEvent.InteractionKeyMappingTriggered e) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || !mc.player.getMainHandItem().is(BuildSystem.PLAN.get())) {
+            if (mc.player == null) {
+                return;
+            }
+            ItemStack hand = mc.player.getMainHandItem();
+            boolean plan = hand.is(BuildSystem.PLAN.get());
+            boolean hammer = hand.is(BuildSystem.HAMMER.get());
+            boolean c4 = BuildSystem.isC4(hand);
+            if (!plan && !hammer && !c4) {
                 return;
             }
             if (e.isAttack()) {
+                if (c4 && aimed == null) {
+                    return;
+                }
                 e.setCanceled(true);
                 e.setSwingHand(false);
-                BuildSystem.CH.sendToServer(new BuildSystem.Msg(0, 0));
-            } else if (e.isUseItem()) {
+                BuildSystem.CH.sendToServer(new BuildSystem.Msg(plan ? 0 : (hammer ? 3 : 4), 0));
+            } else if (e.isUseItem() && (plan || hammer)) {
                 e.setCanceled(true);
                 e.setSwingHand(false);
                 if (mc.screen == null) {
-                    mc.setScreen(new BuildWheelScreen());
+                    if (plan) {
+                        openPlanWheel(mc);
+                    } else {
+                        openHammerWheel(mc);
+                    }
                 }
             }
         }
 
         @SubscribeEvent
         public static void onRender(RenderLevelStageEvent e) {
-            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || target == null) {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
+                    || (target == null && aimed == null)) {
                 return;
             }
             Minecraft mc = Minecraft.getInstance();
             Vec3 cam = e.getCamera().getPosition();
             PoseStack ps = e.getPoseStack();
             MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-            VertexConsumer vc = buf.getBuffer(RenderType.debugFilledBox());
-            boolean ok = target.fits && affordable;
-            float r = ok ? 0.10F : 0.90F;
-            float g = ok ? 0.70F : 0.10F;
-            float b = ok ? 0.95F : 0.10F;
             ps.pushPose();
             ps.translate(-cam.x, -cam.y, -cam.z);
-            Matrix4f m = ps.last().pose();
-            for (AABB box : target.boxes) {
-                filledBox(vc, m, box, r, g, b, 0.55F);
+            if (target != null) {
+                boolean ok = target.fits && affordable;
+                int r = ok ? 30 : 235;
+                int g = ok ? 150 : 40;
+                int b = ok ? 255 : 40;
+                TextureAtlasSprite white = BuildPieceRenderer.sprite(WHITE);
+                // entity-style translucent boxes (same pipeline as the placed pieces) + a line contour
+                VertexConsumer fill = buf.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
+                for (AABB box : target.boxes) {
+                    BuildPieceRenderer.boxQuads(fill, ps.last(), box.inflate(0.004D), white, r, g, b, 120, FULL_BRIGHT);
+                }
+                buf.endBatch(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
+                VertexConsumer lines = buf.getBuffer(RenderType.lines());
+                for (AABB box : target.boxes) {
+                    LevelRenderer.renderLineBox(ps, lines, box.inflate(0.006D), r / 255.0F, g / 255.0F, b / 255.0F,
+                            1.0F);
+                }
+                buf.endBatch(RenderType.lines());
+            }
+            if (aimed != null) {
+                VertexConsumer lines = buf.getBuffer(RenderType.lines());
+                boolean hammer = mc.player != null && mc.player.getMainHandItem().is(BuildSystem.HAMMER.get());
+                for (AABB box : BuildLogic.groupBoxes(mc.level, aimed)) {
+                    LevelRenderer.renderLineBox(ps, lines, box.inflate(0.006D), hammer ? 1.0F : 0.2F,
+                            hammer ? 0.85F : 1.0F, 0.2F, 1.0F);
+                }
+                buf.endBatch(RenderType.lines());
             }
             ps.popPose();
-            buf.endBatch(RenderType.debugFilledBox());
         }
 
         @SubscribeEvent
         public static void onHud(RenderGuiOverlayEvent.Post e) {
-            if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type() || target == null) {
+            if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
                 return;
             }
             Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || (target == null && aimed == null)) {
+                return;
+            }
             int w = e.getWindow().getGuiScaledWidth();
             int h = e.getWindow().getGuiScaledHeight();
-            BuildPiece piece = target.piece;
-            int have = BuildLogic.free(mc.player) ? Integer.MAX_VALUE : BuildLogic.wood(mc.player);
-            int colour = affordable ? 0xFFFFFFFF : 0xFFFF5555;
-            Component line = Component.translatableWithFallback("build.rustinventory.cost", "Дерево: -%s",
-                    piece.cost);
             var g = e.getGuiGraphics();
             int x = w / 2 + 100;
             int y = h - 62;
-            g.drawString(mc.font, Component.translatableWithFallback(piece.langKey(), piece.fallback()), x, y,
-                    0xFFFFFFFF, true);
-            g.drawString(mc.font, line, x, y + 10, colour, true);
-            if (!target.fits) {
-                g.drawString(mc.font, Component.translatableWithFallback("build.rustinventory.blocked",
-                        "Мешает блок или постройка"), x, y + 20, 0xFFFF5555, true);
-            } else if (have != Integer.MAX_VALUE && have < piece.cost) {
-                g.drawString(mc.font, Component.translatableWithFallback("build.rustinventory.no_wood",
-                        "Не хватает дерева"), x, y + 20, 0xFFFF5555, true);
+            if (target != null) {
+                BuildPiece piece = target.piece;
+                int colour = affordable ? 0xFFFFFFFF : 0xFFFF5555;
+                g.drawString(mc.font, name(piece), x, y, 0xFFFFFFFF, true);
+                g.drawString(mc.font, "Дерево: -" + piece.cost, x, y + 10, colour, true);
+                if (!target.fits) {
+                    g.drawString(mc.font, "Мешает блок или постройка", x, y + 20, 0xFFFF5555, true);
+                } else if (!affordable) {
+                    g.drawString(mc.font, "Не хватает дерева", x, y + 20, 0xFFFF5555, true);
+                }
+            } else if (aimed != null) {
+                BuildPiece kind = aimed.kind();
+                g.drawString(mc.font, name(kind) + " (" + BuildRaid.tierName(aimed.tier()).toLowerCase() + ")", x, y,
+                        0xFFFFFFFF, true);
+                g.drawString(mc.font, "HP: " + (int) Math.ceil(aimed.hp()) + "/" + (int) aimed.maxHp(), x, y + 10,
+                        0xFFE6C84A, true);
             }
         }
-    }
-
-    // ------------------------------------------------------------------------------------------ drawing
-
-    private static void quad(VertexConsumer vc, Matrix4f m, float r, float g, float b, float a, float x0, float y0,
-            float z0, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3) {
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).endVertex();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).endVertex();
-    }
-
-    static void filledBox(VertexConsumer vc, Matrix4f m, AABB bb, float r, float g, float b, float a) {
-        float x0 = (float) bb.minX;
-        float y0 = (float) bb.minY;
-        float z0 = (float) bb.minZ;
-        float x1 = (float) bb.maxX;
-        float y1 = (float) bb.maxY;
-        float z1 = (float) bb.maxZ;
-        quad(vc, m, r, g, b, a, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1); // down
-        quad(vc, m, r, g, b, a, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0); // up
-        quad(vc, m, r, g, b, a, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0); // north
-        quad(vc, m, r, g, b, a, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1); // south
-        quad(vc, m, r, g, b, a, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0); // west
-        quad(vc, m, r, g, b, a, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1); // east
     }
 }

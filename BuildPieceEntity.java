@@ -38,6 +38,12 @@ public class BuildPieceEntity extends Entity {
     private static final EntityDataAccessor<Float> AY = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> AZ = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
 
+    /** 0 wood, 1 stone, 2 metal */
+    private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> HP = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
+
+    private long lastHit;
     private UUID owner;
     private long group;
     /** false while the super constructor runs (entity data is not defined yet at that point) */
@@ -95,6 +101,35 @@ public class BuildPieceEntity extends Entity {
 
     public double anchorZ() {
         return this.entityData.get(AZ);
+    }
+
+    public static float maxHp(int tier) {
+        return tier <= 0 ? 250.0F : (tier == 1 ? 500.0F : 1000.0F);
+    }
+
+    public int tier() {
+        return this.entityData.get(TIER);
+    }
+
+    public float hp() {
+        return this.entityData.get(HP);
+    }
+
+    public float maxHp() {
+        return maxHp(this.tier());
+    }
+
+    public void setTierHp(int tier, float hp) {
+        this.entityData.set(TIER, tier);
+        this.entityData.set(HP, hp);
+    }
+
+    public long lastHit() {
+        return this.lastHit;
+    }
+
+    public void setLastHit(long t) {
+        this.lastHit = t;
     }
 
     public long group() {
@@ -163,6 +198,8 @@ public class BuildPieceEntity extends Entity {
         this.entityData.define(AX, 0.0F);
         this.entityData.define(AY, 0.0F);
         this.entityData.define(AZ, 0.0F);
+        this.entityData.define(TIER, 0);
+        this.entityData.define(HP, 250.0F);
     }
 
     @Override
@@ -179,6 +216,9 @@ public class BuildPieceEntity extends Entity {
         this.entityData.set(AX, t.getFloat("AX"));
         this.entityData.set(AY, t.getFloat("AY"));
         this.entityData.set(AZ, t.getFloat("AZ"));
+        this.entityData.set(TIER, t.getInt("Tier"));
+        this.entityData.set(HP, t.contains("Hp") ? t.getFloat("Hp") : maxHp(t.getInt("Tier")));
+        this.lastHit = t.getLong("LastHit");
         this.group = t.getLong("Group");
         this.owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
         this.fixBox();
@@ -198,6 +238,9 @@ public class BuildPieceEntity extends Entity {
         t.putFloat("AX", this.entityData.get(AX));
         t.putFloat("AY", this.entityData.get(AY));
         t.putFloat("AZ", this.entityData.get(AZ));
+        t.putInt("Tier", this.entityData.get(TIER));
+        t.putFloat("Hp", this.entityData.get(HP));
+        t.putLong("LastHit", this.lastHit);
         t.putLong("Group", this.group);
         if (this.owner != null) {
             t.putUUID("Owner", this.owner);

@@ -76,11 +76,11 @@ public enum BuildPiece {
         switch (p) {
             case FOUNDATION -> l.add(box(-1.5, 0, -1.5, 1.5, 1.0, 1.5));
             case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, 0.5, 1.5));
-            case WALL -> l.add(box(-1.5, 0, -0.25, 1.5, 3.0, 0.25));
+            case WALL -> l.add(box(-1.5, 0, -0.15, 1.5, 3.0, 0.15));
             case DOORWAY -> {
-                l.add(box(-1.5, 0, -0.25, -0.5, 3.0, 0.25));
-                l.add(box(0.5, 0, -0.25, 1.5, 3.0, 0.25));
-                l.add(box(-0.5, 2.0, -0.25, 0.5, 3.0, 0.25));
+                l.add(box(-1.5, 0, -0.15, -0.5, 3.0, 0.15));
+                l.add(box(0.5, 0, -0.15, 1.5, 3.0, 0.15));
+                l.add(box(-0.5, 2.0, -0.15, 0.5, 3.0, 0.15));
             }
             case STAIRS -> {
                 // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit

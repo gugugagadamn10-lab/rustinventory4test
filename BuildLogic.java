@@ -50,10 +50,10 @@ public final class BuildLogic {
         }
     }
 
-    private static final class Hit {
-        Vec3 pos;
-        Direction face;
-        BuildPieceEntity ent;
+    public static final class Hit {
+        public Vec3 pos;
+        public Direction face;
+        public BuildPieceEntity ent;
     }
 
     // ------------------------------------------------------------------------------------------ wood
@@ -96,9 +96,9 @@ public final class BuildLogic {
 
     // ------------------------------------------------------------------------------------------ aiming
 
-    private static Hit raycast(Level level, Player p) {
+    public static Hit raycast(Level level, Player p, double reach) {
         Vec3 eye = p.getEyePosition(1.0F);
-        Vec3 end = eye.add(p.getViewVector(1.0F).scale(REACH));
+        Vec3 end = eye.add(p.getViewVector(1.0F).scale(reach));
         Hit h = new Hit();
         double best = Double.MAX_VALUE;
         // COLLIDER: grass, flowers and other plants without a collision box are looked through
@@ -171,7 +171,7 @@ public final class BuildLogic {
         double bd = Double.MAX_VALUE;
         for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class,
                 new AABB(x - 5, y - 4, z - 5, x + 5, y + 4, z + 5))) {
-            if (!e.isMaster() || !e.kind().isSlab()) {
+            if (!e.isMaster() || e.kind() != BuildPiece.FOUNDATION) {
                 continue;
             }
             double dx = Math.abs(x - e.anchorX());
@@ -200,7 +200,7 @@ public final class BuildLogic {
 
     /** where would this piece go? null: the aim does not point at anything the piece can be attached to */
     public static Target compute(Level level, Player p, BuildPiece piece) {
-        Hit h = raycast(level, p);
+        Hit h = raycast(level, p, REACH);
         if (h == null) {
             return null;
         }
@@ -212,7 +212,8 @@ public final class BuildLogic {
         switch (piece) {
             case FOUNDATION -> {
                 if (e != null) {
-                    if (!e.kind().isSlab()) {
+                    // foundations stand on the ground and only join other foundations (never floors / ceilings)
+                    if (e.kind() != BuildPiece.FOUNDATION) {
                         return null;
                     }
                     double[] n = neighbour(e.anchorX(), e.anchorZ(), h.pos.x, h.pos.z);
@@ -378,6 +379,12 @@ public final class BuildLogic {
 
     public static long spawn(Level level, BuildPiece piece, double cx, double y, double cz, int rot,
             java.util.UUID owner) {
+        return spawn(level, piece, cx, y, cz, rot, owner, 0, -1.0F);
+    }
+
+    /** hp < 0: full health of the tier */
+    public static long spawn(Level level, BuildPiece piece, double cx, double y, double cz, int rot,
+            java.util.UUID owner, int tier, float hp) {
         long group = level.random.nextLong() | 1L;
         List<AABB> boxes = piece.boxes(cx, y, cz, rot);
         for (int i = 0; i < boxes.size(); i++) {
@@ -386,6 +393,7 @@ public final class BuildLogic {
                 continue;
             }
             e.setup(piece, rot, i == 0, boxes.get(i), cx, y, cz, group, owner);
+            e.setTierHp(tier, hp < 0 ? BuildPieceEntity.maxHp(tier) : hp);
             level.addFreshEntity(e);
         }
         return group;
@@ -400,6 +408,15 @@ public final class BuildLogic {
             if (o.group() == any.group()) {
                 out.add(o);
             }
+        }
+        return out;
+    }
+
+    /** the world boxes of every box of the piece the entity belongs to (for the aim highlight) */
+    public static List<AABB> groupBoxes(Level level, BuildPieceEntity any) {
+        List<AABB> out = new ArrayList<>();
+        for (BuildPieceEntity o : groupOf(level, any)) {
+            out.add(o.getBoundingBox());
         }
         return out;
     }
