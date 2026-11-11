@@ -8,14 +8,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Jump rules: a player jumps 1.5 blocks high (vanilla is about 1.25) and after a jump cannot jump again for 3 seconds.
+ * Jump rules: a player jumps 1.5 blocks high (vanilla is about 1.25) and after a jump cannot jump again for 1.5 seconds.
  * LivingJumpEvent runs on both the client (prediction) and the server, each side keeps its own timestamp.
  */
 @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class JumpRules {
-    /** upward speed that gives a 1.5 block jump (vanilla 0.42 gives 1.25) */
-    private static final double JUMP_SPEED = 0.46D;
-    private static final long COOLDOWN_TICKS = 60L;
+    /** upward speed that gives a 1.5 block jump (vanilla 0.42 gives 1.25; 0.485 lifts about 1.6, enough for a block plus a slab) */
+    private static final double JUMP_SPEED = 0.485D;
+    private static final long COOLDOWN_TICKS = 30L;
     private static final String KEY = "ri_last_jump";
 
     private JumpRules() {

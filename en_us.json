@@ -77,6 +77,7 @@
   "gui.rustinventory.seg.body": "body",
   "gui.rustinventory.seg.legs": "legs",
   "gui.rustinventory.armor_tip": "Armor: +%s (%s)",
+  "key.rustinventory.door": "Open door",
   "key.rustinventory.craft": "Craft menu",
   "key.categories.rustinventory": "Rust Inventory",
   "gui.rustinventory.craft.title": "Crafting",

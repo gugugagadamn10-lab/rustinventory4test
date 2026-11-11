@@ -204,25 +204,6 @@ public final class BuildClient {
         private static java.lang.reflect.Method setPos;
         private static long lastDoorClick;
 
-        /** E (inventory key) on a door opens / closes it instead of the inventory */
-        @SubscribeEvent(priority = EventPriority.HIGHEST)
-        public static void onScreen(ScreenEvent.Opening e) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.level == null || mc.screen != null
-                    || e.getNewScreen() == null
-                    || !(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
-                            || e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
-                            || e.getNewScreen() instanceof RustInventoryScreen)) {
-                return;
-            }
-            BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
-            if (h != null && h.ent != null && h.ent.kind().isDoor()) {
-                e.setCanceled(true);
-                BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
-            }
-        }
-
-        /** the third-person camera (F5) may not pass through building pieces: they are entities, so vanilla ignores them */
         @SubscribeEvent
         public static void onCamera(ViewportEvent.ComputeCameraAngles e) {
             Camera cam = e.getCamera();
@@ -340,7 +321,7 @@ public final class BuildClient {
             g.fill(ix, iy, ix + 10, iy + 16, 0xFF3B3B3B);
             g.fill(ix + 7, iy + 8, ix + 9, iy + 10, 0xFFD8D4CC);
             String main = (d.isOpen() ? "ЗАКРЫТЬ" : "ОТКРЫТЬ") + " ДВЕРЬ";
-            g.drawCenteredString(mc.font, "[E] " + main, cx, iy + 22, 0xFFE6E0D4);
+            g.drawCenteredString(mc.font, "[" + DoorKeys.KEY.getTranslatedKeyMessage().getString() + "] " + main, cx, iy + 22, 0xFFE6E0D4);
             int ly = iy + 33;
             boolean lockInHand = mc.player.getMainHandItem().is(BuildSystem.CODE_LOCK.get());
             if (lockInHand && !d.hasLock()) {

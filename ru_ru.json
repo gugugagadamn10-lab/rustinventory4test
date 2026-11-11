@@ -77,6 +77,7 @@
   "gui.rustinventory.seg.body": "тело",
   "gui.rustinventory.seg.legs": "ноги",
   "gui.rustinventory.armor_tip": "Броня: +%s (%s)",
+  "key.rustinventory.door": "Открыть дверь",
   "key.rustinventory.craft": "Меню крафта",
   "key.categories.rustinventory": "Rust Inventory",
   "gui.rustinventory.craft.title": "Крафт",

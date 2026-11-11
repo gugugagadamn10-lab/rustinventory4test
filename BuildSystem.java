@@ -302,6 +302,7 @@ public final class BuildSystem {
                 g.discard();
             }
             level.playSound(null, c.x, c.y, c.z, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1.0F, 0.9F);
+            BuildStability.check(level, c);
             return;
         }
         if (mode == UPGRADE) {
@@ -435,7 +436,7 @@ public final class BuildSystem {
                     d.isWindowOpen() ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE,
                     SoundSource.BLOCKS, 1.0F, 1.0F);
         } else if (d.hasLock()) {
-            say(p, "У тебя есть доступ. Дверь открывается на E.");
+            say(p, "У тебя есть доступ. Дверь открывается на F.");
         }
     }
 
@@ -464,7 +465,7 @@ public final class BuildSystem {
                 d.authorise(p.getUUID());
                 p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(), SoundEvents.NOTE_BLOCK_CHIME.get(),
                         SoundSource.BLOCKS, 1.0F, 1.5F);
-                say(p, "Код принят. Дверь открывается на E.");
+                say(p, "Код принят. Дверь открывается на F.");
             } else {
                 p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(), SoundEvents.NOTE_BLOCK_BASS.get(),
                         SoundSource.BLOCKS, 1.0F, 0.6F);

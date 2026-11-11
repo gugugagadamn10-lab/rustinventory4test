@@ -90,6 +90,7 @@ public final class BuildRaid {
             }
             level.playSound(null, c.x, c.y, c.z, BuildSounds.fall(tier), SoundSource.BLOCKS, 4.0F, 1.0F);
             notifyNear(level, c, "§c[Рейд (" + weapon + ")] " + name + " уничтожена!");
+            BuildStability.check(level, c);
             return;
         }
         for (BuildPieceEntity g : group) {
