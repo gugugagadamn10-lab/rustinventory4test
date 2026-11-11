@@ -393,7 +393,7 @@ public final class BuildLogic {
                 continue;
             }
             e.setup(piece, rot, i == 0, boxes.get(i), cx, y, cz, group, owner);
-            e.setTierHp(tier, hp < 0 ? BuildPieceEntity.maxHp(tier) : hp);
+            e.setTierHp(tier, hp < 0 ? BuildPieceEntity.maxHp(piece, tier) : hp);
             level.addFreshEntity(e);
         }
         return group;
@@ -425,6 +425,22 @@ public final class BuildLogic {
 
     public static BuildPiece selected(ItemStack plan) {
         int i = plan.hasTag() ? plan.getTag().getInt("Piece") : 0;
-        return BuildPiece.byOrdinal(i);
+        return BuildPiece.byPlan(i);
+    }
+
+    // ------------------------------------------------------------------------------------------ doors
+
+    /** the door standing in this doorway (null: none) */
+    public static BuildPieceEntity doorIn(Level level, BuildPieceEntity doorway) {
+        AABB area = new AABB(doorway.anchorX() - 2, doorway.anchorY() - 1, doorway.anchorZ() - 2,
+                doorway.anchorX() + 2, doorway.anchorY() + 4, doorway.anchorZ() + 2);
+        for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
+            if (o.kind() == BuildPiece.DOOR && Math.abs(o.anchorX() - doorway.anchorX()) < 0.01D
+                    && Math.abs(o.anchorY() - doorway.anchorY()) < 0.01D
+                    && Math.abs(o.anchorZ() - doorway.anchorZ()) < 0.01D) {
+                return o;
+            }
+        }
+        return null;
     }
 }

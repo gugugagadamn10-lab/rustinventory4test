@@ -29,6 +29,8 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation FOUNDATION_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/foundation_stone");
     public static final ResourceLocation FLOOR_WOOD = new ResourceLocation(RustInventoryMod.MODID, "build/floor_wood");
     public static final ResourceLocation FLOOR_STONE = new ResourceLocation(RustInventoryMod.MODID, "build/floor_stone");
+    public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
+    public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
     private static final ResourceLocation[] TIER_TEX = {
             new ResourceLocation("minecraft", "block/spruce_planks"),
             new ResourceLocation("minecraft", "block/cobblestone"),
@@ -49,6 +51,10 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             return;
         }
         int tier = Math.max(0, Math.min(2, e.tier()));
+        if (e.kind() == BuildPiece.DOOR) {
+            renderDoor(e, ps, buf, light);
+            return;
+        }
         ResourceLocation modelId = null;
         if (e.kind() == BuildPiece.WALL && tier < 2) {
             modelId = tier == 0 ? WALL_WOOD : WALL_STONE;
@@ -87,6 +93,40 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         boxQuads(vc, ps.last(), b, sprite(TIER_TEX[tier]), 255, 255, 255, 255, light);
+    }
+
+    /**
+     * The door model is 16 wide (z) and 32 high with the 2 px thick leaf in the middle (x), the lock on the +z edge.
+     * It is turned so that the width runs along the doorway; the hinge is on the opposite edge. Open: it swings
+     * a quarter turn around the hinge.
+     */
+    private static void renderDoor(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
+        var mm = Minecraft.getInstance().getModelManager();
+        BakedModel door = mm.getModel(DOOR);
+        if (door == mm.getMissingModel()) {
+            return;
+        }
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        ps.pushPose();
+        // same turning direction as the collision boxes (BuildPiece.rotate)
+        ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
+        if (e.isOpen()) {
+            ps.translate(-0.5D, 0.0D, 0.0D);
+            ps.mulPose(Axis.YP.rotationDegrees(-90.0F));
+            ps.translate(0.5D, 0.0D, 0.0D);
+        }
+        ps.translate(-0.5D, 0.0D, 0.5D);
+        ps.mulPose(Axis.YP.rotationDegrees(90.0F));
+        Minecraft.getInstance().getItemRenderer().renderModelLists(door, ItemStack.EMPTY, light,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        if (e.hasLock()) {
+            BakedModel lock = mm.getModel(CODE_LOCK);
+            if (lock != mm.getMissingModel()) {
+                Minecraft.getInstance().getItemRenderer().renderModelLists(lock, ItemStack.EMPTY, light,
+                        OverlayTexture.NO_OVERLAY, ps, vc);
+            }
+        }
+        ps.popPose();
     }
 
     private static void tile(BakedModel bm, PoseStack ps, VertexConsumer vc, int light, double x, double y, double z,

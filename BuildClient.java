@@ -22,6 +22,7 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
@@ -53,13 +54,19 @@ public final class BuildClient {
             "Перекрытие: рядом с перекрытием или на верх стены.",
             "Лестница на фундамент или перекрытие, поднимается туда, куда ты смотришь."};
 
+    /** called by the server: show the code lock keypad */
+    public static void openCode(int entityId, int mode) {
+        Minecraft.getInstance().setScreen(new CodeScreen(entityId, mode));
+    }
+
     private static String name(BuildPiece p) {
         return Component.translatableWithFallback(p.langKey(), p.fallback()).getString();
     }
 
     private static void openPlanWheel(Minecraft mc) {
         List<RingScreen.Entry> l = new ArrayList<>();
-        for (BuildPiece p : BuildPiece.values()) {
+        for (int pi = 0; pi < BuildPiece.PLAN_COUNT; pi++) {
+            BuildPiece p = BuildPiece.values()[pi];
             l.add(new RingScreen.Entry(name(p), PIECE_DESC[p.ordinal()], "Дерево: -" + p.cost));
         }
         int cur = BuildLogic.selected(mc.player.getMainHandItem()).ordinal();
@@ -97,6 +104,8 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.FOUNDATION_STONE);
             e.register(BuildPieceRenderer.FLOOR_WOOD);
             e.register(BuildPieceRenderer.FLOOR_STONE);
+            e.register(BuildPieceRenderer.DOOR);
+            e.register(BuildPieceRenderer.CODE_LOCK);
         }
     }
 
@@ -138,6 +147,29 @@ public final class BuildClient {
             boolean plan = hand.is(BuildSystem.PLAN.get());
             boolean hammer = hand.is(BuildSystem.HAMMER.get());
             boolean c4 = BuildSystem.isC4(hand);
+            if (e.isUseItem() && mc.screen == null) {
+                BuildLogic.Hit dh = BuildLogic.raycast(mc.level, mc.player, BuildSystem.HAMMER_REACH);
+                if (dh != null && dh.ent != null) {
+                    boolean doorItem = hand.is(BuildSystem.METAL_DOOR.get());
+                    boolean lockItem = hand.is(BuildSystem.CODE_LOCK.get());
+                    int op = -1;
+                    if (doorItem && dh.ent.kind() == BuildPiece.DOORWAY) {
+                        op = 5;
+                    } else if (dh.ent.kind() == BuildPiece.DOOR && !plan && !hammer) {
+                        op = lockItem && !dh.ent.hasLock() ? 7 : 8;
+                    }
+                    if (op >= 0) {
+                        e.setCanceled(true);
+                        e.setSwingHand(false);
+                        long now = System.currentTimeMillis();
+                        if (now - lastDoorClick > 350L) {
+                            lastDoorClick = now;
+                            BuildSystem.CH.sendToServer(new BuildSystem.Msg(op, 0));
+                        }
+                        return;
+                    }
+                }
+            }
             if (!plan && !hammer && !c4) {
                 return;
             }
@@ -165,6 +197,23 @@ public final class BuildClient {
         }
 
         private static java.lang.reflect.Method setPos;
+        private static long lastDoorClick;
+
+        /** E (inventory key) on a door opens / closes it instead of the inventory */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onScreen(ScreenEvent.Opening e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null || mc.screen != null
+                    || e.getNewScreen() == null
+                    || e.getNewScreen().getClass() != net.minecraft.client.gui.screens.inventory.InventoryScreen.class) {
+                return;
+            }
+            BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
+            if (h != null && h.ent != null && h.ent.kind() == BuildPiece.DOOR) {
+                e.setCanceled(true);
+                BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
+            }
+        }
 
         /** the third-person camera (F5) may not pass through building pieces: they are entities, so vanilla ignores them */
         @SubscribeEvent
@@ -285,7 +334,8 @@ public final class BuildClient {
                 }
             } else if (aimed != null) {
                 BuildPiece kind = aimed.kind();
-                g.drawString(mc.font, name(kind) + " (" + BuildRaid.tierName(aimed.tier()).toLowerCase() + ")", x, y,
+                g.drawString(mc.font, kind == BuildPiece.DOOR ? name(kind)
+                        : name(kind) + " (" + BuildRaid.tierName(aimed.tier()).toLowerCase() + ")", x, y,
                         0xFFFFFFFF, true);
                 g.drawString(mc.font, "HP: " + (int) Math.ceil(aimed.hp()) + "/" + (int) aimed.maxHp(), x, y + 10,
                         0xFFE6C84A, true);

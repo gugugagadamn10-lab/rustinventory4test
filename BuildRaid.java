@@ -35,6 +35,12 @@ public final class BuildRaid {
         return tier <= 0 ? 250.0F / 67.0F : (tier == 1 ? 500.0F / 126.0F : 1000.0F / 256.0F);
     }
 
+    /** the same share of the piece's own hit points (the door has 250 even though it is metal) */
+    public static float bulletDamage(BuildPieceEntity p) {
+        int t = p.tier();
+        return p.maxHp() / (t <= 0 ? 67.0F : (t == 1 ? 126.0F : 256.0F));
+    }
+
     public static String tierName(int tier) {
         return tier <= 0 ? "Дерево" : (tier == 1 ? "Камень" : "Металл");
     }
@@ -58,7 +64,7 @@ public final class BuildRaid {
         }
         long now = System.currentTimeMillis();
         int tier = m.tier();
-        float max = BuildPieceEntity.maxHp(tier);
+        float max = m.maxHp();
         float hp = m.hp();
         if (m.lastHit() != 0L && now - m.lastHit() > RESET_MS) {
             hp = max;
@@ -66,8 +72,15 @@ public final class BuildRaid {
         float before = hp;
         hp -= amount;
         Vec3 c = m.getBoundingBox().getCenter();
-        String name = m.kind().fallback() + " (" + tierName(tier).toLowerCase() + ")";
+        String name = m.kind() == BuildPiece.DOOR ? m.kind().fallback()
+                : m.kind().fallback() + " (" + tierName(tier).toLowerCase() + ")";
         if (hp <= 0.0F) {
+            if (m.kind() == BuildPiece.DOORWAY) {
+                BuildPieceEntity door = BuildLogic.doorIn(level, m);
+                if (door != null) {
+                    door.discard();
+                }
+            }
             for (BuildPieceEntity g : group) {
                 g.discard();
             }
@@ -158,13 +171,13 @@ public final class BuildRaid {
     public static void bullet(Level level, Vec3 pos) {
         BuildPieceEntity d = nearest(level, pos, 0.8D);
         if (d != null) {
-            damage(level, d, bulletDamage(d.tier()), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
+            damage(level, d, bulletDamage(d), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
         }
     }
 
     /** an explosive round went off on this piece */
     public static void bulletOn(Level level, BuildPieceEntity piece) {
-        damage(level, piece, bulletDamage(piece.tier()), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
+        damage(level, piece, bulletDamage(piece), "Разрывной патрон", false, level.random.nextFloat() < 0.25F);
     }
 
     public static void c4(Level level, BuildPieceEntity piece) {

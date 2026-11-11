@@ -42,6 +42,10 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(1), "item.rustinventory.hammer", "Киянка"));
     public static final RegistryObject<Item> PLAN = ITEMS.register("building_plan",
             () -> new NamedItem(new Item.Properties().stacksTo(1), "item.rustinventory.building_plan", "План постройки"));
+    public static final RegistryObject<Item> METAL_DOOR = ITEMS.register("metal_door",
+            () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.metal_door", "Металлическая дверь"));
+    public static final RegistryObject<Item> CODE_LOCK = ITEMS.register("code_lock",
+            () -> new NamedItem(new Item.Properties().stacksTo(16), "item.rustinventory.code_lock", "Кодовый замок"));
     public static final RegistryObject<EntityType<BuildPieceEntity>> PIECE = ENTITIES.register("build_piece",
             () -> EntityType.Builder.<BuildPieceEntity>of(BuildPieceEntity::new, MobCategory.MISC).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).updateInterval(20).setShouldReceiveVelocityUpdates(false).fireImmune()
@@ -81,6 +85,38 @@ public final class BuildSystem {
         });
     }
 
+    /** client to server: a code typed on the keypad. mode 0: set the master code of a new lock, 1: try a code */
+    public record CodeMsg(int entityId, int mode, String code) {
+    }
+
+    /** server to client: open the keypad for the door. mode 0: master code, 1: enter code */
+    public record OpenMsg(int entityId, int mode) {
+    }
+
+    static {
+        CH.registerMessage(1, CodeMsg.class, (m, b) -> {
+            b.writeVarInt(m.entityId());
+            b.writeVarInt(m.mode());
+            b.writeUtf(m.code(), 8);
+        }, b -> new CodeMsg(b.readVarInt(), b.readVarInt(), b.readUtf(8)), (m, ctx) -> {
+            ServerPlayer p = ctx.get().getSender();
+            ctx.get().enqueueWork(() -> {
+                if (p != null) {
+                    code(p, m);
+                }
+            });
+            ctx.get().setPacketHandled(true);
+        });
+        CH.registerMessage(2, OpenMsg.class, (m, b) -> {
+            b.writeVarInt(m.entityId());
+            b.writeVarInt(m.mode());
+        }, b -> new OpenMsg(b.readVarInt(), b.readVarInt()), (m, ctx) -> {
+            ctx.get().enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
+                    net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> BuildClient.openCode(m.entityId(), m.mode())));
+            ctx.get().setPacketHandled(true);
+        });
+    }
+
     private BuildSystem() {
     }
 
@@ -95,6 +131,8 @@ public final class BuildSystem {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(HAMMER);
             e.accept(PLAN);
+            e.accept(METAL_DOOR);
+            e.accept(CODE_LOCK);
         }
     }
 
@@ -188,6 +226,10 @@ public final class BuildSystem {
                     stickC4(p, hand);
                 }
             }
+            case 5 -> placeDoor(p, hand);
+            case 6 -> toggleDoor(p);
+            case 7 -> lockRequest(p, hand);
+            case 8 -> keypadRequest(p);
             default -> {
             }
         }
@@ -238,7 +280,21 @@ public final class BuildSystem {
         float hp = m.hp();
         int mode = hammer.hasTag() ? hammer.getTag().getInt("Mode") : ROTATE;
         Vec3 c = m.getBoundingBox().getCenter();
+        if (kind == BuildPiece.DOOR && mode != DEMOLISH) {
+            say(p, "Дверь нельзя повернуть или улучшить.");
+            return;
+        }
         if (mode == DEMOLISH) {
+            BuildPieceEntity door = kind == BuildPiece.DOORWAY ? BuildLogic.doorIn(level, m) : (kind == BuildPiece.DOOR ? m : null);
+            if (door != null) {
+                if (!p.getAbilities().instabuild) {
+                    giveBack(p, new ItemStack(METAL_DOOR.get()));
+                    if (door.hasLock()) {
+                        giveBack(p, new ItemStack(CODE_LOCK.get()));
+                    }
+                }
+                door.discard();
+            }
             for (BuildPieceEntity g : group) {
                 g.discard();
             }
@@ -284,6 +340,129 @@ public final class BuildSystem {
         }
         BuildLogic.spawn(level, kind, ax, ay, az, rot, owner, tier, hp);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.1F);
+    }
+
+    // ------------------------------------------------------------------------------------------ doors
+
+    public static final double DOOR_REACH = 4.5D;
+
+    private static BuildPieceEntity aimedDoor(ServerPlayer p) {
+        BuildLogic.Hit h = BuildLogic.raycast(p.level(), p, DOOR_REACH);
+        return h != null && h.ent != null && h.ent.kind() == BuildPiece.DOOR ? h.ent : null;
+    }
+
+    private static boolean canBuildOn(ServerPlayer p, BuildPieceEntity e) {
+        UUID o = e.owner();
+        return o == null || o.equals(p.getUUID()) || p.getAbilities().instabuild || p.hasPermissions(2);
+    }
+
+    /** the metal door goes into the single doorway you aim at (only your own) */
+    private static void placeDoor(ServerPlayer p, ItemStack hand) {
+        if (!hand.is(METAL_DOOR.get())) {
+            return;
+        }
+        Level level = p.level();
+        BuildLogic.Hit h = BuildLogic.raycast(level, p, HAMMER_REACH);
+        if (h == null || h.ent == null || h.ent.kind() != BuildPiece.DOORWAY) {
+            return;
+        }
+        BuildPieceEntity way = masterOf(BuildLogic.groupOf(level, h.ent), h.ent);
+        if (!canBuildOn(p, way)) {
+            say(p, "Это чужая постройка.");
+            return;
+        }
+        if (BuildLogic.doorIn(level, way) != null) {
+            say(p, "Здесь уже стоит дверь.");
+            return;
+        }
+        BuildLogic.spawn(level, BuildPiece.DOOR, way.anchorX(), way.anchorY(), way.anchorZ(), way.rot(),
+                p.getUUID(), 2, 250.0F);
+        if (!p.getAbilities().instabuild) {
+            hand.shrink(1);
+        }
+        level.playSound(null, way.anchorX(), way.anchorY() + 1.0D, way.anchorZ(), SoundEvents.ANVIL_PLACE,
+                SoundSource.BLOCKS, 0.8F, 1.2F);
+    }
+
+    /** E: open / close the door. A locked door needs an authorised player */
+    private static void toggleDoor(ServerPlayer p) {
+        BuildPieceEntity d = aimedDoor(p);
+        if (d == null) {
+            return;
+        }
+        if (d.hasLock() && !d.isAuthorised(p.getUUID())) {
+            say(p, "Дверь заперта. Нажми ПКМ и введи код.");
+            return;
+        }
+        d.setOpen(!d.isOpen());
+        p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(),
+                d.isOpen() ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** right click with a code lock in the hand: install it (first the master code is typed) */
+    private static void lockRequest(ServerPlayer p, ItemStack hand) {
+        BuildPieceEntity d = aimedDoor(p);
+        if (d == null || !hand.is(CODE_LOCK.get()) || d.hasLock()) {
+            return;
+        }
+        if (!canBuildOn(p, d)) {
+            say(p, "Это чужая дверь.");
+            return;
+        }
+        CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), new OpenMsg(d.getId(), 0));
+    }
+
+    /** right click on a locked door: the keypad, unless you already have access */
+    private static void keypadRequest(ServerPlayer p) {
+        BuildPieceEntity d = aimedDoor(p);
+        if (d == null || !d.hasLock()) {
+            return;
+        }
+        if (d.isAuthorised(p.getUUID())) {
+            say(p, "У тебя есть доступ. Дверь открывается на E.");
+            return;
+        }
+        CH.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), new OpenMsg(d.getId(), 1));
+    }
+
+    private static void code(ServerPlayer p, CodeMsg m) {
+        if (m.code() == null || !m.code().matches("\\d{4}")) {
+            return;
+        }
+        net.minecraft.world.entity.Entity en = p.level().getEntity(m.entityId());
+        if (!(en instanceof BuildPieceEntity d) || d.kind() != BuildPiece.DOOR || p.distanceToSqr(d) > 49.0D) {
+            return;
+        }
+        if (m.mode() == 0) {
+            ItemStack hand = p.getMainHandItem();
+            if (d.hasLock() || !hand.is(CODE_LOCK.get()) || !canBuildOn(p, d)) {
+                return;
+            }
+            d.installLock(m.code(), p.getUUID());
+            if (!p.getAbilities().instabuild) {
+                hand.shrink(1);
+            }
+            p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(), SoundEvents.IRON_DOOR_CLOSE,
+                    SoundSource.BLOCKS, 1.0F, 1.4F);
+            say(p, "Кодовый замок установлен. Мастер-код: " + m.code());
+        } else if (d.hasLock()) {
+            if (d.codeMatches(m.code())) {
+                d.authorise(p.getUUID());
+                p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(), SoundEvents.NOTE_BLOCK_CHIME.get(),
+                        SoundSource.BLOCKS, 1.0F, 1.5F);
+                say(p, "Код принят. Дверь открывается на E.");
+            } else {
+                p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(), SoundEvents.NOTE_BLOCK_BASS.get(),
+                        SoundSource.BLOCKS, 1.0F, 0.6F);
+                say(p, "§cНеверный код.");
+            }
+        }
+    }
+
+    private static void giveBack(ServerPlayer p, ItemStack st) {
+        if (!p.getInventory().add(st)) {
+            p.drop(st, false);
+        }
     }
 
     private static void stickC4(ServerPlayer p, ItemStack c4) {

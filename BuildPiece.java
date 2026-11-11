@@ -14,7 +14,12 @@ public enum BuildPiece {
     WALL("wall", 50),
     DOORWAY("doorway", 35),
     FLOOR("floor", 25),
-    STAIRS("stairs", 40);
+    STAIRS("stairs", 40),
+    /** not on the plan wheel: placed with the metal door item into a single doorway */
+    DOOR("door", 0);
+
+    /** how many pieces the building plan offers (the door is not one of them) */
+    public static final int PLAN_COUNT = 5;
 
     /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
     public static final double FLOOR_T = 0.125D;
@@ -36,6 +41,7 @@ public enum BuildPiece {
             case DOORWAY -> "Дверной проём";
             case FLOOR -> "Перекрытие";
             case STAIRS -> "Лестница";
+            case DOOR -> "Металлическая дверь";
         };
     }
 
@@ -48,12 +54,18 @@ public enum BuildPiece {
         return v[Math.floorMod(i, v.length)];
     }
 
+    /** a piece of the building plan (0 .. PLAN_COUNT - 1) */
+    public static BuildPiece byPlan(int i) {
+        return values()[Math.floorMod(i, PLAN_COUNT)];
+    }
+
     /** total height of the piece (used to find the aim target) */
     public double height() {
         return switch (this) {
             case FOUNDATION -> 1.0D;
             case FLOOR -> FLOOR_T;
             case WALL, DOORWAY, STAIRS -> 3.0D;
+            case DOOR -> 2.0D;
         };
     }
 
@@ -85,6 +97,7 @@ public enum BuildPiece {
                 l.add(box(0.5, 0, -0.15, 1.5, 3.0, 0.15));
                 l.add(box(-0.5, 2.0, -0.15, 0.5, 3.0, 0.15));
             }
+            case DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case STAIRS -> {
                 // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
                 double d = 2.5D / 6.0D;
@@ -108,7 +121,7 @@ public enum BuildPiece {
         return out;
     }
 
-    private static double[] rotate(double x, double z, int rot) {
+    static double[] rotate(double x, double z, int rot) {
         return switch (rot & 3) {
             case 1 -> new double[] {-z, x};
             case 2 -> new double[] {-x, -z};

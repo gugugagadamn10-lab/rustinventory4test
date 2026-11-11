@@ -43,6 +43,15 @@ public class BuildPieceEntity extends Entity {
             EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> HP = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
 
+    /** doors: swung open / has a code lock (the code itself and the authorised players stay on the server) */
+    private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LOCKED = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.BOOLEAN);
+
+    private String code = "";
+    private final java.util.Set<UUID> authorised = new java.util.HashSet<>();
+
     private long lastHit;
     private UUID owner;
     private long group;
@@ -115,8 +124,59 @@ public class BuildPieceEntity extends Entity {
         return this.entityData.get(HP);
     }
 
+    /** the metal door always has 250 hit points */
+    public static float maxHp(BuildPiece kind, int tier) {
+        return kind == BuildPiece.DOOR ? 250.0F : maxHp(tier);
+    }
+
     public float maxHp() {
-        return maxHp(this.tier());
+        return maxHp(this.kind(), this.tier());
+    }
+
+    // ---------------------------------------------------------------------------------------- door state
+
+    public boolean isOpen() {
+        return this.entityData.get(OPEN);
+    }
+
+    public boolean hasLock() {
+        return this.entityData.get(LOCKED);
+    }
+
+    /** swing the door: the box goes from the doorway opening to a half-open panel along the hinge side */
+    public void setOpen(boolean open) {
+        this.entityData.set(OPEN, open);
+        double[] b = open ? new double[] {-0.5625D, 0.0D, 0.0D, -0.4375D, 2.0D, 1.0D}
+                : new double[] {-0.5D, 0.0D, -0.0625D, 0.5D, 2.0D, 0.0625D};
+        double[] a = BuildPiece.rotate(b[0], b[2], this.rot());
+        double[] c = BuildPiece.rotate(b[3], b[5], this.rot());
+        this.entityData.set(X0, (float) Math.min(a[0], c[0]));
+        this.entityData.set(Z0, (float) Math.min(a[1], c[1]));
+        this.entityData.set(X1, (float) Math.max(a[0], c[0]));
+        this.entityData.set(Z1, (float) Math.max(a[1], c[1]));
+        this.entityData.set(Y0, 0.0F);
+        this.entityData.set(Y1, 2.0F);
+        this.fixBox();
+    }
+
+    public void installLock(String code, UUID by) {
+        this.code = code;
+        this.authorised.clear();
+        this.authorised.add(by);
+        this.entityData.set(LOCKED, true);
+        this.setOpen(false);
+    }
+
+    public boolean codeMatches(String c) {
+        return this.hasLock() && this.code.equals(c);
+    }
+
+    public boolean isAuthorised(UUID id) {
+        return this.authorised.contains(id);
+    }
+
+    public void authorise(UUID id) {
+        this.authorised.add(id);
     }
 
     public void setTierHp(int tier, float hp) {
@@ -200,6 +260,8 @@ public class BuildPieceEntity extends Entity {
         this.entityData.define(AZ, 0.0F);
         this.entityData.define(TIER, 0);
         this.entityData.define(HP, 250.0F);
+        this.entityData.define(OPEN, false);
+        this.entityData.define(LOCKED, false);
     }
 
     @Override
@@ -218,6 +280,14 @@ public class BuildPieceEntity extends Entity {
         this.entityData.set(AZ, t.getFloat("AZ"));
         this.entityData.set(TIER, t.getInt("Tier"));
         this.entityData.set(HP, t.contains("Hp") ? t.getFloat("Hp") : maxHp(t.getInt("Tier")));
+        this.entityData.set(OPEN, t.getBoolean("Open"));
+        this.entityData.set(LOCKED, t.getBoolean("Locked"));
+        this.code = t.getString("Code");
+        this.authorised.clear();
+        net.minecraft.nbt.ListTag al = t.getList("Auth", 11);
+        for (int i = 0; i < al.size(); i++) {
+            this.authorised.add(net.minecraft.nbt.NbtUtils.loadUUID(al.get(i)));
+        }
         this.lastHit = t.getLong("LastHit");
         this.group = t.getLong("Group");
         this.owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
@@ -240,6 +310,14 @@ public class BuildPieceEntity extends Entity {
         t.putFloat("AZ", this.entityData.get(AZ));
         t.putInt("Tier", this.entityData.get(TIER));
         t.putFloat("Hp", this.entityData.get(HP));
+        t.putBoolean("Open", this.entityData.get(OPEN));
+        t.putBoolean("Locked", this.entityData.get(LOCKED));
+        t.putString("Code", this.code);
+        net.minecraft.nbt.ListTag al = new net.minecraft.nbt.ListTag();
+        for (UUID u : this.authorised) {
+            al.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+        }
+        t.put("Auth", al);
         t.putLong("LastHit", this.lastHit);
         t.putLong("Group", this.group);
         if (this.owner != null) {
