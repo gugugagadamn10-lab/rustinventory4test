@@ -34,8 +34,6 @@ public class BigChestScreen extends Screen {
     private static final int GAP = 36;
     private static final int PX = LCOLS * CELL + GAP;
     private static final int W = PX + RCOLS * CELL;
-    /** how long the cursor has to rest on an item (ms) */
-    private static final long DWELL = 350L;
 
     private static final int SLOT_BG = 0x66B4B4A0;
     private static final int SLOT_HOVER = 0x99DCDCC8;
@@ -56,12 +54,11 @@ public class BigChestScreen extends Screen {
     private int ox;
     private int oy;
     private int hovered = -1;
-    private int hoverCx;
-    private int hoverCy;
+    /** the same hover loot as the inventory screen: centres of the slots, for the wheel */
+    private final java.util.Map<Integer, int[]> centers = new java.util.HashMap<>();
+    private final HoverLoot hoverLoot = new HoverLoot();
     private long lastClickTime;
     private int lastClickSlot = -1;
-    private int dwellSlot = -1;
-    private long dwellSince;
     private boolean blurred;
 
     public BigChestScreen(AbstractContainerMenu menu, Component title) {
@@ -191,15 +188,15 @@ public class BigChestScreen extends Screen {
         g.drawString(this.font, label, btnX() + (btnW() - this.font.width(label)) / 2, btnY() + 6, 0xFFFFFFFF, true);
 
         hovered = -1;
+        centers.clear();
         int selected = this.player.getInventory().selected;
         for (int[] s : slots) {
             int x = ox + s[1];
             int y = oy + s[2];
             boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
+            centers.put(s[0], new int[] {x + BOX / 2, y + BOX / 2});
             if (over) {
                 hovered = s[0];
-                hoverCx = x + BOX / 2;
-                hoverCy = y + BOX / 2;
             }
             g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
             outline(g, x, y, BOX, BOX, SLOT_BORDER);
@@ -217,7 +214,10 @@ public class BigChestScreen extends Screen {
             }
         }
 
-        hoverLoot(g);
+        boolean hasItem = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty();
+        hoverLoot.update(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding(),
+                i -> !menu.getSlot(i).getItem().isEmpty(), this::moveAcross);
+        hoverLoot.draw(g, centers);
 
         ItemStack carried = menu.getCarried();
         if (!carried.isEmpty()) {
@@ -234,37 +234,6 @@ public class BigChestScreen extends Screen {
             if (!hs.isEmpty()) {
                 g.renderTooltip(this.font, hs, rawMx, rawMy);
             }
-        }
-    }
-
-    /** hover loot: rest the cursor on an item with the hover key held, a ring fills up, the item moves across */
-    private void hoverLoot(GuiGraphics g) {
-        boolean active = hovered >= 0 && !menu.getSlot(hovered).getItem().isEmpty() && menu.getCarried().isEmpty()
-                && HoverLoot.holding();
-        long now = net.minecraft.Util.getMillis();
-        if (!active) {
-            dwellSlot = -1;
-            return;
-        }
-        if (hovered != dwellSlot) {
-            dwellSlot = hovered;
-            dwellSince = now;
-        }
-        float prog = Math.min(1.0F, (now - dwellSince) / (float) DWELL);
-        int segs = 24;
-        int lit = Math.round(prog * segs);
-        g.pose().pushPose();
-        g.pose().translate(0.0F, 0.0F, 200.0F);
-        for (int i = 0; i < segs; i++) {
-            double a = -Math.PI / 2.0D + i * 2.0D * Math.PI / segs;
-            int px = hoverCx + (int) Math.round(Math.cos(a) * 11.0D);
-            int py = hoverCy + (int) Math.round(Math.sin(a) * 11.0D);
-            g.fill(px - 1, py - 1, px + 1, py + 1, i < lit ? 0xFFFFFFFF : 0x66000000);
-        }
-        g.pose().popPose();
-        if (prog >= 1.0F) {
-            moveAcross(hovered);
-            dwellSlot = -1;
         }
     }
 
@@ -302,6 +271,9 @@ public class BigChestScreen extends Screen {
         int s = slotAt(mx, my);
         if (s >= 0) {
             long now = System.currentTimeMillis();
+            if (button == 1 && menu.getCarried().isEmpty() && !menu.getSlot(s).getItem().isEmpty()) {
+                return true; // hold RMB: hover-loot wheel (handled in render)
+            }
             boolean dbl = button == 0 && s == lastClickSlot && now - lastClickTime < 250L;
             lastClickTime = now;
             lastClickSlot = s;
@@ -328,6 +300,9 @@ public class BigChestScreen extends Screen {
             if (this.minecraft.options.keyInventory.matches(key, scan) || DoorKeys.KEY.matches(key, scan)) {
                 this.onClose();
                 return true;
+            }
+            if (key == GLFW.GLFW_KEY_H && menu.getCarried().isEmpty()) {
+                return true; // hold H: hover-loot wheel (handled in render)
             }
             if (hovered >= 0) {
                 for (int i = 0; i < 9; i++) {

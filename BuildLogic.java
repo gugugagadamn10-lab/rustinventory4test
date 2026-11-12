@@ -333,6 +333,36 @@ public final class BuildLogic {
         double hz = alongX ? BuildPiece.CHEST_HZ : BuildPiece.CHEST_HX;
         cx = Math.max(ax - 1.4D + hx, Math.min(ax + 1.4D - hx, cx));
         cz = Math.max(az - 1.4D + hz, Math.min(az + 1.4D - hz, cz));
+        // next to another box: slide until the two stand flush (no gap, no overlap)
+        for (int it = 0; it < 4; it++) {
+            AABB nb = new AABB(cx - hx, top, cz - hz, cx + hx, top + BuildPiece.CHEST_H, cz + hz);
+            boolean moved = false;
+            for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, nb.inflate(3.0D))) {
+                if (o.kind() != BuildPiece.CHEST || !o.getBoundingBox().intersects(nb.deflate(0.005D))) {
+                    continue;
+                }
+                AABB ob = o.getBoundingBox();
+                double[] push = {ob.maxX + hx - cx, ob.minX - hx - cx, ob.maxZ + hz - cz, ob.minZ - hz - cz};
+                int best = 0;
+                for (int i = 1; i < 4; i++) {
+                    if (Math.abs(push[i]) < Math.abs(push[best])) {
+                        best = i;
+                    }
+                }
+                if (best < 2) {
+                    cx += push[best];
+                } else {
+                    cz += push[best];
+                }
+                moved = true;
+                break;
+            }
+            if (!moved) {
+                break;
+            }
+        }
+        cx = Math.max(ax - 1.4D + hx, Math.min(ax + 1.4D - hx, cx));
+        cz = Math.max(az - 1.4D + hz, Math.min(az + 1.4D - hz, cz));
         Target t = new Target(BuildPiece.CHEST, cx, top, cz, rot);
         t.fits = fits(level, t, 0L);
         return t;
