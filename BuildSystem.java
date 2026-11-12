@@ -50,6 +50,8 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(16), "item.rustinventory.code_lock", "Кодовый замок"));
     public static final RegistryObject<Item> CHEST_ITEM = ITEMS.register("chest",
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.chest", "Большой деревянный сундук"));
+    public static final RegistryObject<Item> LADDER_ITEM = ITEMS.register("ladder",
+            () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.ladder", "Настенная лестница"));
     public static final RegistryObject<EntityType<BuildPieceEntity>> PIECE = ENTITIES.register("build_piece",
             () -> EntityType.Builder.<BuildPieceEntity>of(BuildPieceEntity::new, MobCategory.MISC).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).updateInterval(20).setShouldReceiveVelocityUpdates(false).fireImmune()
@@ -143,6 +145,7 @@ public final class BuildSystem {
             e.accept(MVK_DOOR);
             e.accept(CODE_LOCK);
             e.accept(CHEST_ITEM);
+            e.accept(LADDER_ITEM);
         }
     }
 
@@ -241,6 +244,7 @@ public final class BuildSystem {
             case 7 -> lockRequest(p, hand);
             case 8 -> keypadRequest(p);
             case 9 -> placeChest(p, hand);
+            case 10 -> placeLadder(p, hand);
             default -> {
             }
         }
@@ -291,8 +295,8 @@ public final class BuildSystem {
         float hp = m.hp();
         int mode = hammer.hasTag() ? hammer.getTag().getInt("Mode") : ROTATE;
         Vec3 c = m.getBoundingBox().getCenter();
-        if (kind == BuildPiece.CHEST && mode != DEMOLISH) {
-            say(p, "Сундук нельзя повернуть или улучшить.");
+        if ((kind == BuildPiece.CHEST || kind == BuildPiece.LADDER) && mode != DEMOLISH) {
+            say(p, "Это нельзя повернуть или улучшить.");
             return;
         }
         if (kind.isDoor() && mode != DEMOLISH) {
@@ -312,6 +316,9 @@ public final class BuildSystem {
             }
             if (kind == BuildPiece.CHEST && !p.getAbilities().instabuild) {
                 giveBack(p, new ItemStack(CHEST_ITEM.get()));
+            }
+            if (kind == BuildPiece.LADDER && !p.getAbilities().instabuild) {
+                giveBack(p, new ItemStack(LADDER_ITEM.get()));
             }
             for (BuildPieceEntity g : group) {
                 g.discard();
@@ -449,6 +456,28 @@ public final class BuildSystem {
                     (id, pinv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, pinv, inv),
                     Component.translatableWithFallback(LootBagEntity.TITLE_KEY, "Мешок с лутом")));
         }
+    }
+
+    /** right click with the wall ladder in the hand: hang it on the wall you aim at */
+    private static void placeLadder(ServerPlayer p, ItemStack hand) {
+        if (!hand.is(LADDER_ITEM.get())) {
+            return;
+        }
+        Level level = p.level();
+        BuildLogic.Target t = BuildLogic.computeLadder(level, p);
+        if (t == null) {
+            say(p, "Лестница вешается на стену или фундамент.");
+            return;
+        }
+        if (!t.fits) {
+            say(p, "Мешает блок или постройка.");
+            return;
+        }
+        BuildLogic.spawn(level, BuildPiece.LADDER, t.cx, t.y, t.cz, t.rot, p.getUUID());
+        if (!p.getAbilities().instabuild) {
+            hand.shrink(1);
+        }
+        level.playSound(null, t.cx, t.y + 1.0D, t.cz, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.1F);
     }
 
     /** right click with the large box in the hand: put it on the plate you aim at */

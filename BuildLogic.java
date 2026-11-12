@@ -338,6 +338,62 @@ public final class BuildLogic {
         return t;
     }
 
+    /** the direction (x, z) a piece with this rotation faces: local +x */
+    public static int[] facing(int rot) {
+        return switch (rot & 3) {
+            case 1 -> new int[] {0, 1};
+            case 2 -> new int[] {-1, 0};
+            case 3 -> new int[] {0, -1};
+            default -> new int[] {1, 0};
+        };
+    }
+
+    /**
+     * the wall ladder: flat on a side face of a wall, doorway post or foundation. Snapped to the half block grid
+     * along the wall and to whole blocks in height. null: not aiming at a side of such a piece.
+     */
+    public static Target computeLadder(Level level, Player p) {
+        Hit h = raycast(level, p, REACH);
+        if (h == null || h.ent == null || h.face == null || h.face.getAxis().isVertical()) {
+            return null;
+        }
+        BuildPieceEntity s = h.ent;
+        if (!(s.kind().isWall() || s.kind() == BuildPiece.FOUNDATION)) {
+            return null;
+        }
+        AABB b = s.getBoundingBox();
+        int nx = h.face.getStepX();
+        int nz = h.face.getStepZ();
+        double off = BuildPiece.LADDER_HT + BuildPiece.LADDER_GAP
+                + (s.kind() == BuildPiece.FOUNDATION ? 0.1D : 0.0D);
+        double hw = BuildPiece.LADDER_HW;
+        double cx;
+        double cz;
+        int rot;
+        if (nx != 0) {
+            if (b.maxZ - b.minZ < 2 * hw) {
+                return null;
+            }
+            cz = s.anchorZ() + Math.round((h.pos.z - s.anchorZ()) * 2.0D) / 2.0D;
+            cz = Math.max(b.minZ + hw, Math.min(b.maxZ - hw, cz));
+            cx = (nx > 0 ? b.maxX : b.minX) + nx * off;
+            rot = nx > 0 ? 0 : 2;
+        } else {
+            if (b.maxX - b.minX < 2 * hw) {
+                return null;
+            }
+            cx = s.anchorX() + Math.round((h.pos.x - s.anchorX()) * 2.0D) / 2.0D;
+            cx = Math.max(b.minX + hw, Math.min(b.maxX - hw, cx));
+            cz = (nz > 0 ? b.maxZ : b.minZ) + nz * off;
+            rot = nz > 0 ? 1 : 3;
+        }
+        double y0 = b.minY + Math.floor(h.pos.y - b.minY);
+        y0 = Math.max(b.minY, Math.min(y0, Math.max(b.minY, b.maxY - 2.0D)));
+        Target t = new Target(BuildPiece.LADDER, cx, y0, cz, rot);
+        t.fits = fits(level, t, 0L);
+        return t;
+    }
+
     public static Target target(BuildPiece piece, double cx, double y, double cz, int rot) {
         return new Target(piece, cx, y, cz, rot);
     }

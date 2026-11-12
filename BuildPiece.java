@@ -20,7 +20,9 @@ public enum BuildPiece {
     /** armoured door with a window (shell) that can be opened */
     MVK_DOOR("mvk_door", 0),
     /** large wooden box: stands on a foundation / ceiling plate, 2 x 1 blocks, holds items */
-    CHEST("chest", 0);
+    CHEST("chest", 0),
+    /** wall ladder: hangs flat on the side of a wall / foundation, 2 blocks tall */
+    LADDER("ladder", 0);
 
     /** how many pieces the building plan offers (the door is not one of them) */
     public static final int PLAN_COUNT = 5;
@@ -35,6 +37,10 @@ public enum BuildPiece {
     public static final double CHEST_HX = 1.0D;
     public static final double CHEST_HZ = 0.5D;
     public static final double CHEST_H = 0.875D;
+    /** ladder: half thickness (rails are 2 px), half width, and the gap to the wall it hangs on */
+    public static final double LADDER_HT = 0.0625D;
+    public static final double LADDER_HW = 0.35D;
+    public static final double LADDER_GAP = 0.02D;
 
     public final String id;
     /** cost in wood (minecraft:coal is "Дерево" in this pack) */
@@ -56,6 +62,7 @@ public enum BuildPiece {
             case DOOR -> "Металлическая дверь";
             case MVK_DOOR -> "Дверь МВК";
             case CHEST -> "Большой деревянный сундук";
+            case LADDER -> "Настенная лестница";
         };
     }
 
@@ -81,6 +88,7 @@ public enum BuildPiece {
             case WALL, DOORWAY, STAIRS -> 3.0D;
             case DOOR, MVK_DOOR -> 2.0D;
             case CHEST -> CHEST_H;
+            case LADDER -> 2.0D;
         };
     }
 
@@ -114,6 +122,8 @@ public enum BuildPiece {
             }
             case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case CHEST -> l.add(box(-CHEST_HX, 0, -CHEST_HZ, CHEST_HX, CHEST_H, CHEST_HZ));
+            // local +x is the side the ladder faces (away from the wall)
+            case LADDER -> l.add(box(-LADDER_HT, 0, -LADDER_HW, LADDER_HT, 2.0, LADDER_HW));
             case STAIRS -> {
                 // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
                 double d = 2.5D / 6.0D;

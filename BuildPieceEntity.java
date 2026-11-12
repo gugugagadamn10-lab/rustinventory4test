@@ -132,7 +132,7 @@ public class BuildPieceEntity extends Entity {
 
     /** the metal door always has 250 hit points */
     public static float maxHp(BuildPiece kind, int tier) {
-        return kind == BuildPiece.DOOR || kind == BuildPiece.CHEST ? 250.0F
+        return kind == BuildPiece.LADDER ? 100.0F : kind == BuildPiece.DOOR || kind == BuildPiece.CHEST ? 250.0F
                 : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
     }
 
@@ -386,7 +386,8 @@ public class BuildPieceEntity extends Entity {
 
     @Override
     public boolean canBeCollidedWith() {
-        return true;
+        // a ladder is climbed, not walked into
+        return this.kind() != BuildPiece.LADDER;
     }
 
     @Override

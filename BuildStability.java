@@ -64,7 +64,7 @@ public final class BuildStability {
         AABB area = new AABB(center, center).inflate(RADIUS);
         List<BuildPieceEntity> chests = new ArrayList<>();
         for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
-            if (e.kind() == BuildPiece.CHEST) {
+            if (e.kind() == BuildPiece.CHEST || e.kind() == BuildPiece.LADDER) {
                 chests.add(e);
                 continue;
             }
@@ -145,8 +145,20 @@ public final class BuildStability {
                 continue;
             }
             boolean ok = false;
+            if (ch.kind() == BuildPiece.LADDER) {
+                // a ladder hangs on a standing wall / foundation behind it
+                int[] n = BuildLogic.facing(ch.rot());
+                Vec3 pt = new Vec3(ch.getX() - n[0] * 0.18D, ch.getY() + 0.5D, ch.getZ() - n[1] * 0.18D);
+                for (BuildPieceEntity s : all) {
+                    if ((s.kind().isWall() || s.kind() == BuildPiece.FOUNDATION) && stable.contains(s.group())
+                            && !s.isRemoved() && s.getBoundingBox().inflate(0.12D).contains(pt)) {
+                        ok = true;
+                        break;
+                    }
+                }
+            }
             for (BuildPieceEntity s : all) {
-                if (s.kind().isSlab() && stable.contains(s.group()) && !s.isRemoved()
+                if (ch.kind() == BuildPiece.CHEST && s.kind().isSlab() && stable.contains(s.group()) && !s.isRemoved()
                         && near(s.anchorY() + s.kind().slab(), ch.getY())
                         && Math.abs(ch.getX() - s.anchorX()) <= 1.6D && Math.abs(ch.getZ() - s.anchorZ()) <= 1.6D) {
                     ok = true;

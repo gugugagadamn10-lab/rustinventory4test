@@ -114,6 +114,7 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.CODE_LOCK);
             e.register(BuildPieceRenderer.CHEST);
             e.register(LootBagRenderer.MODEL);
+            e.register(BuildPieceRenderer.LADDER);
         }
     }
 
@@ -135,6 +136,9 @@ public final class BuildClient {
                 BuildPiece piece = BuildLogic.selected(hand);
                 affordable = BuildLogic.affordable(mc.player, piece);
                 target = BuildLogic.compute(mc.level, mc.player, piece);
+            } else if (hand.is(BuildSystem.LADDER_ITEM.get())) {
+                affordable = true;
+                target = BuildLogic.computeLadder(mc.level, mc.player);
             } else if (hand.is(BuildSystem.CHEST_ITEM.get())) {
                 affordable = true;
                 target = BuildLogic.computeChest(mc.level, mc.player);
@@ -158,13 +162,14 @@ public final class BuildClient {
             boolean plan = hand.is(BuildSystem.PLAN.get());
             boolean hammer = hand.is(BuildSystem.HAMMER.get());
             boolean c4 = BuildSystem.isC4(hand);
-            if (e.isUseItem() && mc.screen == null && hand.is(BuildSystem.CHEST_ITEM.get())) {
+            if (e.isUseItem() && mc.screen == null
+                    && (hand.is(BuildSystem.CHEST_ITEM.get()) || hand.is(BuildSystem.LADDER_ITEM.get()))) {
                 e.setCanceled(true);
                 e.setSwingHand(false);
                 long now = System.currentTimeMillis();
                 if (now - lastDoorClick > 350L) {
                     lastDoorClick = now;
-                    BuildSystem.CH.sendToServer(new BuildSystem.Msg(9, 0));
+                    BuildSystem.CH.sendToServer(new BuildSystem.Msg(hand.is(BuildSystem.LADDER_ITEM.get()) ? 10 : 9, 0));
                 }
                 return;
             }
@@ -405,7 +410,7 @@ public final class BuildClient {
                 BuildPiece piece = target.piece;
                 int colour = affordable ? 0xFFFFFFFF : 0xFFFF5555;
                 g.drawString(mc.font, name(piece), x, y, 0xFFFFFFFF, true);
-                if (piece != BuildPiece.CHEST) {
+                if (piece.cost > 0) {
                     g.drawString(mc.font, "Дерево: -" + piece.cost, x, y + 10, colour, true);
                 }
                 if (!target.fits) {

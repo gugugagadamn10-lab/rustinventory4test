@@ -121,5 +121,7 @@
   "gui.rustinventory.big_chest": "Большой деревянный сундук",
   "gui.rustinventory.open": "Открыть",
   "gui.rustinventory.loot_bag": "Мешок с лутом",
-  "entity.rustinventory.loot_bag": "Мешок с лутом"
+  "entity.rustinventory.loot_bag": "Мешок с лутом",
+  "item.rustinventory.ladder": "Настенная лестница",
+  "build.rustinventory.piece.ladder": "Настенная лестница"
 }
