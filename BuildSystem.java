@@ -48,10 +48,16 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.mvk_door", "Дверь МВК"));
     public static final RegistryObject<Item> CODE_LOCK = ITEMS.register("code_lock",
             () -> new NamedItem(new Item.Properties().stacksTo(16), "item.rustinventory.code_lock", "Кодовый замок"));
+    public static final RegistryObject<Item> CHEST_ITEM = ITEMS.register("chest",
+            () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.chest", "Большой деревянный сундук"));
     public static final RegistryObject<EntityType<BuildPieceEntity>> PIECE = ENTITIES.register("build_piece",
             () -> EntityType.Builder.<BuildPieceEntity>of(BuildPieceEntity::new, MobCategory.MISC).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).updateInterval(20).setShouldReceiveVelocityUpdates(false).fireImmune()
                     .build("rustinventory:build_piece"));
+    public static final RegistryObject<EntityType<LootBagEntity>> LOOT_BAG = ENTITIES.register("loot_bag",
+            () -> EntityType.Builder.<LootBagEntity>of(LootBagEntity::new, MobCategory.MISC).sized(0.55F, 0.5F)
+                    .clientTrackingRange(8).updateInterval(5).setShouldReceiveVelocityUpdates(true).fireImmune()
+                    .build("rustinventory:loot_bag"));
     public static final RegistryObject<EntityType<C4Entity>> C4 = ENTITIES.register("placed_c4",
             () -> EntityType.Builder.<C4Entity>of(C4Entity::new, MobCategory.MISC).sized(0.4F, 0.4F)
                     .clientTrackingRange(8).updateInterval(20).setShouldReceiveVelocityUpdates(false).fireImmune()
@@ -136,6 +142,7 @@ public final class BuildSystem {
             e.accept(METAL_DOOR);
             e.accept(MVK_DOOR);
             e.accept(CODE_LOCK);
+            e.accept(CHEST_ITEM);
         }
     }
 
@@ -233,6 +240,7 @@ public final class BuildSystem {
             case 6 -> toggleDoor(p);
             case 7 -> lockRequest(p, hand);
             case 8 -> keypadRequest(p);
+            case 9 -> placeChest(p, hand);
             default -> {
             }
         }
@@ -283,6 +291,10 @@ public final class BuildSystem {
         float hp = m.hp();
         int mode = hammer.hasTag() ? hammer.getTag().getInt("Mode") : ROTATE;
         Vec3 c = m.getBoundingBox().getCenter();
+        if (kind == BuildPiece.CHEST && mode != DEMOLISH) {
+            say(p, "Сундук нельзя повернуть или улучшить.");
+            return;
+        }
         if (kind.isDoor() && mode != DEMOLISH) {
             say(p, "Дверь нельзя повернуть или улучшить.");
             return;
@@ -297,6 +309,9 @@ public final class BuildSystem {
                     }
                 }
                 door.discard();
+            }
+            if (kind == BuildPiece.CHEST && !p.getAbilities().instabuild) {
+                giveBack(p, new ItemStack(CHEST_ITEM.get()));
             }
             for (BuildPieceEntity g : group) {
                 g.discard();
@@ -391,6 +406,16 @@ public final class BuildSystem {
 
     /** E: open / close the door. A locked door needs an authorised player */
     private static void toggleDoor(ServerPlayer p) {
+        LootBagEntity bag = LootBagEntity.aimed(p.level(), p, DOOR_REACH);
+        if (bag != null) {
+            SimpleContainerHolder.open(p, bag);
+            return;
+        }
+        BuildLogic.Hit ch = BuildLogic.raycast(p.level(), p, DOOR_REACH);
+        if (ch != null && ch.ent != null && ch.ent.kind() == BuildPiece.CHEST) {
+            openChest(p, ch.ent);
+            return;
+        }
         BuildPieceEntity d = aimedDoor(p);
         if (d == null) {
             return;
@@ -402,6 +427,50 @@ public final class BuildSystem {
         d.setOpen(!d.isOpen());
         p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(),
                 d.isOpen() ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    public static final String CHEST_TITLE_KEY = "gui.rustinventory.big_chest";
+
+    /** F on the large box: open its contents (6 rows, shown with the loot screen on the client) */
+    private static void openChest(ServerPlayer p, BuildPieceEntity c) {
+        net.minecraft.world.SimpleContainer inv = c.chest();
+        p.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (id, pinv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, pinv, inv),
+                Component.translatableWithFallback(CHEST_TITLE_KEY, "Большой деревянный сундук")));
+        p.level().playSound(null, c.getX(), c.getY() + 0.5D, c.getZ(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F,
+                0.9F);
+    }
+
+    /** opening the loot bag */
+    private static final class SimpleContainerHolder {
+        static void open(ServerPlayer p, LootBagEntity bag) {
+            net.minecraft.world.SimpleContainer inv = bag.contents();
+            p.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, pinv, pl) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, pinv, inv),
+                    Component.translatableWithFallback(LootBagEntity.TITLE_KEY, "Мешок с лутом")));
+        }
+    }
+
+    /** right click with the large box in the hand: put it on the plate you aim at */
+    private static void placeChest(ServerPlayer p, ItemStack hand) {
+        if (!hand.is(CHEST_ITEM.get())) {
+            return;
+        }
+        Level level = p.level();
+        BuildLogic.Target t = BuildLogic.computeChest(level, p);
+        if (t == null) {
+            say(p, "Сундук ставится на фундамент или перекрытие.");
+            return;
+        }
+        if (!t.fits) {
+            say(p, "Мешает блок или постройка.");
+            return;
+        }
+        BuildLogic.spawn(level, BuildPiece.CHEST, t.cx, t.y, t.cz, t.rot, p.getUUID());
+        if (!p.getAbilities().instabuild) {
+            hand.shrink(1);
+        }
+        level.playSound(null, t.cx, t.y, t.cz, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 
     /** right click with a code lock in the hand: install it (first the master code is typed) */

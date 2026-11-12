@@ -62,7 +62,12 @@ public final class BuildStability {
         Map<Long, BuildPieceEntity> masters = new HashMap<>();
         Map<Long, List<BuildPieceEntity>> groups = new HashMap<>();
         AABB area = new AABB(center, center).inflate(RADIUS);
+        List<BuildPieceEntity> chests = new ArrayList<>();
         for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
+            if (e.kind() == BuildPiece.CHEST) {
+                chests.add(e);
+                continue;
+            }
             if (e.kind().isDoor()) {
                 continue;
             }
@@ -133,6 +138,27 @@ public final class BuildStability {
             sl.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 20, 0.8D, 0.8D, 0.8D, 0.05D);
             level.playSound(null, c.x, c.y, c.z, BuildSounds.fall(p.tier()), SoundSource.BLOCKS, 4.0F, 1.0F);
             BuildRaid.notifyNear(level, c, "§c[Обвал] " + p.kind().fallback() + " рухнула: нет опоры.");
+        }
+        // large boxes need a stable foundation / ceiling plate under them (their items drop)
+        for (BuildPieceEntity ch : chests) {
+            if (ch.position().distanceTo(center) > COLLAPSE_RADIUS || ch.isRemoved()) {
+                continue;
+            }
+            boolean ok = false;
+            for (BuildPieceEntity s : all) {
+                if (s.kind().isSlab() && stable.contains(s.group()) && !s.isRemoved()
+                        && near(s.anchorY() + s.kind().slab(), ch.getY())
+                        && Math.abs(ch.getX() - s.anchorX()) <= 1.6D && Math.abs(ch.getZ() - s.anchorZ()) <= 1.6D) {
+                    ok = true;
+                    break;
+                }
+            }
+            if (!ok) {
+                Vec3 c = ch.getBoundingBox().getCenter();
+                ch.discard();
+                sl.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 10, 0.5D, 0.3D, 0.5D, 0.03D);
+                level.playSound(null, c.x, c.y, c.z, BuildSounds.fall(0), SoundSource.BLOCKS, 2.0F, 1.0F);
+            }
         }
     }
 }

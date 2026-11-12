@@ -136,7 +136,8 @@ public final class RaidEvents {
         Cross best = null;
         double bd = Double.MAX_VALUE;
         for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, new AABB(from, to).inflate(1.0D))) {
-            var hit = o.getBoundingBox().inflate(0.03D).clip(from, to);
+            // exact box: no margin, so a shot through an empty doorway / open door is never stopped by air
+            var hit = o.getBoundingBox().clip(from, to);
             if (hit.isPresent() && o.windowHit(hit.get())) {
                 continue; // the open window of an MVK door lets shots through
             }

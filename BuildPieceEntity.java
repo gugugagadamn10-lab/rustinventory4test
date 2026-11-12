@@ -52,6 +52,9 @@ public class BuildPieceEntity extends Entity {
     private static final EntityDataAccessor<Boolean> WINDOW = SynchedEntityData.defineId(BuildPieceEntity.class,
             EntityDataSerializers.BOOLEAN);
 
+    /** large box: the contents (server side; the client only needs the menu) */
+    private final net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(54);
+
     private String code = "";
     private final java.util.Set<UUID> authorised = new java.util.HashSet<>();
 
@@ -129,7 +132,8 @@ public class BuildPieceEntity extends Entity {
 
     /** the metal door always has 250 hit points */
     public static float maxHp(BuildPiece kind, int tier) {
-        return kind == BuildPiece.DOOR ? 250.0F : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
+        return kind == BuildPiece.DOOR || kind == BuildPiece.CHEST ? 250.0F
+                : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
     }
 
     public float maxHp() {
@@ -159,6 +163,29 @@ public class BuildPieceEntity extends Entity {
         double[] l = BuildPiece.rotate(p.x - this.anchorX(), p.z - this.anchorZ(), (4 - this.rot()) % 4);
         double y = p.y - this.anchorY();
         return Math.abs(l[0]) <= 0.28D && y >= 1.345D && y <= 1.59D;
+    }
+
+    /** the contents of the large box */
+    public net.minecraft.world.SimpleContainer chest() {
+        return this.chest;
+    }
+
+    @Override
+    public void remove(Entity.RemovalReason reason) {
+        // a destroyed / demolished box leaves a loot bag with what it holds (30 minutes) (unloading a chunk does not)
+        if (this.ready && reason.shouldDestroy() && !this.level().isClientSide && this.kind() == BuildPiece.CHEST
+                && !this.chest.isEmpty()) {
+            LootBagEntity bag = BuildSystem.LOOT_BAG.get().create(this.level());
+            if (bag != null) {
+                bag.setPos(this.getX(), this.getY(), this.getZ());
+                bag.fill(this.chest);
+                this.level().addFreshEntity(bag);
+            } else {
+                net.minecraft.world.Containers.dropContents(this.level(), this.blockPosition(), this.chest);
+            }
+            this.chest.clearContent();
+        }
+        super.remove(reason);
     }
 
     public boolean hasLock() {
@@ -312,6 +339,10 @@ public class BuildPieceEntity extends Entity {
         for (int i = 0; i < al.size(); i++) {
             this.authorised.add(net.minecraft.nbt.NbtUtils.loadUUID(al.get(i)));
         }
+        this.chest.clearContent();
+        if (t.contains("Items", 9)) {
+            this.chest.fromTag(t.getList("Items", 10));
+        }
         this.lastHit = t.getLong("LastHit");
         this.group = t.getLong("Group");
         this.owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
@@ -343,6 +374,9 @@ public class BuildPieceEntity extends Entity {
             al.add(net.minecraft.nbt.NbtUtils.createUUID(u));
         }
         t.put("Auth", al);
+        if (this.kind() == BuildPiece.CHEST) {
+            t.put("Items", this.chest.createTag());
+        }
         t.putLong("LastHit", this.lastHit);
         t.putLong("Group", this.group);
         if (this.owner != null) {

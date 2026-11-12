@@ -115,5 +115,11 @@
   "item.rustinventory.hide_poncho": "Hide Poncho",
   "item.rustinventory.hide_gloves": "Hide Gloves",
   "item.rustinventory.hammer": "Mallet",
-  "item.rustinventory.building_plan": "Building Plan"
+  "item.rustinventory.building_plan": "Building Plan",
+  "item.rustinventory.chest": "Large Wood Box",
+  "build.rustinventory.piece.chest": "Large Wood Box",
+  "gui.rustinventory.big_chest": "Large Wood Box",
+  "gui.rustinventory.open": "Open",
+  "gui.rustinventory.loot_bag": "Loot Bag",
+  "entity.rustinventory.loot_bag": "Loot Bag"
 }

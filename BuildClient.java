@@ -95,6 +95,7 @@ public final class BuildClient {
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(BuildSystem.PIECE.get(), BuildPieceRenderer::new);
             e.registerEntityRenderer(BuildSystem.C4.get(), C4Renderer::new);
+            e.registerEntityRenderer(BuildSystem.LOOT_BAG.get(), LootBagRenderer::new);
         }
 
         @SubscribeEvent
@@ -111,6 +112,8 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.MVK_SHELL);
             e.register(BuildPieceRenderer.DOOR);
             e.register(BuildPieceRenderer.CODE_LOCK);
+            e.register(BuildPieceRenderer.CHEST);
+            e.register(LootBagRenderer.MODEL);
         }
     }
 
@@ -132,6 +135,9 @@ public final class BuildClient {
                 BuildPiece piece = BuildLogic.selected(hand);
                 affordable = BuildLogic.affordable(mc.player, piece);
                 target = BuildLogic.compute(mc.level, mc.player, piece);
+            } else if (hand.is(BuildSystem.CHEST_ITEM.get())) {
+                affordable = true;
+                target = BuildLogic.computeChest(mc.level, mc.player);
             } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isC4(hand)) {
                 double reach = hand.is(BuildSystem.HAMMER.get()) ? BuildSystem.HAMMER_REACH : BuildSystem.C4_REACH;
                 BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, reach);
@@ -152,6 +158,16 @@ public final class BuildClient {
             boolean plan = hand.is(BuildSystem.PLAN.get());
             boolean hammer = hand.is(BuildSystem.HAMMER.get());
             boolean c4 = BuildSystem.isC4(hand);
+            if (e.isUseItem() && mc.screen == null && hand.is(BuildSystem.CHEST_ITEM.get())) {
+                e.setCanceled(true);
+                e.setSwingHand(false);
+                long now = System.currentTimeMillis();
+                if (now - lastDoorClick > 350L) {
+                    lastDoorClick = now;
+                    BuildSystem.CH.sendToServer(new BuildSystem.Msg(9, 0));
+                }
+                return;
+            }
             if (e.isUseItem() && mc.screen == null) {
                 BuildLogic.Hit dh = BuildLogic.raycast(mc.level, mc.player, BuildSystem.HAMMER_REACH);
                 if (dh != null && dh.ent != null) {
@@ -306,7 +322,15 @@ public final class BuildClient {
             if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
                 return;
             }
+            if (LootBagEntity.aimed(mc.level, mc.player, BuildSystem.DOOR_REACH) != null) {
+                drawOpenPrompt(e, mc);
+                return;
+            }
             BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
+            if (h != null && h.ent != null && h.ent.kind() == BuildPiece.CHEST) {
+                drawOpenPrompt(e, mc);
+                return;
+            }
             if (h == null || h.ent == null || !h.ent.kind().isDoor()) {
                 return;
             }
@@ -337,6 +361,32 @@ public final class BuildClient {
             }
         }
 
+        /** the Rust-like "open" label of a box: an open-box icon and OPEN above the crosshair, the key under it */
+        private static void drawOpenPrompt(RenderGuiOverlayEvent.Post e, Minecraft mc) {
+            var g = e.getGuiGraphics();
+            int cx = e.getWindow().getGuiScaledWidth() / 2;
+            int cy = e.getWindow().getGuiScaledHeight() / 2;
+            int white = 0xFFFFFFFF;
+            int ix = cx - 7;
+            int iy = cy - 36;
+            // box body
+            g.fill(ix + 1, iy + 6, ix + 13, iy + 7, white);
+            g.fill(ix + 1, iy + 13, ix + 13, iy + 14, white);
+            g.fill(ix + 1, iy + 6, ix + 2, iy + 14, white);
+            g.fill(ix + 12, iy + 6, ix + 13, iy + 14, white);
+            g.fill(ix + 6, iy + 6, ix + 8, iy + 9, white);
+            // the two open lid flaps
+            g.fill(ix - 1, iy + 2, ix + 5, iy + 3, white);
+            g.fill(ix - 1, iy + 2, ix, iy + 6, white);
+            g.fill(ix + 9, iy + 2, ix + 15, iy + 3, white);
+            g.fill(ix + 14, iy + 2, ix + 15, iy + 6, white);
+            String word = Component.translatableWithFallback("gui.rustinventory.open", "ОТКРЫТЬ").getString()
+                    .toUpperCase();
+            g.drawCenteredString(mc.font, word, cx, cy - 19, white);
+            g.drawCenteredString(mc.font, "[" + DoorKeys.KEY.getTranslatedKeyMessage().getString() + "]", cx, cy + 10,
+                    0xFFB9B4A8);
+        }
+
         @SubscribeEvent
         public static void onHud(RenderGuiOverlayEvent.Post e) {
             if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
@@ -355,7 +405,9 @@ public final class BuildClient {
                 BuildPiece piece = target.piece;
                 int colour = affordable ? 0xFFFFFFFF : 0xFFFF5555;
                 g.drawString(mc.font, name(piece), x, y, 0xFFFFFFFF, true);
-                g.drawString(mc.font, "Дерево: -" + piece.cost, x, y + 10, colour, true);
+                if (piece != BuildPiece.CHEST) {
+                    g.drawString(mc.font, "Дерево: -" + piece.cost, x, y + 10, colour, true);
+                }
                 if (!target.fits) {
                     g.drawString(mc.font, "Мешает блок или постройка", x, y + 20, 0xFFFF5555, true);
                 } else if (!affordable) {

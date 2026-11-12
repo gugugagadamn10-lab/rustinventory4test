@@ -305,6 +305,39 @@ public final class BuildLogic {
         return t;
     }
 
+    /**
+     * the large box: on the top face of a foundation or ceiling plate, snapped to a half block grid of the plate and
+     * kept inside it (and off the walls on its edge); the front turns towards the player. null: not aiming at the top of a plate.
+     */
+    public static Target computeChest(Level level, Player p) {
+        Hit h = raycast(level, p, REACH);
+        if (h == null || h.ent == null || !h.ent.kind().isSlab() || h.face != Direction.UP) {
+            return null;
+        }
+        BuildPieceEntity s = h.ent;
+        double ax = s.anchorX();
+        double az = s.anchorZ();
+        double top = s.anchorY() + s.kind().slab();
+        double cx = ax + Math.round((h.pos.x - ax) * 2.0D) / 2.0D;
+        double cz = az + Math.round((h.pos.z - az) * 2.0D) / 2.0D;
+        int rot;
+        double dx = p.getX() - cx;
+        double dz = p.getZ() - cz;
+        if (Math.abs(dx) > Math.abs(dz)) {
+            rot = dx > 0 ? 1 : 3;
+        } else {
+            rot = dz > 0 ? 2 : 0;
+        }
+        boolean alongX = (rot & 1) == 0;
+        double hx = alongX ? BuildPiece.CHEST_HX : BuildPiece.CHEST_HZ;
+        double hz = alongX ? BuildPiece.CHEST_HZ : BuildPiece.CHEST_HX;
+        cx = Math.max(ax - 1.4D + hx, Math.min(ax + 1.4D - hx, cx));
+        cz = Math.max(az - 1.4D + hz, Math.min(az + 1.4D - hz, cz));
+        Target t = new Target(BuildPiece.CHEST, cx, top, cz, rot);
+        t.fits = fits(level, t, 0L);
+        return t;
+    }
+
     public static Target target(BuildPiece piece, double cx, double y, double cz, int rot) {
         return new Target(piece, cx, y, cz, rot);
     }

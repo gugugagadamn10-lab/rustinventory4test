@@ -115,5 +115,11 @@
   "item.rustinventory.hide_poncho": "Пончо из шкуры",
   "item.rustinventory.hide_gloves": "Перчатки из шкуры",
   "item.rustinventory.hammer": "Киянка",
-  "item.rustinventory.building_plan": "План постройки"
+  "item.rustinventory.building_plan": "План постройки",
+  "item.rustinventory.chest": "Большой деревянный сундук",
+  "build.rustinventory.piece.chest": "Большой деревянный сундук",
+  "gui.rustinventory.big_chest": "Большой деревянный сундук",
+  "gui.rustinventory.open": "Открыть",
+  "gui.rustinventory.loot_bag": "Мешок с лутом",
+  "entity.rustinventory.loot_bag": "Мешок с лутом"
 }

@@ -64,8 +64,12 @@ public final class DoorKeys {
             Minecraft mc = Minecraft.getInstance();
             while (KEY.consumeClick()) {
                 if (mc.screen == null && mc.player != null && mc.level != null && !mc.player.isSpectator()) {
+                    if (LootBagEntity.aimed(mc.level, mc.player, BuildSystem.DOOR_REACH) != null) {
+                        BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
+                        continue;
+                    }
                     BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
-                    if (h != null && h.ent != null && h.ent.kind().isDoor()) {
+                    if (h != null && h.ent != null && (h.ent.kind().isDoor() || h.ent.kind() == BuildPiece.CHEST)) {
                         BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
                     }
                 }

@@ -36,6 +36,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation MVK_SHELL = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_shell");
     public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
+    public static final ResourceLocation CHEST = new ResourceLocation(RustInventoryMod.MODID, "build/chest");
     private static final ResourceLocation[] TIER_TEX = {
             new ResourceLocation("minecraft", "block/spruce_planks"),
             new ResourceLocation("minecraft", "block/cobblestone"),
@@ -58,6 +59,10 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         int tier = Math.max(0, Math.min(2, e.tier()));
         if (e.kind().isDoor()) {
             renderDoor(e, ps, buf, light);
+            return;
+        }
+        if (e.kind() == BuildPiece.CHEST) {
+            renderChest(e, ps, buf, light);
             return;
         }
         ResourceLocation modelId = null;
@@ -123,6 +128,22 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
      * It is turned so that the width runs along the doorway; the hinge is on the opposite edge. Open: it swings
      * a quarter turn around the hinge.
      */
+    /** the large box model is 2 blocks wide (x -1.5 .. 31.5 px) and the front is -z; its centre is at x 15 px, z 8 px */
+    private static void renderChest(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
+        var mm = Minecraft.getInstance().getModelManager();
+        BakedModel m = mm.getModel(CHEST);
+        if (m == mm.getMissingModel()) {
+            return;
+        }
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
+        ps.translate(-15.0D / 16.0D, 0.0D, -0.5D);
+        Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, light,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        ps.popPose();
+    }
+
     private static void renderDoor(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
         var mm = Minecraft.getInstance().getModelManager();
         boolean mvk = e.kind() == BuildPiece.MVK_DOOR;

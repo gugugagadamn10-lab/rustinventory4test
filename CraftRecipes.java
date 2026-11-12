@@ -95,6 +95,7 @@ public final class CraftRecipes {
         add(Cat.BUILD, "minecraft:oak_door", 1, i(WOOD, 250));
         add(Cat.BUILD, "rustinventory:metal_door", 1, i("minecraft:iron_ingot", 250));
         add(Cat.BUILD, "rustinventory:code_lock", 1, i("minecraft:iron_ingot", 100));
+        add(Cat.BUILD, "rustinventory:chest", 1, i(WOOD, 250));
         add(Cat.BUILD, "minecraft:furnace", 1, i(FUEL, 50), i(COBBLE, 250), i(WOOD, 200));
         add(Cat.BUILD, "minecraft:chest", 1, i(WOOD, 250), i("minecraft:iron_ingot", 50));
     }

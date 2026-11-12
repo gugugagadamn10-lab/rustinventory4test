@@ -18,7 +18,9 @@ public enum BuildPiece {
     /** not on the plan wheel: placed with the metal door item into a single doorway */
     DOOR("door", 0),
     /** armoured door with a window (shell) that can be opened */
-    MVK_DOOR("mvk_door", 0);
+    MVK_DOOR("mvk_door", 0),
+    /** large wooden box: stands on a foundation / ceiling plate, 2 x 1 blocks, holds items */
+    CHEST("chest", 0);
 
     /** how many pieces the building plan offers (the door is not one of them) */
     public static final int PLAN_COUNT = 5;
@@ -29,6 +31,10 @@ public enum BuildPiece {
 
     /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
     public static final double FLOOR_T = 0.125D;
+    /** large box: half sizes (x along the front, z depth) and height (14 px) */
+    public static final double CHEST_HX = 1.0D;
+    public static final double CHEST_HZ = 0.5D;
+    public static final double CHEST_H = 0.875D;
 
     public final String id;
     /** cost in wood (minecraft:coal is "Дерево" in this pack) */
@@ -49,6 +55,7 @@ public enum BuildPiece {
             case STAIRS -> "Лестница";
             case DOOR -> "Металлическая дверь";
             case MVK_DOOR -> "Дверь МВК";
+            case CHEST -> "Большой деревянный сундук";
         };
     }
 
@@ -73,6 +80,7 @@ public enum BuildPiece {
             case FLOOR -> FLOOR_T;
             case WALL, DOORWAY, STAIRS -> 3.0D;
             case DOOR, MVK_DOOR -> 2.0D;
+            case CHEST -> CHEST_H;
         };
     }
 
@@ -98,13 +106,14 @@ public enum BuildPiece {
         switch (p) {
             case FOUNDATION -> l.add(box(-1.5, 0, -1.5, 1.5, 1.0, 1.5));
             case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, FLOOR_T, 1.5));
-            case WALL -> l.add(box(-1.5, 0, -0.15, 1.5, 3.0, 0.15));
+            case WALL -> l.add(box(-1.5, 0, -0.1, 1.5, 3.0, 0.1));
             case DOORWAY -> {
-                l.add(box(-1.5, 0, -0.15, -0.5, 3.0, 0.15));
-                l.add(box(0.5, 0, -0.15, 1.5, 3.0, 0.15));
-                l.add(box(-0.5, 2.0, -0.15, 0.5, 3.0, 0.15));
+                l.add(box(-1.5, 0, -0.1, -0.5, 3.0, 0.1));
+                l.add(box(0.5, 0, -0.1, 1.5, 3.0, 0.1));
+                l.add(box(-0.5, 2.0, -0.1, 0.5, 3.0, 0.1));
             }
             case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
+            case CHEST -> l.add(box(-CHEST_HX, 0, -CHEST_HZ, CHEST_HX, CHEST_H, CHEST_HZ));
             case STAIRS -> {
                 // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
                 double d = 2.5D / 6.0D;
