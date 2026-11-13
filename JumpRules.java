@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class JumpRules {
     /** upward speed that gives a 1.5 block jump (vanilla 0.42 gives 1.25; 0.485 lifts about 1.6, enough for a block plus a slab) */
     private static final double JUMP_SPEED = 0.485D;
-    private static final long COOLDOWN_TICKS = 30L;
+    private static final long COOLDOWN_TICKS = 15L;
     private static final String KEY = "ri_last_jump";
 
     private JumpRules() {
