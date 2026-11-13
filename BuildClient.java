@@ -52,7 +52,9 @@ public final class BuildClient {
             "Стена по краю фундамента или перекрытия, можно ставить друг на друга.",
             "Стена с проходом.",
             "Перекрытие: рядом с перекрытием или на верх стены.",
-            "Лестница на фундамент или перекрытие, поднимается туда, куда ты смотришь."};
+            "U-образная лестница на фундамент или перекрытие: два пролёта и площадка.",
+            "Стена с окном.",
+            "Стена с широким двойным проходом."};
 
     /** called by the server: show the code lock keypad */
     public static void openCode(int entityId, int mode) {
@@ -66,10 +68,10 @@ public final class BuildClient {
     private static void openPlanWheel(Minecraft mc) {
         List<RingScreen.Entry> l = new ArrayList<>();
         for (int pi = 0; pi < BuildPiece.PLAN_COUNT; pi++) {
-            BuildPiece p = BuildPiece.values()[pi];
-            l.add(new RingScreen.Entry(name(p), PIECE_DESC[p.ordinal()], "Дерево: -" + p.cost));
+            BuildPiece p = BuildPiece.byPlan(pi);
+            l.add(new RingScreen.Entry(name(p), PIECE_DESC[pi], "Дерево: -" + p.cost));
         }
-        int cur = BuildLogic.selected(mc.player.getMainHandItem()).ordinal();
+        int cur = BuildLogic.selected(mc.player.getMainHandItem()).planIndex();
         mc.setScreen(new RingScreen(l, cur, i -> {
             BuildSystem.CH.sendToServer(new BuildSystem.Msg(1, i));
             mc.player.getMainHandItem().getOrCreateTag().putInt("Piece", i);

@@ -261,7 +261,7 @@ public final class BuildLogic {
                     return null;
                 }
             }
-            case WALL, DOORWAY -> {
+            case WALL, DOORWAY, WINDOW, DOUBLE_DOORWAY -> {
                 if (e == null) {
                     return null;
                 }

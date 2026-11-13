@@ -123,5 +123,8 @@
   "gui.rustinventory.loot_bag": "Мешок с лутом",
   "entity.rustinventory.loot_bag": "Мешок с лутом",
   "item.rustinventory.ladder": "Настенная лестница",
-  "build.rustinventory.piece.ladder": "Настенная лестница"
+  "build.rustinventory.piece.ladder": "Настенная лестница",
+  "build.rustinventory.piece.stairs": "U-образная лестница",
+  "build.rustinventory.piece.window": "Оконный проём",
+  "build.rustinventory.piece.double_doorway": "Двойной дверной проём"
 }

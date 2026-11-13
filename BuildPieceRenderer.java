@@ -72,11 +72,11 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         ResourceLocation modelId = null;
         BuildPiece k = e.kind();
-        if (k == BuildPiece.WALL || k == BuildPiece.DOORWAY) {
+        if (k.isWall()) {
             modelId = tier == 0 ? WALL_WOOD : (tier == 1 ? WALL_STONE : WALL_METAL);
         } else if (k == BuildPiece.FOUNDATION && tier >= 1) {
             modelId = tier == 1 ? FOUNDATION_STONE : FOUNDATION_METAL;
-        } else if (k == BuildPiece.FLOOR) {
+        } else if (k == BuildPiece.FLOOR || k == BuildPiece.STAIRS) {
             modelId = tier == 0 ? FLOOR_WOOD : (tier == 1 ? FLOOR_STONE : FLOOR_METAL);
         }
         if (modelId != null) {
@@ -84,7 +84,20 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             if (bm != null && bm != Minecraft.getInstance().getModelManager().getMissingModel()) {
                 VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
                 ps.pushPose();
-                if (k == BuildPiece.WALL || k == BuildPiece.DOORWAY) {
+                if (k == BuildPiece.STAIRS) {
+                    // one step: a ceiling plate stretched over the box (the box is the plate, 2 px thick)
+                    double sw = b.maxX - b.minX;
+                    double sd = b.maxZ - b.minZ;
+                    int srot = e.rot();
+                    if (srot % 2 == 1) {
+                        double t = sw;
+                        sw = sd;
+                        sd = t;
+                    }
+                    ps.mulPose(Axis.YP.rotationDegrees(-90.0F * srot));
+                    tile(bm, ps, vc, light, -sw / 2.0D, 0.0D, -sd / 2.0D, (float) sw, tier == 0 ? 2.0F : 1.0F,
+                            (float) sd);
+                } else if (k.isWall()) {
                     // this entity is one box of the piece: find it in the piece's own (unturned) frame and fill it
                     // with 1x1 wall tiles. A doorway is three such boxes (two sides and the lintel).
                     int rot = e.rot();
@@ -104,9 +117,12 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
                     int r0 = (int) Math.floor(ry + 0.01D);
                     int r1 = (int) Math.ceil(ry + (b.maxY - b.minY) - 0.01D) - 1;
                     ps.mulPose(Axis.YP.rotationDegrees(-90.0F * rot));
-                    for (int i = c0; i <= c1; i++) {
+                    // a box narrower than its cells (the posts of a double doorway are half a block) squeezes the tile
+                    int n = Math.max(1, (int) Math.round(2.0D * hx));
+                    float sx = (float) ((2.0D * hx) / n);
+                    for (int i = 0; i < n; i++) {
                         for (int j = r0; j <= r1; j++) {
-                            tile(bm, ps, vc, light, -1.5D + i - c[0], j - ry, -0.5D - c[1], 1.0F);
+                            tile(bm, ps, vc, light, -hx + i * sx, j - ry, -0.5D - c[1], sx, 1.0F, 1.0F);
                         }
                     }
                 } else {
@@ -204,10 +220,15 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
 
     private static void tile(BakedModel bm, PoseStack ps, VertexConsumer vc, int light, double x, double y, double z,
             float sy) {
+        tile(bm, ps, vc, light, x, y, z, 1.0F, sy, 1.0F);
+    }
+
+    private static void tile(BakedModel bm, PoseStack ps, VertexConsumer vc, int light, double x, double y, double z,
+            float sx, float sy, float sz) {
         ps.pushPose();
         ps.translate(x, y, z);
-        if (sy != 1.0F) {
-            ps.scale(1.0F, sy, 1.0F);
+        if (sx != 1.0F || sy != 1.0F || sz != 1.0F) {
+            ps.scale(sx, sy, sz);
         }
         Minecraft.getInstance().getItemRenderer().renderModelLists(bm, ItemStack.EMPTY, light,
                 OverlayTexture.NO_OVERLAY, ps, vc);

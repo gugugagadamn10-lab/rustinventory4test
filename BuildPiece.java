@@ -22,10 +22,27 @@ public enum BuildPiece {
     /** large wooden box: stands on a foundation / ceiling plate, 2 x 1 blocks, holds items */
     CHEST("chest", 0),
     /** wall ladder: hangs flat on the side of a wall / foundation, 2 blocks tall */
-    LADDER("ladder", 0);
+    LADDER("ladder", 0),
+    /** wall with a window opening (1 x 1 blocks, 1 block above the floor) */
+    WINDOW("window", 35),
+    /** wall with a wide (2 blocks) doorway */
+    DOUBLE_DOORWAY("double_doorway", 50);
+
+    /** the building plan, in the order of its wheel (the ordinals are stored in the world, so new pieces go last) */
+    private static final BuildPiece[] PLAN = {FOUNDATION, WALL, DOORWAY, FLOOR, STAIRS, WINDOW, DOUBLE_DOORWAY};
 
     /** how many pieces the building plan offers (the door is not one of them) */
-    public static final int PLAN_COUNT = 5;
+    public static final int PLAN_COUNT = PLAN.length;
+
+    /** position of this piece on the plan wheel (-1: not on it) */
+    public int planIndex() {
+        for (int i = 0; i < PLAN.length; i++) {
+            if (PLAN[i] == this) {
+                return i;
+            }
+        }
+        return -1;
+    }
 
     public boolean isDoor() {
         return this == DOOR || this == MVK_DOOR;
@@ -58,7 +75,9 @@ public enum BuildPiece {
             case WALL -> "Стена";
             case DOORWAY -> "Дверной проём";
             case FLOOR -> "Перекрытие";
-            case STAIRS -> "Лестница";
+            case STAIRS -> "U-образная лестница";
+            case WINDOW -> "Оконный проём";
+            case DOUBLE_DOORWAY -> "Двойной дверной проём";
             case DOOR -> "Металлическая дверь";
             case MVK_DOOR -> "Дверь МВК";
             case CHEST -> "Большой деревянный сундук";
@@ -77,7 +96,7 @@ public enum BuildPiece {
 
     /** a piece of the building plan (0 .. PLAN_COUNT - 1) */
     public static BuildPiece byPlan(int i) {
-        return values()[Math.floorMod(i, PLAN_COUNT)];
+        return PLAN[Math.floorMod(i, PLAN_COUNT)];
     }
 
     /** total height of the piece (used to find the aim target) */
@@ -85,7 +104,7 @@ public enum BuildPiece {
         return switch (this) {
             case FOUNDATION -> 1.0D;
             case FLOOR -> FLOOR_T;
-            case WALL, DOORWAY, STAIRS -> 3.0D;
+            case WALL, DOORWAY, STAIRS, WINDOW, DOUBLE_DOORWAY -> 3.0D;
             case DOOR, MVK_DOOR -> 2.0D;
             case CHEST -> CHEST_H;
             case LADDER -> 2.0D;
@@ -102,7 +121,7 @@ public enum BuildPiece {
     }
 
     public boolean isWall() {
-        return this == WALL || this == DOORWAY;
+        return this == WALL || this == DOORWAY || this == WINDOW || this == DOUBLE_DOORWAY;
     }
 
     private static double[] box(double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -120,15 +139,34 @@ public enum BuildPiece {
                 l.add(box(0.5, 0, -0.1, 1.5, 3.0, 0.1));
                 l.add(box(-0.5, 2.0, -0.1, 0.5, 3.0, 0.1));
             }
+            case WINDOW -> {
+                l.add(box(-1.5, 0, -0.1, -0.5, 3.0, 0.1));
+                l.add(box(0.5, 0, -0.1, 1.5, 3.0, 0.1));
+                l.add(box(-0.5, 0, -0.1, 0.5, 1.0, 0.1));
+                l.add(box(-0.5, 2.0, -0.1, 0.5, 3.0, 0.1));
+            }
+            case DOUBLE_DOORWAY -> {
+                l.add(box(-1.5, 0, -0.1, -1.0, 3.0, 0.1));
+                l.add(box(1.0, 0, -0.1, 1.5, 3.0, 0.1));
+                l.add(box(-1.0, 2.0, -0.1, 1.0, 3.0, 0.1));
+            }
             case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case CHEST -> l.add(box(-CHEST_HX, 0, -CHEST_HZ, CHEST_HX, CHEST_H, CHEST_HZ));
             // local +x is the side the ladder faces (away from the wall)
             case LADDER -> l.add(box(-LADDER_HT, 0, -LADDER_HW, LADDER_HT, 2.0, LADDER_HW));
             case STAIRS -> {
-                // six half-block steps, rising towards +z; narrower than the cell so that walls on its edges fit
-                double d = 2.5D / 6.0D;
-                for (int i = 0; i < 6; i++) {
-                    l.add(box(-1.25, 0, -1.25 + i * d, 1.25, 0.5 * (i + 1), -1.25 + (i + 1) * d));
+                // U-shaped: a flight up the left side to a landing (1.5), the second flight back down the right side
+                // up to 3.0. Every step is a ceiling plate; the walking surface is the top of the plate.
+                double d = 0.6D;
+                double landing = 0.55D;
+                for (int k = 0; k < 3; k++) {
+                    double top = 0.5D * (k + 1);
+                    l.add(box(-1.25, top - FLOOR_T, -1.25 + d * k, -0.05, top, -1.25 + d * (k + 1)));
+                }
+                l.add(box(-1.25, 1.5 - FLOOR_T, landing, 1.25, 1.5, 1.25));
+                for (int m = 0; m < 3; m++) {
+                    double top = 2.0D + 0.5D * m;
+                    l.add(box(0.05, top - FLOOR_T, landing - d * (m + 1), 1.25, top, landing - d * m));
                 }
             }
         }

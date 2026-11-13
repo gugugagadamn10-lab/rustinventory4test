@@ -123,5 +123,8 @@
   "gui.rustinventory.loot_bag": "Loot Bag",
   "entity.rustinventory.loot_bag": "Loot Bag",
   "item.rustinventory.ladder": "Wall Ladder",
-  "build.rustinventory.piece.ladder": "Wall Ladder"
+  "build.rustinventory.piece.ladder": "Wall Ladder",
+  "build.rustinventory.piece.stairs": "U-Shaped Stairs",
+  "build.rustinventory.piece.window": "Window Frame",
+  "build.rustinventory.piece.double_doorway": "Double Doorway"
 }
