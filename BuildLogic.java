@@ -310,6 +310,22 @@ public final class BuildLogic {
      * kept inside it (and off the walls on its edge); the front turns towards the player. null: not aiming at the top of a plate.
      */
     public static Target computeChest(Level level, Player p) {
+        return computeStanding(level, p, BuildPiece.CHEST);
+    }
+
+    /** the furnace goes where the large box goes */
+    public static Target computeFurnace(Level level, Player p) {
+        return computeStanding(level, p, BuildPiece.FURNACE);
+    }
+
+    private static boolean isStanding(BuildPiece k) {
+        return k == BuildPiece.CHEST || k == BuildPiece.FURNACE;
+    }
+
+    private static Target computeStanding(Level level, Player p, BuildPiece kind) {
+        final double fhx = kind == BuildPiece.FURNACE ? BuildPiece.FURN_HX : BuildPiece.CHEST_HX;
+        final double fhz = kind == BuildPiece.FURNACE ? BuildPiece.FURN_HZ : BuildPiece.CHEST_HZ;
+        final double fh = kind == BuildPiece.FURNACE ? BuildPiece.FURN_H : BuildPiece.CHEST_H;
         Hit h = raycast(level, p, REACH);
         if (h == null || h.ent == null || !h.ent.kind().isSlab() || h.face != Direction.UP) {
             return null;
@@ -329,16 +345,16 @@ public final class BuildLogic {
             rot = dz > 0 ? 2 : 0;
         }
         boolean alongX = (rot & 1) == 0;
-        double hx = alongX ? BuildPiece.CHEST_HX : BuildPiece.CHEST_HZ;
-        double hz = alongX ? BuildPiece.CHEST_HZ : BuildPiece.CHEST_HX;
+        double hx = alongX ? fhx : fhz;
+        double hz = alongX ? fhz : fhx;
         cx = Math.max(ax - 1.4D + hx, Math.min(ax + 1.4D - hx, cx));
         cz = Math.max(az - 1.4D + hz, Math.min(az + 1.4D - hz, cz));
         // next to another box: slide until the two stand flush (no gap, no overlap)
         for (int it = 0; it < 4; it++) {
-            AABB nb = new AABB(cx - hx, top, cz - hz, cx + hx, top + BuildPiece.CHEST_H, cz + hz);
+            AABB nb = new AABB(cx - hx, top, cz - hz, cx + hx, top + fh, cz + hz);
             boolean moved = false;
             for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class, nb.inflate(3.0D))) {
-                if (o.kind() != BuildPiece.CHEST || !o.getBoundingBox().intersects(nb.deflate(0.005D))) {
+                if (!isStanding(o.kind()) || !o.getBoundingBox().intersects(nb.deflate(0.005D))) {
                     continue;
                 }
                 AABB ob = o.getBoundingBox();
@@ -363,7 +379,7 @@ public final class BuildLogic {
         }
         cx = Math.max(ax - 1.4D + hx, Math.min(ax + 1.4D - hx, cx));
         cz = Math.max(az - 1.4D + hz, Math.min(az + 1.4D - hz, cz));
-        Target t = new Target(BuildPiece.CHEST, cx, top, cz, rot);
+        Target t = new Target(kind, cx, top, cz, rot);
         t.fits = fits(level, t, 0L);
         return t;
     }

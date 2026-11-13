@@ -126,5 +126,16 @@
   "build.rustinventory.piece.ladder": "Wall Ladder",
   "build.rustinventory.piece.stairs": "U-Shaped Stairs",
   "build.rustinventory.piece.window": "Window Frame",
-  "build.rustinventory.piece.double_doorway": "Double Doorway"
+  "build.rustinventory.piece.double_doorway": "Double Doorway",
+  "item.rustinventory.furnace": "Furnace",
+  "build.rustinventory.piece.furnace": "Furnace",
+  "gui.rustinventory.furnace": "Furnace",
+  "gui.rustinventory.furnace.on": "ON",
+  "gui.rustinventory.furnace.off": "OFF",
+  "gui.rustinventory.furnace.turn_on": "TURN ON",
+  "gui.rustinventory.furnace.turn_off": "TURN OFF",
+  "gui.rustinventory.furnace.fuel": "Fuel",
+  "gui.rustinventory.furnace.byproduct": "Charcoal",
+  "gui.rustinventory.furnace.ore": "ORE",
+  "gui.rustinventory.furnace.result": "RESULT"
 }

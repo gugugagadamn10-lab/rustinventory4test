@@ -37,6 +37,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
     public static final ResourceLocation CHEST = new ResourceLocation(RustInventoryMod.MODID, "build/chest");
+    public static final ResourceLocation FURNACE = new ResourceLocation(RustInventoryMod.MODID, "build/furnace");
     public static final ResourceLocation LADDER = new ResourceLocation(RustInventoryMod.MODID, "build/ladder");
     private static final ResourceLocation[] TIER_TEX = {
             new ResourceLocation("minecraft", "block/spruce_planks"),
@@ -68,6 +69,10 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         if (e.kind() == BuildPiece.LADDER) {
             renderLadder(e, ps, buf, light);
+            return;
+        }
+        if (e.kind() == BuildPiece.FURNACE) {
+            renderFurnace(e, ps, buf, light);
             return;
         }
         ResourceLocation modelId = null;
@@ -161,6 +166,28 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
         ps.translate(-15.0D / 16.0D, 0.0D, -0.5D);
         Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, light,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        ps.popPose();
+    }
+
+    /**
+     * the furnace model is 18.5 x 23 px (x -1.3 .. 17.3, z -1.8 .. 21.4 px, centre 8 / 9.84 px), 30 px tall, the mouth
+     * on the -z side. While it burns it is drawn with full block light, so it glows.
+     */
+    private static void renderFurnace(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
+        var mm = Minecraft.getInstance().getModelManager();
+        BakedModel m = mm.getModel(FURNACE);
+        if (m == mm.getMissingModel()) {
+            return;
+        }
+        int l = e.furnaceOn()
+                ? net.minecraft.client.renderer.LightTexture.pack(15, net.minecraft.client.renderer.LightTexture.sky(light))
+                : light;
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
+        ps.translate(-8.0D / 16.0D, 0.0D, -9.84D / 16.0D);
+        Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, l,
                 OverlayTexture.NO_OVERLAY, ps, vc);
         ps.popPose();
     }

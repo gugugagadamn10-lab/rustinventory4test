@@ -126,5 +126,16 @@
   "build.rustinventory.piece.ladder": "Настенная лестница",
   "build.rustinventory.piece.stairs": "U-образная лестница",
   "build.rustinventory.piece.window": "Оконный проём",
-  "build.rustinventory.piece.double_doorway": "Двойной дверной проём"
+  "build.rustinventory.piece.double_doorway": "Двойной дверной проём",
+  "item.rustinventory.furnace": "Печь",
+  "build.rustinventory.piece.furnace": "Печь",
+  "gui.rustinventory.furnace": "Печь",
+  "gui.rustinventory.furnace.on": "ВКЛЮЧЕНА",
+  "gui.rustinventory.furnace.off": "ВЫКЛЮЧЕНА",
+  "gui.rustinventory.furnace.turn_on": "ВКЛЮЧИТЬ",
+  "gui.rustinventory.furnace.turn_off": "ВЫКЛЮЧИТЬ",
+  "gui.rustinventory.furnace.fuel": "Топливо",
+  "gui.rustinventory.furnace.byproduct": "Древесный уголь",
+  "gui.rustinventory.furnace.ore": "РУДА",
+  "gui.rustinventory.furnace.result": "РЕЗУЛЬТАТ"
 }

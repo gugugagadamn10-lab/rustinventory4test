@@ -101,6 +101,12 @@ public final class BuildClient {
         }
 
         @SubscribeEvent
+        public static void screens(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+            e.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(BuildSystem.FURNACE_MENU.get(),
+                    FurnaceScreen::new));
+        }
+
+        @SubscribeEvent
         public static void models(ModelEvent.RegisterAdditional e) {
             e.register(BuildPieceRenderer.WALL_WOOD);
             e.register(BuildPieceRenderer.WALL_STONE);
@@ -115,6 +121,7 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.DOOR);
             e.register(BuildPieceRenderer.CODE_LOCK);
             e.register(BuildPieceRenderer.CHEST);
+            e.register(BuildPieceRenderer.FURNACE);
             e.register(LootBagRenderer.MODEL);
             e.register(BuildPieceRenderer.LADDER);
         }
@@ -144,6 +151,9 @@ public final class BuildClient {
             } else if (hand.is(BuildSystem.CHEST_ITEM.get())) {
                 affordable = true;
                 target = BuildLogic.computeChest(mc.level, mc.player);
+            } else if (hand.is(BuildSystem.FURNACE_ITEM.get())) {
+                affordable = true;
+                target = BuildLogic.computeFurnace(mc.level, mc.player);
             } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isC4(hand)) {
                 double reach = hand.is(BuildSystem.HAMMER.get()) ? BuildSystem.HAMMER_REACH : BuildSystem.C4_REACH;
                 BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, reach);
@@ -165,13 +175,15 @@ public final class BuildClient {
             boolean hammer = hand.is(BuildSystem.HAMMER.get());
             boolean c4 = BuildSystem.isC4(hand);
             if (e.isUseItem() && mc.screen == null
-                    && (hand.is(BuildSystem.CHEST_ITEM.get()) || hand.is(BuildSystem.LADDER_ITEM.get()))) {
+                    && (hand.is(BuildSystem.CHEST_ITEM.get()) || hand.is(BuildSystem.LADDER_ITEM.get())
+                            || hand.is(BuildSystem.FURNACE_ITEM.get()))) {
                 e.setCanceled(true);
                 e.setSwingHand(false);
                 long now = System.currentTimeMillis();
                 if (now - lastDoorClick > 350L) {
                     lastDoorClick = now;
-                    BuildSystem.CH.sendToServer(new BuildSystem.Msg(hand.is(BuildSystem.LADDER_ITEM.get()) ? 10 : 9, 0));
+                    BuildSystem.CH.sendToServer(new BuildSystem.Msg(hand.is(BuildSystem.LADDER_ITEM.get()) ? 10
+                            : (hand.is(BuildSystem.FURNACE_ITEM.get()) ? 11 : 9), 0));
                 }
                 return;
             }
@@ -334,7 +346,8 @@ public final class BuildClient {
                 return;
             }
             BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
-            if (h != null && h.ent != null && h.ent.kind() == BuildPiece.CHEST) {
+            if (h != null && h.ent != null
+                    && (h.ent.kind() == BuildPiece.CHEST || h.ent.kind() == BuildPiece.FURNACE)) {
                 drawOpenPrompt(e, mc);
                 return;
             }

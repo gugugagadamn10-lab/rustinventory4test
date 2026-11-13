@@ -52,6 +52,13 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.chest", "Большой деревянный сундук"));
     public static final RegistryObject<Item> LADDER_ITEM = ITEMS.register("ladder",
             () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.ladder", "Настенная лестница"));
+    public static final RegistryObject<Item> FURNACE_ITEM = ITEMS.register("furnace",
+            () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.furnace", "Печь"));
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister
+            .create(ForgeRegistries.MENU_TYPES, RustInventoryMod.MODID);
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<FurnaceMenu>> FURNACE_MENU = MENUS
+            .register("furnace", () -> net.minecraftforge.common.extensions.IForgeMenuType.create(FurnaceMenu::new));
+    public static final String FURNACE_TITLE_KEY = "gui.rustinventory.furnace";
     public static final RegistryObject<EntityType<BuildPieceEntity>> PIECE = ENTITIES.register("build_piece",
             () -> EntityType.Builder.<BuildPieceEntity>of(BuildPieceEntity::new, MobCategory.MISC).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).updateInterval(20).setShouldReceiveVelocityUpdates(false).fireImmune()
@@ -133,6 +140,7 @@ public final class BuildSystem {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
+        MENUS.register(modBus);
         BuildSounds.SOUNDS.register(modBus);
         modBus.addListener(BuildSystem::addToTab);
     }
@@ -146,6 +154,7 @@ public final class BuildSystem {
             e.accept(CODE_LOCK);
             e.accept(CHEST_ITEM);
             e.accept(LADDER_ITEM);
+            e.accept(FURNACE_ITEM);
         }
     }
 
@@ -245,6 +254,7 @@ public final class BuildSystem {
             case 8 -> keypadRequest(p);
             case 9 -> placeChest(p, hand);
             case 10 -> placeLadder(p, hand);
+            case 11 -> placeFurnace(p, hand);
             default -> {
             }
         }
@@ -295,7 +305,7 @@ public final class BuildSystem {
         float hp = m.hp();
         int mode = hammer.hasTag() ? hammer.getTag().getInt("Mode") : ROTATE;
         Vec3 c = m.getBoundingBox().getCenter();
-        if ((kind == BuildPiece.CHEST || kind == BuildPiece.LADDER) && mode != DEMOLISH) {
+        if ((kind == BuildPiece.CHEST || kind == BuildPiece.LADDER || kind == BuildPiece.FURNACE) && mode != DEMOLISH) {
             say(p, "Это нельзя повернуть или улучшить.");
             return;
         }
@@ -319,6 +329,9 @@ public final class BuildSystem {
             }
             if (kind == BuildPiece.LADDER && !p.getAbilities().instabuild) {
                 giveBack(p, new ItemStack(LADDER_ITEM.get()));
+            }
+            if (kind == BuildPiece.FURNACE && !p.getAbilities().instabuild) {
+                giveBack(p, new ItemStack(FURNACE_ITEM.get()));
             }
             for (BuildPieceEntity g : group) {
                 g.discard();
@@ -423,6 +436,10 @@ public final class BuildSystem {
             openChest(p, ch.ent);
             return;
         }
+        if (ch != null && ch.ent != null && ch.ent.kind() == BuildPiece.FURNACE) {
+            openFurnace(p, ch.ent);
+            return;
+        }
         BuildPieceEntity d = aimedDoor(p);
         if (d == null) {
             return;
@@ -446,6 +463,38 @@ public final class BuildSystem {
                 Component.translatableWithFallback(CHEST_TITLE_KEY, "Большой деревянный сундук")));
         p.level().playSound(null, c.getX(), c.getY() + 0.5D, c.getZ(), SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.8F,
                 0.9F);
+    }
+
+    /** F on the furnace: its own menu (fuel, ore, results, on / off) */
+    private static void openFurnace(ServerPlayer p, BuildPieceEntity f) {
+        net.minecraftforge.network.NetworkHooks.openScreen(p, new net.minecraft.world.SimpleMenuProvider(
+                (id, pinv, pl) -> new FurnaceMenu(id, pinv, f),
+                Component.translatableWithFallback(FURNACE_TITLE_KEY, "Печь")), buf -> {
+                });
+        p.level().playSound(null, f.getX(), f.getY() + 0.8D, f.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN,
+                SoundSource.BLOCKS, 0.5F, 0.7F);
+    }
+
+    /** right click with the furnace in the hand: put it on the plate you aim at */
+    private static void placeFurnace(ServerPlayer p, ItemStack hand) {
+        if (!hand.is(FURNACE_ITEM.get())) {
+            return;
+        }
+        Level level = p.level();
+        BuildLogic.Target t = BuildLogic.computeFurnace(level, p);
+        if (t == null) {
+            say(p, "Печь ставится на фундамент или перекрытие.");
+            return;
+        }
+        if (!t.fits) {
+            say(p, "Мешает блок или постройка.");
+            return;
+        }
+        BuildLogic.spawn(level, BuildPiece.FURNACE, t.cx, t.y, t.cz, t.rot, p.getUUID());
+        if (!p.getAbilities().instabuild) {
+            hand.shrink(1);
+        }
+        level.playSound(null, t.cx, t.y, t.cz, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 
     /** opening the loot bag */

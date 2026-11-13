@@ -69,7 +69,8 @@ public final class DoorKeys {
                         continue;
                     }
                     BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
-                    if (h != null && h.ent != null && (h.ent.kind().isDoor() || h.ent.kind() == BuildPiece.CHEST)) {
+                    if (h != null && h.ent != null && (h.ent.kind().isDoor() || h.ent.kind() == BuildPiece.CHEST
+                            || h.ent.kind() == BuildPiece.FURNACE)) {
                         BuildSystem.CH.sendToServer(new BuildSystem.Msg(6, 0));
                     }
                 }

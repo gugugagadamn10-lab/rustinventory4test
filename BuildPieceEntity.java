@@ -52,6 +52,16 @@ public class BuildPieceEntity extends Entity {
     private static final EntityDataAccessor<Boolean> WINDOW = SynchedEntityData.defineId(BuildPieceEntity.class,
             EntityDataSerializers.BOOLEAN);
 
+    /** furnace: switched on (burning) */
+    private static final EntityDataAccessor<Boolean> FURN_ON = SynchedEntityData.defineId(BuildPieceEntity.class,
+            EntityDataSerializers.BOOLEAN);
+
+    /** furnace: fuel, charcoal, 3 ore slots, 3 result slots (server side; the client only needs the menu) */
+    private final net.minecraft.world.SimpleContainer furnace = FurnaceLogic.newContainer();
+    /** furnace: smelting progress of every ore slot (ticks) and the burning fuel left (in slot-ticks) */
+    private final int[] furnaceProgress = new int[FurnaceLogic.LANES];
+    private int furnaceBurn;
+
     /** large box: the contents (server side; the client only needs the menu) */
     private final net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(54);
 
@@ -132,7 +142,8 @@ public class BuildPieceEntity extends Entity {
 
     /** the metal door always has 250 hit points */
     public static float maxHp(BuildPiece kind, int tier) {
-        return kind == BuildPiece.LADDER ? 100.0F : kind == BuildPiece.DOOR || kind == BuildPiece.CHEST ? 250.0F
+        return kind == BuildPiece.LADDER ? 100.0F : kind == BuildPiece.DOOR || kind == BuildPiece.CHEST
+                || kind == BuildPiece.FURNACE ? 250.0F
                 : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
     }
 
@@ -170,20 +181,52 @@ public class BuildPieceEntity extends Entity {
         return this.chest;
     }
 
+    public net.minecraft.world.SimpleContainer furnace() {
+        return this.furnace;
+    }
+
+    public boolean furnaceOn() {
+        return this.entityData.get(FURN_ON);
+    }
+
+    public void setFurnaceOn(boolean on) {
+        if (this.entityData.get(FURN_ON) != on) {
+            this.entityData.set(FURN_ON, on);
+        }
+    }
+
+    public int[] furnaceProgress() {
+        return this.furnaceProgress;
+    }
+
+    public int furnaceBurn() {
+        return this.furnaceBurn;
+    }
+
+    public void setFurnaceBurn(int v) {
+        this.furnaceBurn = v;
+    }
+
+    /** what a destroyed piece leaves in a loot bag (null: nothing) */
+    private net.minecraft.world.SimpleContainer leftovers() {
+        BuildPiece k = this.kind();
+        return k == BuildPiece.CHEST ? this.chest : (k == BuildPiece.FURNACE ? this.furnace : null);
+    }
+
     @Override
     public void remove(Entity.RemovalReason reason) {
         // a destroyed / demolished box leaves a loot bag with what it holds (30 minutes) (unloading a chunk does not)
-        if (this.ready && reason.shouldDestroy() && !this.level().isClientSide && this.kind() == BuildPiece.CHEST
-                && !this.chest.isEmpty()) {
+        net.minecraft.world.SimpleContainer left = this.ready ? this.leftovers() : null;
+        if (left != null && reason.shouldDestroy() && !this.level().isClientSide && !left.isEmpty()) {
             LootBagEntity bag = BuildSystem.LOOT_BAG.get().create(this.level());
             if (bag != null) {
                 bag.setPos(this.getX(), this.getY(), this.getZ());
-                bag.fill(this.chest);
+                bag.fill(left);
                 this.level().addFreshEntity(bag);
             } else {
-                net.minecraft.world.Containers.dropContents(this.level(), this.blockPosition(), this.chest);
+                net.minecraft.world.Containers.dropContents(this.level(), this.blockPosition(), left);
             }
-            this.chest.clearContent();
+            left.clearContent();
         }
         super.remove(reason);
     }
@@ -285,6 +328,9 @@ public class BuildPieceEntity extends Entity {
     public void tick() {
         // no super.tick(): the piece never moves; only keep the (non-standard) box in place
         this.fixBox();
+        if (!this.level().isClientSide && this.ready && this.kind() == BuildPiece.FURNACE) {
+            FurnaceLogic.tick(this);
+        }
     }
 
     @Override
@@ -312,6 +358,7 @@ public class BuildPieceEntity extends Entity {
         this.entityData.define(OPEN, false);
         this.entityData.define(LOCKED, false);
         this.entityData.define(WINDOW, false);
+        this.entityData.define(FURN_ON, false);
     }
 
     @Override
@@ -343,6 +390,16 @@ public class BuildPieceEntity extends Entity {
         if (t.contains("Items", 9)) {
             this.chest.fromTag(t.getList("Items", 10));
         }
+        this.furnace.clearContent();
+        if (t.contains("FItems", 9)) {
+            this.furnace.fromTag(t.getList("FItems", 10));
+        }
+        this.entityData.set(FURN_ON, t.getBoolean("FOn"));
+        int[] fp = t.getIntArray("FProg");
+        for (int i = 0; i < this.furnaceProgress.length; i++) {
+            this.furnaceProgress[i] = i < fp.length ? fp[i] : 0;
+        }
+        this.furnaceBurn = t.getInt("FBurn");
         this.lastHit = t.getLong("LastHit");
         this.group = t.getLong("Group");
         this.owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
@@ -376,6 +433,12 @@ public class BuildPieceEntity extends Entity {
         t.put("Auth", al);
         if (this.kind() == BuildPiece.CHEST) {
             t.put("Items", this.chest.createTag());
+        }
+        if (this.kind() == BuildPiece.FURNACE) {
+            t.put("FItems", this.furnace.createTag());
+            t.putBoolean("FOn", this.entityData.get(FURN_ON));
+            t.putIntArray("FProg", this.furnaceProgress);
+            t.putInt("FBurn", this.furnaceBurn);
         }
         t.putLong("LastHit", this.lastHit);
         t.putLong("Group", this.group);
