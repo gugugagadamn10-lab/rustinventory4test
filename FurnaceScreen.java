@@ -21,44 +21,50 @@ import org.lwjgl.glfw.GLFW;
  * side (ore and fuel from your inventory into the furnace, anything from the furnace into your inventory).
  */
 public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
+    // the furnace (like the old Rust furnace window: a row of 6 slots, then the controls)
+    private static final int FCELL = 36;
+    private static final int FBOX = 32;
+    private static final int PAD = 6;
+    private static final int LW = 6 * FCELL + 2 * PAD - 4;
+    private static final int HEAD_Y = 28;
+    private static final int HEAD_H = 16;
+    private static final int CONT_BAR_Y = HEAD_Y + HEAD_H + 4;
+    private static final int SLOT_Y = CONT_BAR_Y + 18;
+    private static final int BAR_Y = SLOT_Y + FBOX + 3;
+    private static final int CTRL_BAR_Y = BAR_Y + 12;
+    private static final int BTN_Y = CTRL_BAR_Y + 22;
+    private static final int BTN_W = 84;
+    private static final int BTN_H = 32;
+    private static final int DESC_LINES = 6;
+    private static final int FURN_BOTTOM = BTN_Y + Math.max(BTN_H, DESC_LINES * 10) + PAD;
+
+    // your inventory
     private static final int CELL = 24;
     private static final int BOX = 22;
     private static final int RCOLS = 6;
     private static final int GRID_Y = 42;
-    private static final int GAP = 36;
-    private static final int LW = 5 * CELL;
+    private static final int GAP = 28;
     private static final int PX = LW + GAP;
     private static final int W = PX + RCOLS * CELL;
-    private static final int COL = 2 * CELL;
-
-    // rows of the furnace side (relative to the top of the layout)
-    private static final int FUEL_Y = 54;
-    private static final int CHAR_Y = FUEL_Y + CELL;
-    private static final int ORE_LABEL_Y = CHAR_Y + CELL + 8;
-    private static final int ORE_Y = ORE_LABEL_Y + 12;
-    private static final int BAR_Y = ORE_Y + BOX + 2;
-    private static final int OUT_LABEL_Y = BAR_Y + 10;
-    private static final int OUT_Y = OUT_LABEL_Y + 12;
-    private static final int BTN_Y = OUT_Y + BOX + 8;
-    private static final int H = BTN_Y + 20 + 6;
 
     private static final int SLOT_BG = 0x66B4B4A0;
     private static final int SLOT_HOVER = 0x99DCDCC8;
     private static final int SLOT_BORDER = 0x55000000;
-    private static final int PANEL_BG = 0x66000000;
+    private static final int PANEL_BG = 0x77000000;
+    private static final int BAR_BG = 0xAA3A3D40;
     private static final int TITLE_COLOR = 0xFFD2D2C4;
     private static final int SELECT_COLOR = 0xFF1E6B2A;
-    private static final int LABEL_COLOR = 0xFFA6A694;
-    private static final int ON_COLOR = 0xFF7BC043;
-    private static final int OFF_COLOR = 0xFFC8553D;
-    private static final int BAR_BG = 0x88000000;
-    private static final int BAR_FILL = 0xFFE8A33A;
+    private static final int TEXT_COLOR = 0xFFC9C9BD;
+    private static final int ON_COLOR = 0xFF9ACD4A;
+    private static final int OFF_COLOR = 0xFFD9684F;
+    private static final int PROG_BG = 0x88000000;
+    private static final int PROG_FILL = 0xFFE8A33A;
 
     private final FurnaceMenu menu;
     private final LocalPlayer player;
     /** {menu index, x, y, belt number (0 none), 1 = your inventory} */
     private final List<int[]> slots = new ArrayList<>();
-    private int h = H;
+    private int h = FURN_BOTTOM;
     private float scale = 1.0F;
     private int ox;
     private int oy;
@@ -83,12 +89,9 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
     @Override
     protected void init() {
         slots.clear();
-        // the furnace
-        slots.add(new int[] {FurnaceLogic.FUEL, 0, FUEL_Y, 0, 0});
-        slots.add(new int[] {FurnaceLogic.CHARCOAL, 0, CHAR_Y, 0, 0});
-        for (int i = 0; i < FurnaceLogic.LANES; i++) {
-            slots.add(new int[] {FurnaceLogic.ORE + i, i * COL, ORE_Y, 0, 0});
-            slots.add(new int[] {FurnaceLogic.OUT + i, i * COL, OUT_Y, 0, 0});
+        // the furnace: fuel, 3 ore, charcoal, free slot - in a row, in the order of the menu
+        for (int i = 0; i < FurnaceLogic.SLOTS; i++) {
+            slots.add(new int[] {i, PAD + i * FCELL, SLOT_Y, 0, 0});
         }
         // your inventory (the same layout as the loot screen of the large box)
         int beltY = GRID_Y + 5 * CELL + 10;
@@ -107,7 +110,7 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
                 }
             }
         }
-        h = Math.max(H, beltY + CELL + 6);
+        h = Math.max(FURN_BOTTOM, beltY + CELL + 6);
         scale = Math.min(1.0F, Math.min(this.width / (W + 24.0F), this.height / (h + 24.0F)));
         ox = (int) ((this.width / scale - W) / 2);
         oy = (int) ((this.height / scale - h) / 2);
@@ -148,27 +151,18 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
         return m / scale;
     }
 
-    private int btnX() {
-        return ox;
-    }
-
-    private int btnY() {
-        return oy + BTN_Y;
-    }
-
-    private int btnW() {
-        return LW;
-    }
-
     private boolean overButton(double mx, double my) {
-        return mx >= btnX() && mx < btnX() + btnW() && my >= btnY() && my < btnY() + 20;
+        int x = ox + PAD;
+        int y = oy + BTN_Y;
+        return mx >= x && mx < x + BTN_W && my >= y && my < y + BTN_H;
     }
 
     private int slotAt(double mx, double my) {
         for (int[] s : slots) {
             int x = ox + s[1];
             int y = oy + s[2];
-            if (mx >= x && mx < x + BOX && my >= y && my < y + BOX) {
+            int sz = s[4] == 0 ? FBOX : BOX;
+            if (mx >= x && mx < x + sz && my >= y && my < y + sz) {
                 return s[0];
             }
         }
@@ -182,8 +176,32 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
         g.fill(x + w - 1, y, x + w, y + hh, c);
     }
 
-    private void label(GuiGraphics g, String key, String fallback, int x, int y) {
-        g.drawString(this.font, Component.translatableWithFallback(key, fallback), x, y, LABEL_COLOR, true);
+    /** 1000 -> "x1,000" like the Rust window */
+    private static String xCount(int n) {
+        String d = Integer.toString(n);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < d.length(); i++) {
+            if (i > 0 && (d.length() - i) % 3 == 0) {
+                b.append(',');
+            }
+            b.append(d.charAt(i));
+        }
+        return "x" + b;
+    }
+
+    /** the power symbol: a ring open at the top and a bar */
+    private static void powerIcon(GuiGraphics g, int cx, int cy, int color) {
+        int r = 7;
+        for (int a = 0; a < 360; a += 6) {
+            if (a > 235 && a < 305) {
+                continue; // the gap at the top
+            }
+            double rad = Math.toRadians(a);
+            int px = cx + (int) Math.round(Math.sin(rad) * r);
+            int py = cy - (int) Math.round(Math.cos(rad) * r);
+            g.fill(px, py, px + 2, py + 2, color);
+        }
+        g.fill(cx - 1, cy - r - 2, cx + 1, cy + 1, color);
     }
 
     @Override
@@ -195,67 +213,105 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
         g.pose().scale(scale, scale, 1.0F);
 
         boolean on = menu.burning();
-        g.drawString(this.font, this.title, ox, oy + 30, TITLE_COLOR, true);
+
+        // ---- the furnace window
+        g.fill(ox, oy + HEAD_Y, ox + LW, oy + FURN_BOTTOM, PANEL_BG);
+        g.fill(ox, oy + HEAD_Y, ox + LW, oy + HEAD_Y + HEAD_H, BAR_BG);
+        g.drawString(this.font, this.title.copy().withStyle(net.minecraft.ChatFormatting.BOLD), ox + PAD, oy + HEAD_Y + 4,
+                TITLE_COLOR, true);
         Component state = Component.translatableWithFallback(on ? "gui.rustinventory.furnace.on" : "gui.rustinventory.furnace.off",
                 on ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА");
-        g.drawString(this.font, state, ox + LW - this.font.width(state), oy + 30, on ? ON_COLOR : OFF_COLOR, true);
-        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.inventory", "ИНВЕНТАРЬ"),
-                ox + PX, oy + 30, TITLE_COLOR, true);
+        g.drawString(this.font, state, ox + LW - PAD - this.font.width(state), oy + HEAD_Y + 4, on ? ON_COLOR : OFF_COLOR, true);
 
-        // panels
-        g.fill(ox - 3, oy + GRID_Y - 3, ox + LW + 3, oy + H - 3, PANEL_BG);
-        g.fill(ox + PX - 3, oy + GRID_Y - 3, ox + PX + RCOLS * CELL + 1, oy + GRID_Y + 5 * CELL + 1, PANEL_BG);
-        int beltY = GRID_Y + 5 * CELL + 10;
-        g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + RCOLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
+        g.fill(ox + 3, oy + CONT_BAR_Y, ox + LW - 3, oy + CONT_BAR_Y + 14, BAR_BG);
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.furnace.contents", "Содержимое"),
+                ox + PAD, oy + CONT_BAR_Y + 3, TEXT_COLOR, true);
+        g.fill(ox + 3, oy + CTRL_BAR_Y, ox + LW - 3, oy + CTRL_BAR_Y + 14, BAR_BG);
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.furnace.controls", "Управление"),
+                ox + PAD, oy + CTRL_BAR_Y + 3, TEXT_COLOR, true);
 
-        // captions
-        label(g, "gui.rustinventory.furnace.fuel", "Топливо", ox + CELL + 4, oy + FUEL_Y + 7);
-        label(g, "gui.rustinventory.furnace.byproduct", "Древесный уголь", ox + CELL + 4, oy + CHAR_Y + 7);
-        label(g, "gui.rustinventory.furnace.ore", "РУДА", ox, oy + ORE_LABEL_Y);
-        label(g, "gui.rustinventory.furnace.result", "РЕЗУЛЬТАТ", ox, oy + OUT_LABEL_Y);
-
-        // progress bars under the ore slots
+        // progress under the three ore slots
         for (int i = 0; i < FurnaceLogic.LANES; i++) {
-            int bx = ox + i * COL;
+            int bx = ox + PAD + (FurnaceLogic.ORE + i) * FCELL;
             int by = oy + BAR_Y;
-            g.fill(bx, by, bx + BOX, by + 4, BAR_BG);
+            g.fill(bx, by, bx + FBOX, by + 3, PROG_BG);
             if (on && !menu.getSlot(FurnaceLogic.ORE + i).getItem().isEmpty()) {
-                int fill = (int) (BOX * menu.progress(i));
-                g.fill(bx, by, bx + fill, by + 4, BAR_FILL);
+                g.fill(bx, by, bx + (int) (FBOX * menu.progress(i)), by + 3, PROG_FILL);
             }
         }
 
+        // the big button and the text next to it
         boolean bo = overButton(mx, my);
-        int base = on ? 0xDD7A3A2E : 0xDD3E6B2A;
-        int hov = on ? 0xDD9A4A3A : 0xDD4F8A36;
-        g.fill(btnX(), btnY(), btnX() + btnW(), btnY() + 20, bo ? hov : base);
+        int bx = ox + PAD;
+        int by = oy + BTN_Y;
+        int base = on ? 0xEE8E3F31 : 0xEE3F7A2C;
+        int hov = on ? 0xEEAA5040 : 0xEE50993A;
+        g.fill(bx, by, bx + BTN_W, by + BTN_H, bo ? hov : base);
+        outline(g, bx, by, BTN_W, BTN_H, 0x66000000);
+        powerIcon(g, bx + 15, by + BTN_H / 2, 0xFFF2E6DC);
         Component bl = Component.translatableWithFallback(on ? "gui.rustinventory.furnace.turn_off" : "gui.rustinventory.furnace.turn_on",
-                on ? "ВЫКЛЮЧИТЬ" : "ВКЛЮЧИТЬ");
-        g.drawString(this.font, bl, btnX() + (btnW() - this.font.width(bl)) / 2, btnY() + 6, 0xFFFFFFFF, true);
+                on ? "Выключить" : "Включить");
+        g.drawString(this.font, bl, bx + 27, by + (BTN_H - 8) / 2, 0xFFFFFFFF, true);
+        Component desc = on
+                ? Component.translatableWithFallback("gui.rustinventory.furnace.desc_on",
+                        "Печь включена. Она будет жечь топливо, пока оно не кончится или пока её не выключат. Положите внутрь руду, чтобы переплавить её.")
+                : Component.translatableWithFallback("gui.rustinventory.furnace.desc_off",
+                        "Печь выключена. Положите внутрь топливо и руду, затем включите её. Результат появится в свободном слоте.");
+        int ty = by - 1;
+        int line = 0;
+        for (net.minecraft.util.FormattedCharSequence seq : this.font.split(desc, LW - 2 * PAD - BTN_W - 8)) {
+            if (line++ >= DESC_LINES) {
+                break;
+            }
+            g.drawString(this.font, seq, bx + BTN_W + 8, ty, TEXT_COLOR, false);
+            ty += 10;
+        }
+
+        // ---- your inventory
+        g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.inventory", "ИНВЕНТАРЬ"),
+                ox + PX, oy + 30, TITLE_COLOR, true);
+        g.fill(ox + PX - 3, oy + GRID_Y - 3, ox + PX + RCOLS * CELL + 1, oy + GRID_Y + 5 * CELL + 1, PANEL_BG);
+        int beltY = GRID_Y + 5 * CELL + 10;
+        g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + RCOLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
 
         hovered = -1;
         centers.clear();
         int selected = this.player.getInventory().selected;
         for (int[] s : slots) {
+            boolean furn = s[4] == 0;
+            int sz = furn ? FBOX : BOX;
             int x = ox + s[1];
             int y = oy + s[2];
-            boolean over = mx >= x && mx < x + BOX && my >= y && my < y + BOX;
-            centers.put(s[0], new int[] {x + BOX / 2, y + BOX / 2});
+            boolean over = mx >= x && mx < x + sz && my >= y && my < y + sz;
+            centers.put(s[0], new int[] {x + sz / 2, y + sz / 2});
             if (over) {
                 hovered = s[0];
             }
-            g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
-            outline(g, x, y, BOX, BOX, SLOT_BORDER);
-            if (s[4] == 1 && s[3] > 0 && s[3] - 1 == selected) {
-                outline(g, x, y, BOX, BOX, SELECT_COLOR);
-                outline(g, x + 1, y + 1, BOX - 2, BOX - 2, SELECT_COLOR);
+            g.fill(x, y, x + sz, y + sz, over ? SLOT_HOVER : SLOT_BG);
+            outline(g, x, y, sz, sz, SLOT_BORDER);
+            if (!furn && s[3] > 0 && s[3] - 1 == selected) {
+                outline(g, x, y, sz, sz, SELECT_COLOR);
+                outline(g, x + 1, y + 1, sz - 2, sz - 2, SELECT_COLOR);
             }
             ItemStack st = menu.getSlot(s[0]).getItem();
             if (!st.isEmpty()) {
-                g.renderItem(st, x + 3, y + 3);
-                g.renderItemDecorations(this.font, st, x + 3, y + 3);
+                if (furn) {
+                    g.pose().pushPose();
+                    g.pose().translate(x + 2, y + 2, 0.0F);
+                    g.pose().scale(1.75F, 1.75F, 1.0F);
+                    g.renderItem(st, 0, 0);
+                    g.pose().popPose();
+                    String cnt = xCount(st.getCount());
+                    g.pose().pushPose();
+                    g.pose().translate(0.0F, 0.0F, 200.0F);
+                    g.drawString(this.font, cnt, x + sz - 2 - this.font.width(cnt), y + sz - 9, 0xFFFFFFFF, true);
+                    g.pose().popPose();
+                } else {
+                    g.renderItem(st, x + 3, y + 3);
+                    g.renderItemDecorations(this.font, st, x + 3, y + 3);
+                }
             }
-            if (s[3] > 0) {
+            if (!furn && s[3] > 0) {
                 g.drawString(this.font, String.valueOf(s[3]), x + 2, y + 2, 0xFFE6E6D2, true);
             }
         }

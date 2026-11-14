@@ -182,11 +182,6 @@ public class BigChestScreen extends Screen {
         int beltY = GRID_Y + 5 * CELL + 10;
         g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + RCOLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
 
-        boolean bo = overButton(mx, my);
-        g.fill(btnX(), btnY(), btnX() + btnW(), btnY() + 20, bo ? BTN_HOVER : BTN);
-        Component label = Component.translatableWithFallback("gui.rustinventory.loot_all", "ВЗЯТЬ ВСЁ");
-        g.drawString(this.font, label, btnX() + (btnW() - this.font.width(label)) / 2, btnY() + 6, 0xFFFFFFFF, true);
-
         hovered = -1;
         centers.clear();
         int selected = this.player.getInventory().selected;
@@ -250,24 +245,10 @@ public class BigChestScreen extends Screen {
         }
     }
 
-    private void lootAll() {
-        for (int[] s : slots) {
-            if (s[4] == 0 && !menu.getSlot(s[0]).getItem().isEmpty()) {
-                click(s[0], 0, ClickType.QUICK_MOVE);
-            }
-        }
-    }
-
     @Override
     public boolean mouseClicked(double rawMx, double rawMy, int button) {
         double mx = vx(rawMx);
         double my = vy(rawMy);
-        if (overButton(mx, my)) {
-            if (button == 0) {
-                lootAll();
-            }
-            return true;
-        }
         int s = slotAt(mx, my);
         if (s >= 0) {
             long now = System.currentTimeMillis();

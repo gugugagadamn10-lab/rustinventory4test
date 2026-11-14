@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Menu of the furnace. Slots 0..7 are the furnace (see FurnaceLogic), then your 36 inventory slots.
+ * Menu of the furnace. Slots 0..5 are the furnace (see FurnaceLogic), then your 36 inventory slots.
  * The positions are not used: the screen lays the slots out itself.
  */
 public class FurnaceMenu extends AbstractContainerMenu {
@@ -41,13 +41,11 @@ public class FurnaceMenu extends AbstractContainerMenu {
         this.data = data;
         this.ent = ent;
         this.addSlot(new In(furnace, FurnaceLogic.FUEL, true));
-        this.addSlot(new Out(furnace, FurnaceLogic.CHARCOAL));
         for (int i = 0; i < FurnaceLogic.LANES; i++) {
             this.addSlot(new In(furnace, FurnaceLogic.ORE + i, false));
         }
-        for (int i = 0; i < FurnaceLogic.LANES; i++) {
-            this.addSlot(new Out(furnace, FurnaceLogic.OUT + i));
-        }
+        this.addSlot(new Out(furnace, FurnaceLogic.CHARCOAL));
+        this.addSlot(new Out(furnace, FurnaceLogic.FREE));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 this.addSlot(new Slot(inv, 9 + col + row * 9, 0, 0));

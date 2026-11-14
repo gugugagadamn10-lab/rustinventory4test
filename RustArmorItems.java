@@ -80,6 +80,25 @@ public final class RustArmorItems {
             () -> new RustArmorItem(RustArmorMaterial.HIDE, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "hide_gloves", "cloth_hide", WearSlot.HANDS).armor(2));
 
+    /**
+     * Rioter helmet (HEAD slot, 10 armor): does not block the face slot, so a bandana can be worn under it.
+     * T-shirt (TORSO slot, 3): any gloves and any chest armor can be worn over it.
+     * Hide pants (PANTS slot, 3): any leg armor (LEGS slot) can be worn over them.
+     * Hand wraps (HANDS slot, 1): gloves.
+     */
+    public static final RegistryObject<Item> RIOTER_HELMET = ITEMS.register("rioter_helmet",
+            () -> new RustArmorItem(RustArmorMaterial.RIOTER, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "rioter_helmet", "buntar", WearSlot.HEAD).armor(10));
+    public static final RegistryObject<Item> TSHIRT = ITEMS.register("tshirt",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "tshirt", "buntar", WearSlot.TORSO).armor(3));
+    public static final RegistryObject<Item> HIDE_PANTS = ITEMS.register("hide_pants",
+            () -> new RustArmorItem(RustArmorMaterial.HIDE, ArmorItem.Type.LEGGINGS, new Item.Properties(),
+                    "hide_pants", "buntar", WearSlot.PANTS).armor(3));
+    public static final RegistryObject<Item> HAND_WRAPS = ITEMS.register("hand_wraps",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "hand_wraps", "buntar", WearSlot.HANDS).armor(1));
+
     /** Heavy bulletproof set: blocks the neighbouring slots, slows down, no sprint (see HeavyGear). */
     public static final RegistryObject<Item> HEAVY_HELMET = ITEMS.register("heavy_helmet",
             () -> new RustArmorItem(RustArmorMaterial.HEAVY, ArmorItem.Type.HELMET, new Item.Properties().rarity(Rarity.EPIC),
@@ -97,7 +116,7 @@ public final class RustArmorItems {
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
-        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants, wooden_helmet, wooden_chest, wooden_legs, wooden_gloves, hoodie, roadsign_gloves");
+        org.apache.logging.log4j.LogManager.getLogger("RustInventory").info("Rust armor items registered: metal_mask, metal_chestplate, metal_kilt, metal_boots, coffee_helmet, roadsign_jacket, work_pants, wooden_helmet, wooden_chest, wooden_legs, wooden_gloves, hoodie, roadsign_gloves, rioter_helmet, tshirt, hide_pants, hand_wraps");
         bus.addListener(RustArmorItems::addToTab);
     }
 
@@ -124,6 +143,10 @@ public final class RustArmorItems {
             e.accept(BURLAP_BOOTS);
             e.accept(HIDE_PONCHO);
             e.accept(HIDE_GLOVES);
+            e.accept(RIOTER_HELMET);
+            e.accept(TSHIRT);
+            e.accept(HIDE_PANTS);
+            e.accept(HAND_WRAPS);
             e.accept(HEAVY_HELMET);
             e.accept(HEAVY_CHESTPLATE);
             e.accept(HEAVY_LEGGINGS);

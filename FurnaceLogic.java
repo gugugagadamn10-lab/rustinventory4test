@@ -13,9 +13,10 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * The furnace: 1 fuel slot, 1 slot for the charcoal the fuel leaves behind, 3 ore slots and 3 result slots
- * (ore slot i smelts into result slot i). Every ore slot that holds something smeltable works at the same time,
- * so one ore in one slot is smelted alone, three slots are smelted together.
+ * The furnace, 6 slots in a row like in Rust: fuel, 3 ore slots, the charcoal the fuel leaves behind, and one free slot.
+ * Every ore slot that holds something smeltable works at the same time, so one ore in one slot is smelted alone,
+ * three slots are smelted together. What is smelted goes into a stack of the same item, else into the free slot,
+ * else into an ore slot that has become empty.
  * <p>
  * Fuel: minecraft:coal (called "Дерево" in this pack). One coal feeds one working slot for one second, an ore takes
  * 10 seconds, so one ore costs 10 coal. Every burnt coal leaves one charcoal in the charcoal slot.
@@ -23,11 +24,13 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class FurnaceLogic {
     /** slot numbers of the furnace container (and of the menu) */
     public static final int FUEL = 0;
-    public static final int CHARCOAL = 1;
-    public static final int ORE = 2;
+    public static final int ORE = 1;
     public static final int LANES = 3;
-    public static final int OUT = 5;
-    public static final int SLOTS = 8;
+    public static final int CHARCOAL = 4;
+    public static final int FREE = 5;
+    public static final int SLOTS = 6;
+    /** where smelted items may go, in this order */
+    private static final int[] PLACES = {FREE, ORE, ORE + 1, ORE + 2};
 
     /** ticks one ore needs (10 s) */
     public static final int SMELT_TICKS = 200;
@@ -80,15 +83,39 @@ public final class FurnaceLogic {
         return !result(s).isEmpty();
     }
 
-    /** can ore slot i work right now: it holds an ore and its result slot has room for one more */
-    private static boolean canSmelt(SimpleContainer c, int i) {
-        ItemStack res = result(c.getItem(ORE + i));
-        if (res.isEmpty()) {
-            return false;
+    /** is there room for one more of this result */
+    private static boolean hasRoom(SimpleContainer c, ItemStack res) {
+        for (int s : PLACES) {
+            ItemStack o = c.getItem(s);
+            if (o.isEmpty() || (ItemStack.isSameItemSameTags(o, res) && o.getCount() < o.getMaxStackSize())) {
+                return true;
+            }
         }
-        ItemStack out = c.getItem(OUT + i);
-        return out.isEmpty()
-                || (ItemStack.isSameItemSameTags(out, res) && out.getCount() < Math.min(c.getMaxStackSize(), out.getMaxStackSize()));
+        return false;
+    }
+
+    /** can ore slot i work right now: it holds an ore and the result has a place (a last ore frees its own slot) */
+    private static boolean canSmelt(SimpleContainer c, int i) {
+        ItemStack ore = c.getItem(ORE + i);
+        ItemStack res = result(ore);
+        return !res.isEmpty() && (ore.getCount() == 1 || hasRoom(c, res));
+    }
+
+    private static void put(SimpleContainer c, ItemStack res) {
+        for (int s : PLACES) {
+            ItemStack o = c.getItem(s);
+            if (!o.isEmpty() && ItemStack.isSameItemSameTags(o, res) && o.getCount() < o.getMaxStackSize()) {
+                o.grow(1);
+                c.setChanged();
+                return;
+            }
+        }
+        for (int s : PLACES) {
+            if (c.getItem(s).isEmpty()) {
+                c.setItem(s, res);
+                return;
+            }
+        }
     }
 
     private static void addCharcoal(SimpleContainer c) {
@@ -108,12 +135,7 @@ public final class FurnaceLogic {
             return;
         }
         c.getItem(ORE + i).shrink(1);
-        ItemStack out = c.getItem(OUT + i);
-        if (out.isEmpty()) {
-            c.setItem(OUT + i, res);
-        } else {
-            out.grow(1);
-        }
+        put(c, res);
         c.setChanged();
     }
 

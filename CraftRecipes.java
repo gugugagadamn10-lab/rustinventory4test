@@ -65,7 +65,7 @@ public final class CraftRecipes {
         String COBBLE = "minecraft:cobblestone";
         // resources
         add(Cat.RESOURCES, "minecraft:gunpowder", 1, i("jeg:brimstone_crystal", 1), i("minecraft:charcoal", 2));
-        add(Cat.RESOURCES, FUEL, 1, i("minecraft:raw_gold", 2), i(CLOTH, 1));
+        add(Cat.RESOURCES, FUEL, 4, i("minecraft:raw_gold", 2), i(CLOTH, 1));
         add(Cat.RESOURCES, "minecraft:charcoal", 1, i(WOOD, 1));
         // weapons
         add(Cat.WEAPONS, "jeg:primitive_bow", 1, i(CLOTH, 50), i(WOOD, 200));
@@ -78,12 +78,17 @@ public final class CraftRecipes {
         add(Cat.ARMOR, "rustinventory:wooden_chest", 1, i("rustinventory:rope", 2), i(WOOD, 250));
         add(Cat.ARMOR, "rustinventory:wooden_helmet", 1, i(CLOTH, 15), i(WOOD, 200));
         // burlap clothes and hide gear (cloth only; adjust the numbers here)
-        add(Cat.ARMOR, "rustinventory:burlap_headwrap", 1, i(CLOTH, 25));
-        add(Cat.ARMOR, "rustinventory:burlap_shirt", 1, i(CLOTH, 40));
-        add(Cat.ARMOR, "rustinventory:burlap_pants", 1, i(CLOTH, 50));
-        add(Cat.ARMOR, "rustinventory:burlap_boots", 1, i(CLOTH, 25));
+        add(Cat.ARMOR, "rustinventory:burlap_headwrap", 1, i(CLOTH, 10));
+        add(Cat.ARMOR, "rustinventory:burlap_shirt", 1, i(CLOTH, 20));
+        add(Cat.ARMOR, "rustinventory:burlap_pants", 1, i(CLOTH, 20));
+        add(Cat.ARMOR, "rustinventory:burlap_boots", 1, i(CLOTH, 10));
+        add(Cat.ARMOR, "rustinventory:bandana", 1, i(CLOTH, 5));
         add(Cat.ARMOR, "rustinventory:hide_poncho", 1, i(CLOTH, 60));
-        add(Cat.ARMOR, "rustinventory:hide_gloves", 1, i(CLOTH, 30));
+        add(Cat.ARMOR, "rustinventory:hide_gloves", 1, i("minecraft:leather", 10));
+        add(Cat.ARMOR, "rustinventory:hand_wraps", 1, i(CLOTH, 15));
+        add(Cat.ARMOR, "rustinventory:tshirt", 1, i(CLOTH, 30));
+        add(Cat.ARMOR, "rustinventory:hide_pants", 1, i("minecraft:leather", 20));
+        add(Cat.ARMOR, "rustinventory:rioter_helmet", 1, i(CLOTH, 15), i("minecraft:iron_ingot", 25));
         // tools
         add(Cat.TOOLS, "minecraft:wooden_pickaxe", 1, i(COBBLE, 10));
         add(Cat.TOOLS, "minecraft:stone_pickaxe", 1, i(COBBLE, 125), i(WOOD, 200));
@@ -98,6 +103,7 @@ public final class CraftRecipes {
         add(Cat.BUILD, "rustinventory:chest", 1, i(WOOD, 250));
         add(Cat.BUILD, "rustinventory:ladder", 1, i(WOOD, 300));
         add(Cat.BUILD, "rustinventory:furnace", 1, i(FUEL, 50), i(COBBLE, 250), i(WOOD, 200));
+        add(Cat.BUILD, "jeg:scrap_workbench", 1, i("jeg:scrap", 50), i("minecraft:iron_ingot", 125), i(WOOD, 500));
         add(Cat.BUILD, "minecraft:chest", 1, i(WOOD, 250), i("minecraft:iron_ingot", 50));
     }
 

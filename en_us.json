@@ -132,10 +132,12 @@
   "gui.rustinventory.furnace": "Furnace",
   "gui.rustinventory.furnace.on": "ON",
   "gui.rustinventory.furnace.off": "OFF",
-  "gui.rustinventory.furnace.turn_on": "TURN ON",
-  "gui.rustinventory.furnace.turn_off": "TURN OFF",
-  "gui.rustinventory.furnace.fuel": "Fuel",
-  "gui.rustinventory.furnace.byproduct": "Charcoal",
-  "gui.rustinventory.furnace.ore": "ORE",
-  "gui.rustinventory.furnace.result": "RESULT"
+  "gui.rustinventory.furnace.turn_on": "Turn On",
+  "gui.rustinventory.furnace.turn_off": "Turn Off",
+  "item.rustinventory.rioter_helmet": "Rioter Helmet",
+  "item.rustinventory.hand_wraps": "Hand Wraps",
+  "item.rustinventory.tshirt": "T-Shirt",
+  "item.rustinventory.hide_pants": "Hide Pants",
+  "gui.rustinventory.furnace.contents": "Contents",
+  "gui.rustinventory.furnace.controls": "Controls"
 }

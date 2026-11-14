@@ -32,6 +32,9 @@ public enum RustArmorMaterial implements ArmorMaterial {
             () -> Ingredient.of(Items.WHEAT)),
     HIDE("hide", 8, new int[] {0, 0, 0, 0}, 8, SoundEvents.ARMOR_EQUIP_LEATHER, 0.0F, 0.0F,
             () -> Ingredient.of(Items.LEATHER)),
+    /** rioter helmet: scrap metal, only durability matters (protection comes from armorPoints) */
+    RIOTER("rioter", 10, new int[] {0, 0, 0, 0}, 6, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,
+            () -> Ingredient.of(Items.IRON_NUGGET)),
     HEAVY("heavy", 60, new int[] {0, 0, 0, 0}, 5, SoundEvents.ARMOR_EQUIP_NETHERITE, 0.0F, 0.0F,
             () -> Ingredient.of(Items.IRON_INGOT)),
     ROADSIGN_GLOVES("roadsign_gloves", 12, new int[] {0, 1, 0, 0}, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F,

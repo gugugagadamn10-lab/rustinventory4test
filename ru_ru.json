@@ -132,10 +132,12 @@
   "gui.rustinventory.furnace": "Печь",
   "gui.rustinventory.furnace.on": "ВКЛЮЧЕНА",
   "gui.rustinventory.furnace.off": "ВЫКЛЮЧЕНА",
-  "gui.rustinventory.furnace.turn_on": "ВКЛЮЧИТЬ",
-  "gui.rustinventory.furnace.turn_off": "ВЫКЛЮЧИТЬ",
-  "gui.rustinventory.furnace.fuel": "Топливо",
-  "gui.rustinventory.furnace.byproduct": "Древесный уголь",
-  "gui.rustinventory.furnace.ore": "РУДА",
-  "gui.rustinventory.furnace.result": "РЕЗУЛЬТАТ"
+  "gui.rustinventory.furnace.turn_on": "Включить",
+  "gui.rustinventory.furnace.turn_off": "Выключить",
+  "item.rustinventory.rioter_helmet": "Шлем бунтаря",
+  "item.rustinventory.hand_wraps": "Перевязка рук",
+  "item.rustinventory.tshirt": "Футболка",
+  "item.rustinventory.hide_pants": "Штаны из шкуры",
+  "gui.rustinventory.furnace.contents": "Содержимое",
+  "gui.rustinventory.furnace.controls": "Управление"
 }
