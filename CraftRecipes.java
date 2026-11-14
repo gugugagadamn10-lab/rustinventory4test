@@ -84,6 +84,7 @@ public final class CraftRecipes {
         add(Cat.ARMOR, "rustinventory:burlap_boots", 1, i(CLOTH, 10));
         add(Cat.ARMOR, "rustinventory:bandana", 1, i(CLOTH, 5));
         add(Cat.ARMOR, "rustinventory:hide_poncho", 1, i(CLOTH, 60));
+        add(Cat.ARMOR, "rustinventory:wolf_hat", 1, i("minecraft:leather", 30), i(CLOTH, 15));
         add(Cat.ARMOR, "rustinventory:hide_gloves", 1, i("minecraft:leather", 10));
         add(Cat.ARMOR, "rustinventory:hand_wraps", 1, i(CLOTH, 15));
         add(Cat.ARMOR, "rustinventory:tshirt", 1, i(CLOTH, 30));

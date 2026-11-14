@@ -149,5 +149,6 @@
   "gui.rustinventory.bag.rename": "RENAME SLEEPING BAG",
   "gui.rustinventory.bag.cancel": "CANCEL",
   "gui.rustinventory.bag.confirm": "Change Name",
-  "gui.rustinventory.respawn.random": "RANDOM RESPAWN"
+  "gui.rustinventory.respawn.random": "RANDOM RESPAWN",
+  "key.rustinventory.craft_open": "Open crafting"
 }

@@ -18,8 +18,8 @@ import net.minecraftforge.registries.ForgeRegistries;
  * three slots are smelted together. What is smelted goes into a stack of the same item, else into the free slot,
  * else into an ore slot that has become empty.
  * <p>
- * Fuel: minecraft:coal (called "Дерево" in this pack). One coal feeds one working slot for one second, an ore takes
- * 10 seconds, so one ore costs 10 coal. Every burnt coal leaves one charcoal in the charcoal slot.
+ * Fuel: minecraft:coal (called "Дерево" in this pack). One coal feeds one working slot for 6 seconds, an ore takes
+ * 10 seconds, so 5 coal smelt 3 ores. Every burnt coal leaves one charcoal in the charcoal slot.
  */
 public final class FurnaceLogic {
     /** slot numbers of the furnace container (and of the menu) */
@@ -34,8 +34,8 @@ public final class FurnaceLogic {
 
     /** ticks one ore needs (10 s) */
     public static final int SMELT_TICKS = 200;
-    /** slot-ticks one coal burns: 20 = one second of work of one slot, so one ore costs SMELT_TICKS / 20 = 10 coal */
-    public static final int FUEL_TICKS = 20;
+    /** slot-ticks one coal burns: 120, so one ore costs SMELT_TICKS / 120 = 5/3 coal: 5 coal smelt 3 ores */
+    public static final int FUEL_TICKS = 120;
     /** charcoal left by one burnt coal */
     public static final int CHARCOAL_PER_FUEL = 1;
 

@@ -114,6 +114,8 @@ public class LootCrateBE extends BlockEntity {
         used.add((String) o[0]);
         ItemStack st = stack((String) o[0], min + r.nextInt(max - min + 1));
         if (st.isEmpty()) return;
+        // items that do not stack (guns, armor, ...) come one at a time
+        st.setCount(Math.max(1, Math.min(st.getCount(), st.getMaxStackSize())));
         if (o[0].equals("minecraft:magma_cream")) {
             st.setHoverName(net.minecraft.network.chat.Component.literal("Топливо низкого качества")
                     .withStyle(s -> s.withItalic(false)));

@@ -149,5 +149,6 @@
   "gui.rustinventory.bag.rename": "ПЕРЕИМЕНОВАТЬ СПАЛЬНИК",
   "gui.rustinventory.bag.cancel": "ОТМЕНА",
   "gui.rustinventory.bag.confirm": "Изменить имя",
-  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ"
+  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ",
+  "key.rustinventory.craft_open": "Открыть крафт"
 }
