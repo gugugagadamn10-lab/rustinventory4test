@@ -66,7 +66,9 @@ public class RustInventoryScreen extends Screen {
     private static final int BTN = 0xDD4F4F46;
     private static final int BTN_HOVER = 0xDD6E6E60;
     private static final int TITLE_COLOR = 0xFFD2D2C4;
-    private static final int SELECT_COLOR = 0xFF1E6B2A; // dark green
+    private static final int SEL_BLUE = 0xCC2F78C8; // selected belt slot
+    private static final int SEL_BLUE_HOVER = 0xEE4A93E0;
+    private static final int SPLIT_W = 64;
 
     private final LocalPlayer player;
     private final InventoryMenu menu;
@@ -83,6 +85,20 @@ public class RustInventoryScreen extends Screen {
     private final HoverLoot hoverLoot = new HoverLoot();
     private long lastClickTime = 0;
     private int lastClickSlot = -1;
+
+    // smooth hover highlight: slot key -> 0..1
+    private final java.util.Map<Integer, Float> hoverAmt = new java.util.HashMap<>();
+    private long lastFrame = 0L;
+    private float hoverStep = 1.0F;
+    // split slider
+    private int sel = -1;
+    private int splitAmt = 1;
+    private boolean sliderDrag = false;
+    private boolean iconDrag = false;
+    private int dragFrom = -1;
+    private boolean draggedPick = false;
+    private double dragX;
+    private double dragY;
 
     public RustInventoryScreen(LocalPlayer player) {
         super(Component.translatable("container.crafting"));
@@ -165,6 +181,77 @@ public class RustInventoryScreen extends Screen {
         g.fill(x + w - 1, y, x + w, y + h, color);
     }
 
+    private static int lerpColor(int a, int b, float t) {
+        int r = 0;
+        for (int sh = 24; sh >= 0; sh -= 8) {
+            int ca = (a >>> sh) & 255;
+            int cb = (b >>> sh) & 255;
+            r |= (Math.round(ca + (cb - ca) * t) & 255) << sh;
+        }
+        return r;
+    }
+
+    /** eased hover amount of a cell (0 = idle, 1 = hovered); fades in and out instead of switching */
+    private float hoverOf(int key, boolean over) {
+        float cur = hoverAmt.getOrDefault(key, 0.0F);
+        float target = over ? 1.0F : 0.0F;
+        cur += (target - cur) * hoverStep;
+        if (Math.abs(target - cur) < 0.01F) {
+            cur = target;
+        }
+        if (cur == 0.0F) {
+            hoverAmt.remove(key);
+        } else {
+            hoverAmt.put(key, cur);
+        }
+        return cur;
+    }
+
+    // ---- split panel (right side, next to the belt) ----
+    private int splitX() { return ox + RIGHT_X; }
+    private int splitY() { return oy + BELT_Y; }
+    private int iconX() { return splitX() + SPLIT_W + 6; }
+
+    private boolean overSlider(double mx, double my) {
+        return mx >= splitX() - 2 && mx < splitX() + SPLIT_W + 2 && my >= splitY() && my < splitY() + BOX;
+    }
+
+    private boolean overSplitIcon(double mx, double my) {
+        return mx >= iconX() && mx < iconX() + BOX && my >= splitY() && my < splitY() + BOX;
+    }
+
+    private int splitTotal() {
+        return sel >= 0 ? menu.getSlot(sel).getItem().getCount() : 0;
+    }
+
+    private void setSliderFrom(double mx) {
+        int t = splitTotal();
+        float f = Mth.clamp((float) (mx - splitX()) / SPLIT_W, 0.0F, 1.0F);
+        splitAmt = Mth.clamp(1 + Math.round(f * (t - 1)), 1, Math.max(1, t));
+    }
+
+    /** moves splitAmt items of slot sel into the empty slot dst using ordinary clicks */
+    private void doSplit(int dst) {
+        int t = splitTotal();
+        int n = Mth.clamp(splitAmt, 1, t);
+        int src = sel;
+        sel = -1;
+        click(src, 0, ClickType.PICKUP);
+        if (n >= t) {
+            click(dst, 0, ClickType.PICKUP);
+        } else if (n <= t - n) {
+            for (int i = 0; i < n; i++) {
+                click(dst, 1, ClickType.PICKUP);
+            }
+            click(src, 0, ClickType.PICKUP);
+        } else {
+            for (int i = 0; i < t - n; i++) {
+                click(src, 1, ClickType.PICKUP);
+            }
+            click(dst, 0, ClickType.PICKUP);
+        }
+    }
+
     private void bar(GuiGraphics g, int x, int y, float value, float max, int color, String text) {
         int w = RIGHT_W;
         g.fill(x, y, x + w, y + 14, 0x88000000);
@@ -176,6 +263,19 @@ public class RustInventoryScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int rawMx, int rawMy, float partial) {
         float fx = RustFx.fade(openedAt);
+        long nowMs = net.minecraft.Util.getMillis();
+        float dt = lastFrame == 0L ? 0.016F : Mth.clamp((nowMs - lastFrame) / 1000.0F, 0.0F, 0.1F);
+        lastFrame = nowMs;
+        hoverStep = 1.0F - (float) Math.exp(-dt * 11.0F);
+        if (sel >= 0) {
+            ItemStack sst = menu.getSlot(sel).getItem();
+            if (sst.getCount() < 2) {
+                sel = -1;
+                sliderDrag = false;
+            } else {
+                splitAmt = Mth.clamp(splitAmt, 1, sst.getCount());
+            }
+        }
         RustFx.tint(g, this.width, this.height, fx);
         int mx = (int) vx(rawMx);
         int my = (int) vy(rawMy);
@@ -256,11 +356,12 @@ public class RustInventoryScreen extends Screen {
             if (over) {
                 hovered = idx;
             }
-            g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
+            float hv = hoverOf(idx, over);
+            boolean isSel = idx >= 36 && idx <= 44 && idx - 36 == selected;
+            g.fill(x, y, x + BOX, y + BOX, isSel ? lerpColor(SEL_BLUE, SEL_BLUE_HOVER, hv) : lerpColor(SLOT_BG, SLOT_HOVER, hv));
             outline(g, x, y, BOX, BOX, SLOT_BORDER);
-            if (idx >= 36 && idx <= 44 && idx - 36 == selected) {
-                outline(g, x, y, BOX, BOX, SELECT_COLOR);
-                outline(g, x + 1, y + 1, BOX - 2, BOX - 2, SELECT_COLOR);
+            if (idx == sel) {
+                outline(g, x, y, BOX, BOX, 0xCCFFFFFF);
             }
             ItemStack st = menu.getSlot(idx).getItem();
             if (st.isEmpty()) {
@@ -295,10 +396,34 @@ public class RustInventoryScreen extends Screen {
                 if (over) {
                     quickHover = ql.get(k);
                 }
-                g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
+                g.fill(x, y, x + BOX, y + BOX, lerpColor(SLOT_BG, SLOT_HOVER, hoverOf(1000 + k, over)));
                 outline(g, x, y, BOX, BOX, SLOT_BORDER);
                 g.renderItem(ql.get(k).stack(), x + 3, y + 3);
             }
+        }
+
+        // split slider: shown for the selected stack (left click on a stack of 2 or more)
+        boolean overIcon = false;
+        if (sel >= 0) {
+            ItemStack sst = menu.getSlot(sel).getItem();
+            int px = splitX();
+            int py = splitY();
+            g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.split", "РАЗДЕЛЕНИЕ")
+                    .getString().toUpperCase() + "  " + splitAmt, px, py - 12, TITLE_COLOR, true);
+            g.fill(px - 3, py - 3, iconX() + BOX + 3, py + BOX + 3, PANEL_BG);
+            int ty = py + BOX / 2;
+            g.fill(px, ty - 2, px + SPLIT_W, ty + 2, 0x99000000);
+            int fillW = sst.getCount() <= 1 ? 0 : Math.round((splitAmt - 1) * (float) SPLIT_W / (sst.getCount() - 1));
+            g.fill(px, ty - 2, px + fillW, ty + 2, 0xFF4A93E0);
+            g.fill(px + fillW - 2, ty - 6, px + fillW + 3, ty + 6, 0xFFFFFFFF);
+            overIcon = overSplitIcon(mx, my);
+            int ix = iconX();
+            g.fill(ix, py, ix + BOX, py + BOX, lerpColor(SLOT_BG, SLOT_HOVER, hoverOf(2000, overIcon)));
+            outline(g, ix, py, BOX, BOX, SLOT_BORDER);
+            ItemStack shown = sst.copy();
+            shown.setCount(splitAmt);
+            g.renderItem(shown, ix + 3, py + 3);
+            g.renderItemDecorations(this.font, shown, ix + 3, py + 3);
         }
 
         // hover-loot wheel
@@ -306,6 +431,17 @@ public class RustInventoryScreen extends Screen {
         hoverLoot.update(hovered, hasItem, menu.getCarried().isEmpty() && HoverLoot.holding(),
                 i -> !menu.getSlot(i).getItem().isEmpty(), this::quickMove);
         hoverLoot.draw(g, centers);
+
+        // the split icon follows the cursor while it is dragged
+        if (iconDrag && sel >= 0) {
+            ItemStack shown = menu.getSlot(sel).getItem().copy();
+            shown.setCount(splitAmt);
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 232.0F);
+            g.renderItem(shown, mx - 8, my - 8);
+            g.renderItemDecorations(this.font, shown, mx - 8, my - 8);
+            g.pose().popPose();
+        }
 
         // carried stack follows the cursor
         ItemStack carried = menu.getCarried();
@@ -335,6 +471,10 @@ public class RustInventoryScreen extends Screen {
         }
 
         // tooltip in real screen space
+        if (overIcon && !iconDrag && carried.isEmpty()) {
+            g.renderTooltip(this.font, Component.translatableWithFallback("gui.rustinventory.split.hint",
+                    "Перетяните иконку в пустой слот"), rawMx, rawMy);
+        }
         if (quickHover != null && carried.isEmpty()) {
             g.renderTooltip(this.font, quickHover.stack().getHoverName(), rawMx, rawMy);
         }
@@ -369,6 +509,17 @@ public class RustInventoryScreen extends Screen {
     public boolean mouseClicked(double rawMx, double rawMy, int button) {
         double mx = vx(rawMx);
         double my = vy(rawMy);
+        if (button == 0 && sel >= 0 && menu.getCarried().isEmpty()) {
+            if (overSplitIcon(mx, my)) {
+                iconDrag = true;
+                return true;
+            }
+            if (overSlider(mx, my)) {
+                sliderDrag = true;
+                setSliderFrom(mx);
+                return true;
+            }
+        }
         if (button == 0 && quickHover != null) {
             CraftNet.queue(quickHover.id(), 1);
             return true;
@@ -390,6 +541,14 @@ public class RustInventoryScreen extends Screen {
                 // hold RMB: hover-loot wheel (handled in render)
             } else if (dbl && !menu.getCarried().isEmpty()) {
                 click(s, button, ClickType.PICKUP_ALL);
+            } else if (button == 0 && menu.getCarried().isEmpty() && s >= 9 && s <= 44
+                    && menu.getSlot(s).getItem().getCount() > 1) {
+                // a stack: select it (the slider appears); dragging it away picks it up
+                sel = s;
+                splitAmt = Math.max(1, menu.getSlot(s).getItem().getCount() / 2);
+                dragFrom = s;
+                dragX = mx;
+                dragY = my;
             } else {
                 click(s, button, ClickType.PICKUP);
             }
@@ -402,6 +561,56 @@ public class RustInventoryScreen extends Screen {
             return true;
         }
         return super.mouseClicked(rawMx, rawMy, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double rawMx, double rawMy, int button, double dx, double dy) {
+        double mx = vx(rawMx);
+        double my = vy(rawMy);
+        if (button == 0) {
+            if (sliderDrag) {
+                setSliderFrom(mx);
+                return true;
+            }
+            if (dragFrom >= 0 && menu.getCarried().isEmpty()
+                    && Math.abs(mx - dragX) + Math.abs(my - dragY) > 4.0D) {
+                click(dragFrom, 0, ClickType.PICKUP);
+                draggedPick = true;
+                dragFrom = -1;
+                return true;
+            }
+        }
+        return super.mouseDragged(rawMx, rawMy, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double rawMx, double rawMy, int button) {
+        double mx = vx(rawMx);
+        double my = vy(rawMy);
+        if (button == 0) {
+            dragFrom = -1;
+            if (sliderDrag) {
+                sliderDrag = false;
+                return true;
+            }
+            if (iconDrag) {
+                iconDrag = false;
+                int d = slotAt(mx, my);
+                if (sel >= 0 && d >= 9 && d <= 44 && d != sel && menu.getSlot(d).getItem().isEmpty()) {
+                    doSplit(d);
+                }
+                return true;
+            }
+            if (draggedPick) {
+                draggedPick = false;
+                int d = slotAt(mx, my);
+                if (d >= 0 && !menu.getCarried().isEmpty()) {
+                    click(d, 0, ClickType.PICKUP);
+                }
+                return true;
+            }
+        }
+        return super.mouseReleased(rawMx, rawMy, button);
     }
 
     /** Fast move: storage -> first free belt slot, belt/armor/other -> normal quick move. */

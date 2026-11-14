@@ -139,5 +139,7 @@
   "item.rustinventory.tshirt": "T-Shirt",
   "item.rustinventory.hide_pants": "Hide Pants",
   "gui.rustinventory.furnace.contents": "Contents",
-  "gui.rustinventory.furnace.controls": "Controls"
+  "gui.rustinventory.furnace.controls": "Controls",
+  "gui.rustinventory.split": "SPLIT",
+  "gui.rustinventory.split.hint": "Drag the icon into an empty slot"
 }

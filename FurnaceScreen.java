@@ -290,8 +290,8 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
             g.fill(x, y, x + sz, y + sz, over ? SLOT_HOVER : SLOT_BG);
             outline(g, x, y, sz, sz, SLOT_BORDER);
             if (!furn && s[3] > 0 && s[3] - 1 == selected) {
-                outline(g, x, y, sz, sz, SELECT_COLOR);
-                outline(g, x + 1, y + 1, sz - 2, sz - 2, SELECT_COLOR);
+                g.fill(x, y, x + sz, y + sz, over ? 0xEE4A93E0 : 0xCC2F78C8);
+                outline(g, x, y, sz, sz, SLOT_BORDER);
             }
             ItemStack st = menu.getSlot(s[0]).getItem();
             if (!st.isEmpty()) {

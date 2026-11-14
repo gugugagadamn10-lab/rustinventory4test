@@ -139,5 +139,7 @@
   "item.rustinventory.tshirt": "Футболка",
   "item.rustinventory.hide_pants": "Штаны из шкуры",
   "gui.rustinventory.furnace.contents": "Содержимое",
-  "gui.rustinventory.furnace.controls": "Управление"
+  "gui.rustinventory.furnace.controls": "Управление",
+  "gui.rustinventory.split": "РАЗДЕЛЕНИЕ",
+  "gui.rustinventory.split.hint": "Перетяните иконку в пустой слот"
 }
