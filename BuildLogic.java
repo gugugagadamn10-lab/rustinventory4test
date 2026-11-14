@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -319,13 +320,57 @@ public final class BuildLogic {
     }
 
     private static boolean isStanding(BuildPiece k) {
-        return k == BuildPiece.CHEST || k == BuildPiece.FURNACE;
+        return k == BuildPiece.CHEST || k == BuildPiece.FURNACE || k == BuildPiece.SLEEPING_BAG;
+    }
+
+    /**
+     * the sleeping bag: on a foundation / ceiling plate (like the large box) or flat on a grass block. The long side
+     * points the way the player looks. null: not aiming at such a place.
+     */
+    public static Target computeBag(Level level, Player p) {
+        Hit h = raycast(level, p, REACH);
+        if (h == null || h.face != Direction.UP) {
+            return null;
+        }
+        if (h.ent != null) {
+            return computeStanding(level, p, BuildPiece.SLEEPING_BAG);
+        }
+        BlockPos bp = BlockPos.containing(h.pos.x, h.pos.y - 0.01D, h.pos.z);
+        if (!level.getBlockState(bp).is(Blocks.GRASS_BLOCK)) {
+            return null;
+        }
+        double top = bp.getY() + 1.0D;
+        double cx = h.pos.x;
+        double cz = h.pos.z;
+        double dx = p.getX() - cx;
+        double dz = p.getZ() - cz;
+        int rot = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0);
+        Target t = new Target(BuildPiece.SLEEPING_BAG, cx, top, cz, rot);
+        t.fits = fits(level, t, 0L) && grounded(level, t);
+        return t;
+    }
+
+    /** a bag on the ground needs a solid block under all of it (no hanging over an edge) */
+    private static boolean grounded(Level level, Target t) {
+        AABB b = t.boxes.get(0);
+        double[] xs = {b.minX + 0.05D, (b.minX + b.maxX) / 2.0D, b.maxX - 0.05D};
+        double[] zs = {b.minZ + 0.05D, (b.minZ + b.maxZ) / 2.0D, b.maxZ - 0.05D};
+        for (double x : xs) {
+            for (double z : zs) {
+                BlockPos bp = BlockPos.containing(x, t.y - 0.5D, z);
+                if (!level.getBlockState(bp).isFaceSturdy(level, bp, Direction.UP)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static Target computeStanding(Level level, Player p, BuildPiece kind) {
-        final double fhx = kind == BuildPiece.FURNACE ? BuildPiece.FURN_HX : BuildPiece.CHEST_HX;
-        final double fhz = kind == BuildPiece.FURNACE ? BuildPiece.FURN_HZ : BuildPiece.CHEST_HZ;
-        final double fh = kind == BuildPiece.FURNACE ? BuildPiece.FURN_H : BuildPiece.CHEST_H;
+        final boolean bag = kind == BuildPiece.SLEEPING_BAG;
+        final double fhx = bag ? BuildPiece.BAG_HX : kind == BuildPiece.FURNACE ? BuildPiece.FURN_HX : BuildPiece.CHEST_HX;
+        final double fhz = bag ? BuildPiece.BAG_HZ : kind == BuildPiece.FURNACE ? BuildPiece.FURN_HZ : BuildPiece.CHEST_HZ;
+        final double fh = bag ? BuildPiece.BAG_H : kind == BuildPiece.FURNACE ? BuildPiece.FURN_H : BuildPiece.CHEST_H;
         Hit h = raycast(level, p, REACH);
         if (h == null || h.ent == null || !h.ent.kind().isSlab() || h.face != Direction.UP) {
             return null;

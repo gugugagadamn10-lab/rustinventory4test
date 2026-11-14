@@ -27,6 +27,9 @@ public final class RespawnKit {
         if (e.isEndConquered() || !(e.getEntity() instanceof ServerPlayer p)) {
             return;
         }
+        if (BagNet.respawnAtBag(p)) {
+            return; // a sleeping bag was chosen: no random spawn, no starter kit
+        }
         double[] pt = POINTS[p.getRandom().nextInt(POINTS.length)];
         p.teleportTo(pt[0], pt[1], pt[2]);
         p.fallDistance = 0.0F;

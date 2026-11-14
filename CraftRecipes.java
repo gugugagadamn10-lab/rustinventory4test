@@ -102,6 +102,7 @@ public final class CraftRecipes {
         add(Cat.BUILD, "rustinventory:code_lock", 1, i("minecraft:iron_ingot", 100));
         add(Cat.BUILD, "rustinventory:chest", 1, i(WOOD, 250));
         add(Cat.BUILD, "rustinventory:ladder", 1, i(WOOD, 300));
+        add(Cat.BUILD, "rustinventory:sleeping_bag", 1, i(CLOTH, 30));
         add(Cat.BUILD, "rustinventory:furnace", 1, i(FUEL, 50), i(COBBLE, 250), i(WOOD, 200));
         add(Cat.BUILD, "jeg:scrap_workbench", 1, i("jeg:scrap", 50), i("minecraft:iron_ingot", 125), i(WOOD, 500));
         add(Cat.BUILD, "minecraft:chest", 1, i(WOOD, 250), i("minecraft:iron_ingot", 50));

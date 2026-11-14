@@ -143,5 +143,11 @@
   "gui.rustinventory.split": "РАЗДЕЛЕНИЕ",
   "gui.rustinventory.split.hint": "Перетяните иконку в пустой слот",
   "item.minecraft.dragon_breath": "Медицинский шприц",
-  "block.rustinventory.elite_crate": "Элитный ящик"
+  "block.rustinventory.elite_crate": "Элитный ящик",
+  "item.rustinventory.sleeping_bag": "Спальный мешок",
+  "build.rustinventory.piece.sleeping_bag": "Спальный мешок",
+  "gui.rustinventory.bag.rename": "ПЕРЕИМЕНОВАТЬ СПАЛЬНИК",
+  "gui.rustinventory.bag.cancel": "ОТМЕНА",
+  "gui.rustinventory.bag.confirm": "Изменить имя",
+  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ"
 }

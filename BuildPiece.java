@@ -28,7 +28,9 @@ public enum BuildPiece {
     /** wall with a wide (2 blocks) doorway */
     DOUBLE_DOORWAY("double_doorway", 50),
     /** furnace: stands on a foundation / ceiling plate like the large box, smelts ore */
-    FURNACE("furnace", 0);
+    FURNACE("furnace", 0),
+    /** sleeping bag: lies on a foundation / ceiling plate or on a grass block, the player can respawn on it */
+    SLEEPING_BAG("sleeping_bag", 0);
 
     /** the building plan, in the order of its wheel (the ordinals are stored in the world, so new pieces go last) */
     private static final BuildPiece[] PLAN = {FOUNDATION, WALL, DOORWAY, FLOOR, STAIRS, WINDOW, DOUBLE_DOORWAY};
@@ -60,6 +62,10 @@ public enum BuildPiece {
     public static final double FURN_HX = 0.6D;
     public static final double FURN_HZ = 0.75D;
     public static final double FURN_H = 1.875D;
+    /** sleeping bag: half sizes (x width, z length) and height (the model is 17 x 34.6 px, 3 px thick) */
+    public static final double BAG_HX = 0.53D;
+    public static final double BAG_HZ = 1.08D;
+    public static final double BAG_H = 0.1875D;
     /** ladder: half thickness (rails are 2 px), half width, and the gap to the wall it hangs on */
     public static final double LADDER_HT = 0.0625D;
     public static final double LADDER_HW = 0.35D;
@@ -89,6 +95,7 @@ public enum BuildPiece {
             case CHEST -> "Большой деревянный сундук";
             case LADDER -> "Настенная лестница";
             case FURNACE -> "Печь";
+            case SLEEPING_BAG -> "Спальный мешок";
         };
     }
 
@@ -116,6 +123,7 @@ public enum BuildPiece {
             case CHEST -> CHEST_H;
             case LADDER -> 2.0D;
             case FURNACE -> FURN_H;
+            case SLEEPING_BAG -> BAG_H;
         };
     }
 
@@ -161,6 +169,7 @@ public enum BuildPiece {
             case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case CHEST -> l.add(box(-CHEST_HX, 0, -CHEST_HZ, CHEST_HX, CHEST_H, CHEST_HZ));
             case FURNACE -> l.add(box(-FURN_HX, 0, -FURN_HZ, FURN_HX, FURN_H, FURN_HZ));
+            case SLEEPING_BAG -> l.add(box(-BAG_HX, 0, -BAG_HZ, BAG_HX, BAG_H, BAG_HZ));
             // local +x is the side the ladder faces (away from the wall)
             case LADDER -> l.add(box(-LADDER_HT, 0, -LADDER_HW, LADDER_HT, 2.0, LADDER_HW));
             case STAIRS -> {

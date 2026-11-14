@@ -54,6 +54,8 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.ladder", "Настенная лестница"));
     public static final RegistryObject<Item> FURNACE_ITEM = ITEMS.register("furnace",
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.furnace", "Печь"));
+    public static final RegistryObject<Item> BAG_ITEM = ITEMS.register("sleeping_bag",
+            () -> new NamedItem(new Item.Properties().stacksTo(5), "item.rustinventory.sleeping_bag", "Спальный мешок"));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister
             .create(ForgeRegistries.MENU_TYPES, RustInventoryMod.MODID);
     public static final RegistryObject<net.minecraft.world.inventory.MenuType<FurnaceMenu>> FURNACE_MENU = MENUS
@@ -155,6 +157,7 @@ public final class BuildSystem {
             e.accept(CHEST_ITEM);
             e.accept(LADDER_ITEM);
             e.accept(FURNACE_ITEM);
+            e.accept(BAG_ITEM);
         }
     }
 
@@ -255,6 +258,7 @@ public final class BuildSystem {
             case 9 -> placeChest(p, hand);
             case 10 -> placeLadder(p, hand);
             case 11 -> placeFurnace(p, hand);
+            case 12 -> placeBag(p, hand);
             default -> {
             }
         }
@@ -305,7 +309,8 @@ public final class BuildSystem {
         float hp = m.hp();
         int mode = hammer.hasTag() ? hammer.getTag().getInt("Mode") : ROTATE;
         Vec3 c = m.getBoundingBox().getCenter();
-        if ((kind == BuildPiece.CHEST || kind == BuildPiece.LADDER || kind == BuildPiece.FURNACE) && mode != DEMOLISH) {
+        if ((kind == BuildPiece.CHEST || kind == BuildPiece.LADDER || kind == BuildPiece.FURNACE
+                || kind == BuildPiece.SLEEPING_BAG) && mode != DEMOLISH) {
             say(p, "Это нельзя повернуть или улучшить.");
             return;
         }
@@ -332,6 +337,9 @@ public final class BuildSystem {
             }
             if (kind == BuildPiece.FURNACE && !p.getAbilities().instabuild) {
                 giveBack(p, new ItemStack(FURNACE_ITEM.get()));
+            }
+            if (kind == BuildPiece.SLEEPING_BAG && !p.getAbilities().instabuild) {
+                giveBack(p, new ItemStack(BAG_ITEM.get()));
             }
             for (BuildPieceEntity g : group) {
                 g.discard();
@@ -440,6 +448,10 @@ public final class BuildSystem {
             openFurnace(p, ch.ent);
             return;
         }
+        if (ch != null && ch.ent != null && ch.ent.kind() == BuildPiece.SLEEPING_BAG) {
+            BagNet.openRename(p, ch.ent);
+            return;
+        }
         BuildPieceEntity d = aimedDoor(p);
         if (d == null) {
             return;
@@ -473,6 +485,35 @@ public final class BuildSystem {
                 });
         p.level().playSound(null, f.getX(), f.getY() + 0.8D, f.getZ(), SoundEvents.IRON_TRAPDOOR_OPEN,
                 SoundSource.BLOCKS, 0.5F, 0.7F);
+    }
+
+    /** right click with the sleeping bag in the hand: lay it on a plate or a grass block (5 bags per player) */
+    private static void placeBag(ServerPlayer p, ItemStack hand) {
+        if (!hand.is(BAG_ITEM.get()) || p.getServer() == null) {
+            return;
+        }
+        BagRegistry reg = BagRegistry.get(p.getServer());
+        if (reg.count(p.getUUID()) >= BagRegistry.MAX) {
+            say(p, "Можно поставить не больше " + BagRegistry.MAX + " спальных мешков.");
+            return;
+        }
+        Level level = p.level();
+        BuildLogic.Target t = BuildLogic.computeBag(level, p);
+        if (t == null) {
+            say(p, "Спальный мешок кладут на фундамент, перекрытие или блок травы.");
+            return;
+        }
+        if (!t.fits) {
+            say(p, "Здесь не получится: мешает блок или постройка.");
+            return;
+        }
+        long group = BuildLogic.spawn(level, BuildPiece.SLEEPING_BAG, t.cx, t.y, t.cz, t.rot, p.getUUID());
+        reg.add(new BagRegistry.Bag(group, p.getUUID(), level.dimension().location().toString(), t.cx, t.y, t.cz,
+                "Спальный мешок " + (reg.count(p.getUUID()) + 1)));
+        if (!p.getAbilities().instabuild) {
+            hand.shrink(1);
+        }
+        level.playSound(null, t.cx, t.y, t.cz, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
     }
 
     /** right click with the furnace in the hand: put it on the plate you aim at */

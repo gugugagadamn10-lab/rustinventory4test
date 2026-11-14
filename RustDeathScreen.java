@@ -30,6 +30,10 @@ public class RustDeathScreen extends Screen {
     private static final int BTN_HOVER = 0xFF3A4220;
     private static final int BTN_TEXT = 0xFFB4D03C;
     private static final int BAR_H = 36;
+    private static final int BAR_B = 54;
+    private static final int[] BAG_COLORS = {0xFFB5522F, 0xFF6F7F2A, 0xFF3B7CB8, 0xFFB5522F, 0xFF6F7F2A};
+    private static final net.minecraft.resources.ResourceLocation BAG_ICON =
+            new net.minecraft.resources.ResourceLocation(RustInventoryMod.MODID, "textures/item/icon_sleeping_bag.png");
 
     private final String killer;
     private final String alive;
@@ -70,14 +74,49 @@ public class RustDeathScreen extends Screen {
 
     @Override
     protected void init() {
-        this.btnW = this.font.width("ВОЗРОЖДЕНИЕ »") + 30;
+        this.btnW = this.font.width("СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ") + 30;
         this.btnX = this.width - this.btnW - 20;
-        this.btnY = this.height - BAR_H + 6;
+        this.btnY = this.height - BAR_B + 15;
     }
 
     @Override
     public void tick() {
         this.delay++;
+    }
+
+    private int bagCount() {
+        return Math.min(BagRegistry.MAX, BagClient.list().size());
+    }
+
+    private int bagW() {
+        int n = Math.max(1, bagCount());
+        int avail = this.btnX - 20 - 16;
+        return Math.max(60, Math.min(150, (avail - (n - 1) * 6) / n));
+    }
+
+    private int bagX(int i) {
+        return 16 + i * (bagW() + 6);
+    }
+
+    private int bagY() {
+        return this.height - BAR_B + 10;
+    }
+
+    private int bagAt(double mx, double my) {
+        for (int i = 0; i < bagCount(); i++) {
+            if (mx >= bagX(i) && mx < bagX(i) + bagW() && my >= bagY() && my < bagY() + 34) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void respawn(long bagId) {
+        BagNet.CH.sendToServer(new BagNet.ChooseMsg(bagId));
+        if (this.minecraft != null && this.minecraft.player != null) {
+            this.minecraft.player.respawn();
+            this.minecraft.setScreen(null);
+        }
     }
 
     private boolean overBtn(double mx, double my) {
@@ -98,7 +137,7 @@ public class RustDeathScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         g.fill(0, 0, this.width, this.height, BG);
         g.fill(0, 0, this.width, BAR_H, BAR);
-        g.fill(0, this.height - BAR_H, this.width, this.height, BAR);
+        g.fill(0, this.height - BAR_B, this.width, this.height, BAR);
 
         g.pose().pushPose();
         g.pose().translate(24.0F, 11.0F, 0.0F);
@@ -118,16 +157,62 @@ public class RustDeathScreen extends Screen {
         boolean ready = delay >= 20;
         boolean over = ready && overBtn(mx, my);
         g.fill(btnX, btnY, btnX + btnW, btnY + btnH, over ? BTN_HOVER : BTN);
-        g.drawString(this.font, "ВОЗРОЖДЕНИЕ »", btnX + (btnW - this.font.width("ВОЗРОЖДЕНИЕ »")) / 2, btnY + 8,
+        String rnd = Component.translatableWithFallback("gui.rustinventory.respawn.random", "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ")
+                .getString();
+        g.drawString(this.font, rnd, btnX + (btnW - this.font.width(rnd)) / 2, btnY + 8,
                 ready ? BTN_TEXT : 0xFF6A7040, true);
+
+        // sleeping bags: respawn on one of them
+        java.util.List<BagNet.Entry> bags = BagClient.list();
+        for (int i = 0; i < bagCount(); i++) {
+            BagNet.Entry b = bags.get(i);
+            int sec = BagClient.secondsLeft(b);
+            int bx = bagX(i);
+            int by = bagY();
+            int bw = bagW();
+            boolean usable = ready && sec <= 0;
+            boolean hov = usable && mx >= bx && mx < bx + bw && my >= by && my < by + 34;
+            int col = BAG_COLORS[i % BAG_COLORS.length];
+            if (sec > 0) {
+                col = 0xFF4A4A44;
+            } else if (hov) {
+                col = lighter(col);
+            }
+            g.fill(bx, by, bx + bw, by + 34, col);
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 0.0F);
+            g.blit(BAG_ICON, bx + 4, by + 5, 24, 24, 0.0F, 0.0F, 128, 128, 128, 128);
+            g.pose().popPose();
+            String shown = this.font.plainSubstrByWidth(b.name().toUpperCase(), bw - 38);
+            g.drawString(this.font, shown, bx + 32, by + (sec > 0 ? 8 : 13), sec > 0 ? 0xFFA0A098 : 0xFFFFFFFF, true);
+            if (sec > 0) {
+                g.drawString(this.font, sec + " с", bx + 32, by + 19, 0xFFD8B04A, false);
+            }
+        }
+    }
+
+    private static int lighter(int c) {
+        int r = Math.min(255, ((c >> 16) & 255) + 30);
+        int g = Math.min(255, ((c >> 8) & 255) + 30);
+        int b = Math.min(255, (c & 255) + 30);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && delay >= 20 && overBtn(mx, my) && this.minecraft != null && this.minecraft.player != null) {
-            this.minecraft.player.respawn();
-            this.minecraft.setScreen(null);
-            return true;
+        if (button == 0 && delay >= 20) {
+            int bi = bagAt(mx, my);
+            if (bi >= 0) {
+                BagNet.Entry b = BagClient.list().get(bi);
+                if (BagClient.secondsLeft(b) <= 0) {
+                    respawn(b.id());
+                }
+                return true;
+            }
+            if (overBtn(mx, my)) {
+                respawn(0L);
+                return true;
+            }
         }
         return super.mouseClicked(mx, my, button);
     }

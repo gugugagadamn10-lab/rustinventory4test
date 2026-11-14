@@ -215,6 +215,11 @@ public class BuildPieceEntity extends Entity {
 
     @Override
     public void remove(Entity.RemovalReason reason) {
+        // a sleeping bag that is destroyed / demolished disappears from the list of its owner
+        if (this.ready && this.kind() == BuildPiece.SLEEPING_BAG && reason.shouldDestroy()
+                && !this.level().isClientSide && this.level().getServer() != null) {
+            BagRegistry.get(this.level().getServer()).remove(this.group());
+        }
         // a destroyed / demolished box leaves a loot bag with what it holds (30 minutes) (unloading a chunk does not)
         net.minecraft.world.SimpleContainer left = this.ready ? this.leftovers() : null;
         if (left != null && reason.shouldDestroy() && !this.level().isClientSide && !left.isEmpty()) {
@@ -450,7 +455,7 @@ public class BuildPieceEntity extends Entity {
     @Override
     public boolean canBeCollidedWith() {
         // a ladder is climbed, not walked into
-        return this.kind() != BuildPiece.LADDER;
+        return this.kind() != BuildPiece.LADDER && this.kind() != BuildPiece.SLEEPING_BAG;
     }
 
     @Override

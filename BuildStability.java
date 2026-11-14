@@ -64,7 +64,8 @@ public final class BuildStability {
         AABB area = new AABB(center, center).inflate(RADIUS);
         List<BuildPieceEntity> chests = new ArrayList<>();
         for (BuildPieceEntity e : level.getEntitiesOfClass(BuildPieceEntity.class, area)) {
-            if (e.kind() == BuildPiece.CHEST || e.kind() == BuildPiece.LADDER || e.kind() == BuildPiece.FURNACE) {
+            if (e.kind() == BuildPiece.CHEST || e.kind() == BuildPiece.LADDER || e.kind() == BuildPiece.FURNACE
+                    || e.kind() == BuildPiece.SLEEPING_BAG) {
                 chests.add(e);
                 continue;
             }
@@ -158,12 +159,18 @@ public final class BuildStability {
                 }
             }
             for (BuildPieceEntity s : all) {
-                if ((ch.kind() == BuildPiece.CHEST || ch.kind() == BuildPiece.FURNACE) && s.kind().isSlab() && stable.contains(s.group()) && !s.isRemoved()
+                if ((ch.kind() == BuildPiece.CHEST || ch.kind() == BuildPiece.FURNACE
+                        || ch.kind() == BuildPiece.SLEEPING_BAG) && s.kind().isSlab() && stable.contains(s.group()) && !s.isRemoved()
                         && near(s.anchorY() + s.kind().slab(), ch.getY())
                         && Math.abs(ch.getX() - s.anchorX()) <= 1.6D && Math.abs(ch.getZ() - s.anchorZ()) <= 1.6D) {
                     ok = true;
                     break;
                 }
+            }
+            if (!ok && ch.kind() == BuildPiece.SLEEPING_BAG) {
+                // a bag on the ground stays while the block under it is there
+                net.minecraft.core.BlockPos gp = net.minecraft.core.BlockPos.containing(ch.getX(), ch.getY() - 0.05D, ch.getZ());
+                ok = level.getBlockState(gp).isFaceSturdy(level, gp, net.minecraft.core.Direction.UP);
             }
             if (!ok) {
                 Vec3 c = ch.getBoundingBox().getCenter();

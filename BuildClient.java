@@ -122,6 +122,7 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.CODE_LOCK);
             e.register(BuildPieceRenderer.CHEST);
             e.register(BuildPieceRenderer.FURNACE);
+            e.register(BuildPieceRenderer.SLEEPING_BAG);
             e.register(LootBagRenderer.MODEL);
             e.register(BuildPieceRenderer.LADDER);
         }
@@ -154,6 +155,9 @@ public final class BuildClient {
             } else if (hand.is(BuildSystem.FURNACE_ITEM.get())) {
                 affordable = true;
                 target = BuildLogic.computeFurnace(mc.level, mc.player);
+            } else if (hand.is(BuildSystem.BAG_ITEM.get())) {
+                affordable = true;
+                target = BuildLogic.computeBag(mc.level, mc.player);
             } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isC4(hand)) {
                 double reach = hand.is(BuildSystem.HAMMER.get()) ? BuildSystem.HAMMER_REACH : BuildSystem.C4_REACH;
                 BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, reach);
@@ -176,14 +180,14 @@ public final class BuildClient {
             boolean c4 = BuildSystem.isC4(hand);
             if (e.isUseItem() && mc.screen == null
                     && (hand.is(BuildSystem.CHEST_ITEM.get()) || hand.is(BuildSystem.LADDER_ITEM.get())
-                            || hand.is(BuildSystem.FURNACE_ITEM.get()))) {
+                            || hand.is(BuildSystem.FURNACE_ITEM.get()) || hand.is(BuildSystem.BAG_ITEM.get()))) {
                 e.setCanceled(true);
                 e.setSwingHand(false);
                 long now = System.currentTimeMillis();
                 if (now - lastDoorClick > 350L) {
                     lastDoorClick = now;
                     BuildSystem.CH.sendToServer(new BuildSystem.Msg(hand.is(BuildSystem.LADDER_ITEM.get()) ? 10
-                            : (hand.is(BuildSystem.FURNACE_ITEM.get()) ? 11 : 9), 0));
+                            : (hand.is(BuildSystem.FURNACE_ITEM.get()) ? 11 : (hand.is(BuildSystem.BAG_ITEM.get()) ? 12 : 9)), 0));
                 }
                 return;
             }
@@ -347,7 +351,8 @@ public final class BuildClient {
             }
             BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, BuildSystem.DOOR_REACH);
             if (h != null && h.ent != null
-                    && (h.ent.kind() == BuildPiece.CHEST || h.ent.kind() == BuildPiece.FURNACE)) {
+                    && (h.ent.kind() == BuildPiece.CHEST || h.ent.kind() == BuildPiece.FURNACE
+                            || h.ent.kind() == BuildPiece.SLEEPING_BAG)) {
                 drawOpenPrompt(e, mc);
                 return;
             }

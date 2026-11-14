@@ -38,6 +38,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
     public static final ResourceLocation CHEST = new ResourceLocation(RustInventoryMod.MODID, "build/chest");
     public static final ResourceLocation FURNACE = new ResourceLocation(RustInventoryMod.MODID, "build/furnace");
+    public static final ResourceLocation SLEEPING_BAG = new ResourceLocation(RustInventoryMod.MODID, "build/sleeping_bag");
     public static final ResourceLocation LADDER = new ResourceLocation(RustInventoryMod.MODID, "build/ladder");
     private static final ResourceLocation[] TIER_TEX = {
             new ResourceLocation("minecraft", "block/spruce_planks"),
@@ -73,6 +74,10 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         if (e.kind() == BuildPiece.FURNACE) {
             renderFurnace(e, ps, buf, light);
+            return;
+        }
+        if (e.kind() == BuildPiece.SLEEPING_BAG) {
+            renderBag(e, ps, buf, light);
             return;
         }
         ResourceLocation modelId = null;
@@ -188,6 +193,22 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
         ps.translate(-8.0D / 16.0D, 0.0D, -9.84D / 16.0D);
         Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, l,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        ps.popPose();
+    }
+
+    /** the sleeping bag model is 17 x 34.6 px (x -0.5 .. 16.5, z -2.56 .. 32 px, centre 8 / 14.72 px), 3 px thick */
+    private static void renderBag(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
+        var mm = Minecraft.getInstance().getModelManager();
+        BakedModel m = mm.getModel(SLEEPING_BAG);
+        if (m == mm.getMissingModel()) {
+            return;
+        }
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
+        ps.translate(-8.0D / 16.0D, 0.0D, -14.72D / 16.0D);
+        Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, light,
                 OverlayTexture.NO_OVERLAY, ps, vc);
         ps.popPose();
     }

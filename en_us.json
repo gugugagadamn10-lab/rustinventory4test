@@ -143,5 +143,11 @@
   "gui.rustinventory.split": "SPLIT",
   "gui.rustinventory.split.hint": "Drag the icon into an empty slot",
   "item.minecraft.dragon_breath": "Medical Syringe",
-  "block.rustinventory.elite_crate": "Elite Crate"
+  "block.rustinventory.elite_crate": "Elite Crate",
+  "item.rustinventory.sleeping_bag": "Sleeping Bag",
+  "build.rustinventory.piece.sleeping_bag": "Sleeping Bag",
+  "gui.rustinventory.bag.rename": "RENAME SLEEPING BAG",
+  "gui.rustinventory.bag.cancel": "CANCEL",
+  "gui.rustinventory.bag.confirm": "Change Name",
+  "gui.rustinventory.respawn.random": "RANDOM RESPAWN"
 }
