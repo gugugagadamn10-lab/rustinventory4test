@@ -38,11 +38,12 @@ public class RustInventoryScreen extends Screen {
     private static final int RIGHT_W = 130;
     private static final int GAP = 14;
     private static final int W = LEFT_W + GAP + GRID_W + GAP + RIGHT_W;
-    private static final int H = 212;
+    private static final int TOP = 56;
+    private static final int H = 212 + TOP;
 
     private static final int GRID_X = LEFT_W + GAP;
     private static final int RIGHT_X = GRID_X + GRID_W + GAP;
-    private static final int GRID_Y = 42;
+    private static final int GRID_Y = 42 + TOP;
     private static final int BELT_Y = GRID_Y + ROWS * CELL + 10;
     private static final int ARMOR_Y = BELT_Y;
     /** 7 Rust clothing slots: vertical column at the left edge, top to bottom. */
@@ -55,12 +56,12 @@ public class RustInventoryScreen extends Screen {
     private static final String[] RES_IDS = {"projectile", "melee", "bite", "radiation", "cold", "explosion"};
     private static final int RES_SIZE = 18;
     private static final int RES_X = LEFT_W - RES_SIZE - 4;
-    private static final int RES_Y = 34;
+    private static final int RES_Y = 34 + TOP;
     private static final int RES_STEP = 22;
     private static final int BODY_GREEN = 0x5522DD44;
 
-    private static final int SLOT_BG = 0x66B4B4A0;
-    private static final int SLOT_HOVER = 0x99DCDCC8;
+    private static final int SLOT_BG = 0x88484844;
+    private static final int SLOT_HOVER = 0xAA6A6A62;
     private static final int SLOT_BORDER = 0x55000000;
     private static final int PANEL_BG = 0x66000000;
     private static final int BTN = 0xDD4F4F46;
@@ -208,8 +209,8 @@ public class RustInventoryScreen extends Screen {
     }
 
     // ---- split panel (right side, next to the belt) ----
-    private int splitX() { return ox + RIGHT_X; }
-    private int splitY() { return oy + BELT_Y; }
+    private int splitX() { return ox + GRID_X; }
+    private int splitY() { return oy + 46; }
     private int iconX() { return splitX() + SPLIT_W + 6; }
 
     private boolean overSlider(double mx, double my) {
@@ -276,28 +277,26 @@ public class RustInventoryScreen extends Screen {
                 splitAmt = Mth.clamp(splitAmt, 1, sst.getCount());
             }
         }
-        RustFx.tint(g, this.width, this.height, fx);
         int mx = (int) vx(rawMx);
         int my = (int) vy(rawMy);
 
         g.pose().pushPose();
-        float pop = 0.96F + 0.04F * fx;
-        g.pose().translate(this.width / 2.0F, this.height / 2.0F, 0.0F);
-        g.pose().scale(pop, pop, 1.0F);
-        g.pose().translate(-this.width / 2.0F, -this.height / 2.0F, 0.0F);
+        float at = Mth.clamp((nowMs - openedAt) / 220.0F, 0.0F, 1.0F);
+        float ease = 1.0F - (1.0F - at) * (1.0F - at) * (1.0F - at);
+        g.pose().translate(-(1.0F - ease) * 70.0F, 0.0F, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
 
         // player name over the character
-        g.drawString(this.font, this.player.getName(), ox + 4, oy + 2, 0xFFFFFFFF, true);
+        g.drawString(this.font, this.player.getName(), ox + 4, oy + TOP + 2, 0xFFFFFFFF, true);
 
         // character preview (no panel, like Rust)
         InventoryScreen.renderEntityInInventoryFollowsMouse(
-                g, ox + CHAR_X, oy + 160, 70,
-                (float) (ox + CHAR_X) - mx, (float) (oy + 160 - 100) - my, this.player);
+                g, ox + CHAR_X, oy + TOP + 160, 70,
+                0.0F, -30.0F, this.player);
 
         // body segment under the hovered clothing slot / under the mouse: green overlay
         int cx = ox + CHAR_X;
-        int top = oy + 34;
+        int top = oy + TOP + 34;
         WearSlot hw = WearSlot.byMenuIndex(hovered);
         WearSlot.Segment seg = hw != null ? hw.segment() : null;
         if (seg == null && hovered < 0) {
@@ -317,18 +316,19 @@ public class RustInventoryScreen extends Screen {
                 case BODY -> new int[] {-16, 31, 16, 79, -32, 33, -16, 79, 16, 33, 32, 79};
                 case LEGS -> new int[] {-16, 79, 16, 126};
             };
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 200.0F);
             for (int i = 0; i + 3 < r.length; i += 4) {
                 g.fill(cx + r[i], top + r[i + 1], cx + r[i + 2], top + r[i + 3], BODY_GREEN);
             }
+            g.pose().popPose();
         }
         shownSegment = seg;
 
         // protection icons: the projectile row shows the armor of the hovered segment (average when none)
-        g.fill(ox + RES_X - 3, oy + RES_Y - 3, ox + RES_X + RES_SIZE + 3, oy + RES_Y + RES_IDS.length * RES_STEP + 1,
-                PANEL_BG);
         for (int i = 0; i < RES_IDS.length; i++) {
             g.blit(new ResourceLocation(RustInventoryMod.MODID, "textures/gui/dmg_" + RES_IDS[i] + ".png"),
-                    ox + RES_X, oy + RES_Y + i * RES_STEP, RES_SIZE, RES_SIZE, 0.0F, 0.0F, 32, 32, 32, 32);
+                    ox + RES_X, oy + RES_Y + i * RES_STEP, RES_SIZE, RES_SIZE, 0.0F, 0.0F, 20, 20, 20, 20);
         }
         String val = seg != null ? String.valueOf(WearManager.segmentArmor(this.player, seg))
                 : String.valueOf(Math.round(SegmentArmor.average(this.player)));
@@ -337,11 +337,7 @@ public class RustInventoryScreen extends Screen {
 
         // INVENTORY title + grid backdrop
         g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
-                ox + GRID_X, oy + 30, TITLE_COLOR, true);
-        g.fill(ox + GRID_X - 3, oy + GRID_Y - 3, ox + GRID_X + GRID_W + 1, oy + GRID_Y + ROWS * CELL + 1, PANEL_BG);
-        g.fill(ox + GRID_X - 3, oy + BELT_Y - 3, ox + GRID_X + GRID_W + 1, oy + BELT_Y + CELL + 1, PANEL_BG);
-        g.fill(ox - 3, oy + WEAR_Y - 3, ox + WEAR_ORDER.length * CELL + 1, oy + WEAR_Y + CELL + 1, PANEL_BG);
-        g.fill(ox + OFFHAND_X - 3, oy + OFFHAND_Y - 3, ox + OFFHAND_X + CELL + 1, oy + OFFHAND_Y + CELL + 1, PANEL_BG);
+                ox + GRID_X, oy + GRID_Y - 12, TITLE_COLOR, true);
 
         // slots
         hovered = -1;
@@ -359,7 +355,6 @@ public class RustInventoryScreen extends Screen {
             float hv = hoverOf(idx, over);
             boolean isSel = idx >= 36 && idx <= 44 && idx - 36 == selected;
             g.fill(x, y, x + BOX, y + BOX, isSel ? lerpColor(SEL_BLUE, SEL_BLUE_HOVER, hv) : lerpColor(SLOT_BG, SLOT_HOVER, hv));
-            outline(g, x, y, BOX, BOX, SLOT_BORDER);
             if (idx == sel) {
                 outline(g, x, y, BOX, BOX, 0xCCFFFFFF);
             }
@@ -387,7 +382,6 @@ public class RustInventoryScreen extends Screen {
             int qy = oy + GRID_Y;
             g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.craft.quick", "Быстрый крафт").getString().toUpperCase(),
                     qx, qy - 12, TITLE_COLOR, true);
-            g.fill(qx - 3, qy - 3, qx + 4 * CELL + 1, qy + ROWS * CELL + 1, PANEL_BG);
             List<CraftRecipes.Recipe> ql = quickList();
             for (int k = 0; k < ql.size() && k < 20; k++) {
                 int x = qx + (k % 4) * CELL;
@@ -397,7 +391,6 @@ public class RustInventoryScreen extends Screen {
                     quickHover = ql.get(k);
                 }
                 g.fill(x, y, x + BOX, y + BOX, lerpColor(SLOT_BG, SLOT_HOVER, hoverOf(1000 + k, over)));
-                outline(g, x, y, BOX, BOX, SLOT_BORDER);
                 g.renderItem(ql.get(k).stack(), x + 3, y + 3);
             }
         }
@@ -410,7 +403,6 @@ public class RustInventoryScreen extends Screen {
             int py = splitY();
             g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.split", "РАЗДЕЛЕНИЕ")
                     .getString().toUpperCase() + "  " + splitAmt, px, py - 12, TITLE_COLOR, true);
-            g.fill(px - 3, py - 3, iconX() + BOX + 3, py + BOX + 3, PANEL_BG);
             int ty = py + BOX / 2;
             g.fill(px, ty - 2, px + SPLIT_W, ty + 2, 0x99000000);
             int fillW = sst.getCount() <= 1 ? 0 : Math.round((splitAmt - 1) * (float) SPLIT_W / (sst.getCount() - 1));
@@ -419,7 +411,6 @@ public class RustInventoryScreen extends Screen {
             overIcon = overSplitIcon(mx, my);
             int ix = iconX();
             g.fill(ix, py, ix + BOX, py + BOX, lerpColor(SLOT_BG, SLOT_HOVER, hoverOf(2000, overIcon)));
-            outline(g, ix, py, BOX, BOX, SLOT_BORDER);
             ItemStack shown = sst.copy();
             shown.setCount(splitAmt);
             g.renderItem(shown, ix + 3, py + 3);

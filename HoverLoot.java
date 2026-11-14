@@ -54,7 +54,7 @@ public class HoverLoot {
             progress = 0.0F;
             return;
         }
-        float p = (now - headStart) / (float) Math.max(50, ClientConfig.HOVER_MS.get());
+        float p = (now - headStart) / (float) 200;
         if (p >= 1.0F) {
             int head = queue.pollFirst();
             recent.put(head, now);
