@@ -18,7 +18,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public class LootCrateBE extends BlockEntity {
     public static final int RESPAWN_TICKS = 5 * 60 * 20;
     public static final int MILITARY_RESPAWN = 7 * 60 * 20;
-    public static final int ELITE_RESPAWN = 10 * 60 * 20;
+    public static final int ELITE_RESPAWN = 15 * 60 * 20;
     /** elite crate loot: {id, min, max, chance %}; scrap is always there, then entries are tried in random order */
     private static final Object[][] ELITE = {
             {"jeg:tech_trash", 2, 9, 28}, {"rustinventory:metal_pipe", 5, 15, 28}, {"jeg:gunmetal_ingot", 15, 70, 28},
@@ -75,26 +75,50 @@ public class LootCrateBE extends BlockEntity {
     private void fillElite() {
         RandomSource r = level.random;
         List<ItemStack> loot = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
         loot.add(stack("jeg:scrap", 25));
+        used.add("jeg:scrap");
         List<Object[]> list = new ArrayList<>(List.of(ELITE));
         Collections.shuffle(list, new java.util.Random(r.nextLong()));
+        // first pass: every entry is tried with its own chance
         for (Object[] o : list) {
             if (loot.size() >= 5) break;
             if (r.nextInt(100) >= (Integer) o[3]) continue;
-            int min = (Integer) o[1];
-            int max = (Integer) o[2];
-            ItemStack st = stack((String) o[0], min + r.nextInt(max - min + 1));
-            if (st.isEmpty()) continue;
-            if (o[0].equals("minecraft:magma_cream")) {
-                st.setHoverName(net.minecraft.network.chat.Component.literal("Топливо низкого качества")
-                        .withStyle(s -> s.withItalic(false)));
+            addElite(loot, used, o, r);
+        }
+        // not full yet: fill the rest by weight (the chances are the weights), always 5 slots
+        int guard = 0;
+        while (loot.size() < 5 && guard++ < 200) {
+            int total = 0;
+            for (Object[] o : ELITE) if (!used.contains(o[0])) total += (Integer) o[3];
+            if (total <= 0) break;
+            int roll = r.nextInt(total);
+            for (Object[] o : ELITE) {
+                if (used.contains(o[0])) continue;
+                roll -= (Integer) o[3];
+                if (roll < 0) {
+                    addElite(loot, used, o, r);
+                    break;
+                }
             }
-            loot.add(st);
         }
         int slot = 0;
         for (ItemStack st : loot) {
             if (!st.isEmpty() && slot < 5) inv.setItem(slot++, st);
         }
+    }
+
+    private void addElite(List<ItemStack> loot, java.util.Set<String> used, Object[] o, RandomSource r) {
+        int min = (Integer) o[1];
+        int max = (Integer) o[2];
+        used.add((String) o[0]);
+        ItemStack st = stack((String) o[0], min + r.nextInt(max - min + 1));
+        if (st.isEmpty()) return;
+        if (o[0].equals("minecraft:magma_cream")) {
+            st.setHoverName(net.minecraft.network.chat.Component.literal("Топливо низкого качества")
+                    .withStyle(s -> s.withItalic(false)));
+        }
+        loot.add(st);
     }
 
     private void fillMilitary() {
