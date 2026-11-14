@@ -141,5 +141,7 @@
   "gui.rustinventory.furnace.contents": "Contents",
   "gui.rustinventory.furnace.controls": "Controls",
   "gui.rustinventory.split": "SPLIT",
-  "gui.rustinventory.split.hint": "Drag the icon into an empty slot"
+  "gui.rustinventory.split.hint": "Drag the icon into an empty slot",
+  "item.minecraft.dragon_breath": "Medical Syringe",
+  "block.rustinventory.elite_crate": "Elite Crate"
 }

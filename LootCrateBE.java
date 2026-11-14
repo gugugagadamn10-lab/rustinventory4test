@@ -18,11 +18,27 @@ import net.minecraftforge.registries.ForgeRegistries;
 public class LootCrateBE extends BlockEntity {
     public static final int RESPAWN_TICKS = 5 * 60 * 20;
     public static final int MILITARY_RESPAWN = 7 * 60 * 20;
+    public static final int ELITE_RESPAWN = 10 * 60 * 20;
+    /** elite crate loot: {id, min, max, chance %}; scrap is always there, then entries are tried in random order */
+    private static final Object[][] ELITE = {
+            {"jeg:tech_trash", 2, 9, 28}, {"rustinventory:metal_pipe", 5, 15, 28}, {"jeg:gunmetal_ingot", 15, 70, 28},
+            {"rustinventory:rifle_body", 1, 3, 23}, {"jeg:pistol_ammo", 15, 48, 10}, {"jeg:rifle_ammo", 8, 50, 7},
+            {"jeg:double_barrel_shotgun", 1, 1, 7}, {"jeg:grenade", 1, 6, 7}, {"jeg:semi_auto_pistol", 1, 2, 7},
+            {"minecraft:magma_cream", 35, 35, 7}, {"jeg:assault_rifle", 1, 1, 4}, {"jeg:bolt_action_rifle", 1, 1, 4},
+            {"jeg:dummy_tommy", 1, 1, 3}, {"jeg:custom_smg", 1, 1, 3}, {"rustinventory:metal_chestplate", 1, 2, 2},
+            {"jeg:silencer", 1, 2, 2}, {"jeg:explosive_charge", 1, 2, 2}, {"jeg:combat_pistol", 1, 1, 2},
+            {"jeg:laser_pointer", 1, 2, 2}, {"rustinventory:metal_mask", 1, 2, 2}, {"jeg:combat_scope", 1, 2, 2},
+            {"jeg:semi_auto_rifle", 1, 2, 2}, {"jeg:telescopic_sight", 1, 1, 1}, {"jeg:pump_shotgun", 1, 2, 1},
+            {"jeg:holographic_sight", 1, 2, 1}, {"jeg:rocket_launcher", 1, 1, 1},
+            {"jeg:rusty_striker", 1, 1, 1}, {"minecraft:netherite_pickaxe", 1, 1, 1}};
     private static final String[] COMPONENTS = {"metal_pipe", "gears", "metal_spring", "sheet_metal", "tarp", "road_signs"};
     /** {item id, count, weight} */
     private static final Object[][] ITEMS = {
             {"jeg:scrap", 5, 100}, {"jeg:revolver", 1, 3}, {"minecraft:iron_pickaxe", 1, 30}, {"minecraft:iron_axe", 1, 30},
-            {"jeg:compound_bow", 1, 10}, {"jeg:double_barrel_shotgun", 1, 5}, {"jeg:waterpipe_shotgun", 1, 7}};
+            {"jeg:compound_bow", 1, 10}, {"jeg:double_barrel_shotgun", 1, 5}, {"jeg:waterpipe_shotgun", 1, 7},
+            {"rustinventory:tshirt", 1, 20}, {"rustinventory:rioter_helmet", 1, 8}};
+    private static final String[] HEAVY = {"rustinventory:heavy_helmet", "rustinventory:heavy_chestplate",
+            "rustinventory:heavy_leggings"};
 
     public final SimpleContainer inv = new SimpleContainer(5) {
         @Override
@@ -38,8 +54,47 @@ public class LootCrateBE extends BlockEntity {
         super(BoatRegistry.CRATE_BE.get(), pos, state);
     }
 
+    /** factory used by the elite crate block entity type */
+    static LootCrateBE new0(BlockPos pos, BlockState state) {
+        return new LootCrateBE(EliteCrate.BE.get(), pos, state);
+    }
+
+    /** for crates that have their own block entity type (the elite crate) */
+    public LootCrateBE(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
     private boolean military() {
         return getBlockState().getBlock() instanceof MilitaryCrateBlock;
+    }
+
+    private boolean elite() {
+        return getBlockState().getBlock() instanceof EliteCrateBlock;
+    }
+
+    private void fillElite() {
+        RandomSource r = level.random;
+        List<ItemStack> loot = new ArrayList<>();
+        loot.add(stack("jeg:scrap", 25));
+        List<Object[]> list = new ArrayList<>(List.of(ELITE));
+        Collections.shuffle(list, new java.util.Random(r.nextLong()));
+        for (Object[] o : list) {
+            if (loot.size() >= 5) break;
+            if (r.nextInt(100) >= (Integer) o[3]) continue;
+            int min = (Integer) o[1];
+            int max = (Integer) o[2];
+            ItemStack st = stack((String) o[0], min + r.nextInt(max - min + 1));
+            if (st.isEmpty()) continue;
+            if (o[0].equals("minecraft:magma_cream")) {
+                st.setHoverName(net.minecraft.network.chat.Component.literal("Топливо низкого качества")
+                        .withStyle(s -> s.withItalic(false)));
+            }
+            loot.add(st);
+        }
+        int slot = 0;
+        for (ItemStack st : loot) {
+            if (!st.isEmpty() && slot < 5) inv.setItem(slot++, st);
+        }
     }
 
     private void fillMilitary() {
@@ -50,14 +105,18 @@ public class LootCrateBE extends BlockEntity {
             // {id, weight}; "chainsaw" also gives 50 low quality fuel
             Object[][] pool = {{"jeg:dummy_tommy", 3}, {"jeg:semi_auto_rifle", 2}, {"jeg:semi_auto_pistol", 5}, {"jeg:pump_shotgun", 6},
                     {"jeg:custom_smg", 4}, {"jeg:rocket_launcher", 3}, {"jeg:chainsaw", 3}, {"rustinventory:metal_kilt", 6},
-                    {"rustinventory:coffee_helmet", 8}, {"rustinventory:roadsign_jacket", 7}, {"rustinventory:metal_boots", 10}};
+                    {"rustinventory:coffee_helmet", 8}, {"rustinventory:roadsign_jacket", 7}, {"rustinventory:metal_boots", 10},
+                    {"jeg:holographic_sight", 5}, {"minecraft:dragon_breath", 8}, {"heavy_random", 2},
+                    {"rustinventory:roadsign_gloves", 8}, {"rustinventory:hoodie", 8}};
             int total = 0;
             for (Object[] o : pool) total += (Integer) o[1];
             int roll = r.nextInt(total);
             for (Object[] o : pool) {
                 roll -= (Integer) o[1];
                 if (roll < 0) {
-                    ItemStack st = stack((String) o[0], 1);
+                    String id = (String) o[0];
+                    if (id.equals("heavy_random")) id = HEAVY[r.nextInt(HEAVY.length)]; // one bulletproof piece
+                    ItemStack st = stack(id, 1);
                     if (!st.isEmpty()) loot.add(st);
                     if (o[0].equals("jeg:chainsaw")) {
                         ItemStack fuel = new ItemStack(Items.MAGMA_CREAM, 50);
@@ -88,7 +147,7 @@ public class LootCrateBE extends BlockEntity {
 
     private void onInvChanged() {
         if (level == null || level.isClientSide || !active() || !inv.isEmpty()) return;
-        respawnAt = level.getGameTime() + (military() ? MILITARY_RESPAWN : RESPAWN_TICKS);
+        respawnAt = level.getGameTime() + (elite() ? ELITE_RESPAWN : military() ? MILITARY_RESPAWN : RESPAWN_TICKS);
         level.setBlock(worldPosition, getBlockState().setValue(LootCrateBlock.ACTIVE, false), 3);
     }
 
@@ -108,6 +167,10 @@ public class LootCrateBE extends BlockEntity {
     }
 
     private void fill() {
+        if (elite()) {
+            fillElite();
+            return;
+        }
         if (military()) {
             fillMilitary();
             return;

@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.37.0'
+version = '1.39.0'
 group = 'com.rustinv'
 
 base {
@@ -236,5 +236,24 @@ processResources {
         include 'military_model_item.json'
         into 'assets/rustinventory/models/item'
         rename { 'military_crate.json' }
+    }
+    from('.') {
+        include 'elite_crate.png'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'elite_blockstate.json'
+        into 'assets/rustinventory/blockstates'
+        rename { 'elite_crate.json' }
+    }
+    from('.') {
+        include 'elite_model_block.json'
+        into 'assets/rustinventory/models/block'
+        rename { 'elite_crate.json' }
+    }
+    from('.') {
+        include 'elite_model_item.json'
+        into 'assets/rustinventory/models/item'
+        rename { 'elite_crate.json' }
     }
 }

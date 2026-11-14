@@ -141,5 +141,7 @@
   "gui.rustinventory.furnace.contents": "Содержимое",
   "gui.rustinventory.furnace.controls": "Управление",
   "gui.rustinventory.split": "РАЗДЕЛЕНИЕ",
-  "gui.rustinventory.split.hint": "Перетяните иконку в пустой слот"
+  "gui.rustinventory.split.hint": "Перетяните иконку в пустой слот",
+  "item.minecraft.dragon_breath": "Медицинский шприц",
+  "block.rustinventory.elite_crate": "Элитный ящик"
 }
