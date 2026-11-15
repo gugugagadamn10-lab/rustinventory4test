@@ -118,10 +118,7 @@ public class C4Entity extends Entity {
         }
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS,
                 2.0F, 0.8F);
-        if (level instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(), this.getZ(), 3, 0.3D, 0.3D, 0.3D,
-                    0.0D);
-        }
+        ExplosionFx.boom(level, this.getX(), this.getY(), this.getZ(), kind == 1 ? 0.55F : (kind == 2 ? 0.75F : 1.0F));
         BuildPieceEntity target = null;
         for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class,
                 new AABB(this.position(), this.position()).inflate(0.6D))) {

@@ -163,6 +163,7 @@ public final class BuildRaid {
 
     /** a rocket exploded at pos (direct: the piece it flew into, may be null) */
     public static void rocket(Level level, Vec3 pos, BuildPieceEntity direct) {
+        ExplosionFx.boom(level, pos.x, pos.y, pos.z, 1.0F);
         BuildPieceEntity d = direct != null ? direct : nearest(level, pos, 1.5D);
         if (d != null) {
             damage(level, d, ROCKET, "Ракета", false, true);

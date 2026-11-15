@@ -46,7 +46,7 @@ public final class RadHud {
             g.blit(ICON, x0 + Math.round(h * 0.2F), y0 + (y1 - y0 - ic) / 2, ic, ic, 0.0F, 0.0F, 20, 20, 20, 20);
             float ts = h * 0.5F / 8.0F;
             String title = Component.translatableWithFallback("hud.rustinventory.radiation",
-                    "Радиационное отравление").getString().toUpperCase();
+                    "Радиация").getString().toUpperCase();
             String num = String.valueOf(level);
             g.pose().pushPose();
             g.pose().translate(x0 + h * 1.2F, y0 + (h - 8 * ts) / 2.0F + ts, 0.0F);
