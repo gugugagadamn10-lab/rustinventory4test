@@ -40,7 +40,7 @@ import net.minecraftforge.registries.RegistryObject;
  *   /rustzone create radiation <name> [per second]   or   /rustzone create nobuild <name>
  *   /rustzone remove <name>, /rustzone list, /rustzone wand
  * Radiation: stands in the zone -> the radiation level rises; below 500 it falls by itself outside the zone (or
- * with protection). While the level is above 0 the player takes 1 HP every 5 seconds; a geiger sound plays in the zone.
+ * with enough protection). The zone rate minus the worn protection points is what is gained per second. While the level is above 0 the player takes 1 HP every 5 seconds; a geiger sound plays in the zone.
  */
 @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ZoneSystem {
@@ -214,20 +214,42 @@ public final class ZoneSystem {
     }
 
     // ---------------------------------------------------------------- radiation
-    /** 0..1: every worn hazmat / radiation piece protects 25% */
-    private static float protection(Player p) {
-        float v = 0.0F;
-        for (ItemStack st : p.getArmorSlots()) {
-            ResourceLocation k = ForgeRegistries.ITEMS.getKey(st.getItem());
-            if (!st.isEmpty() && k != null) {
-                String path = k.getPath().toLowerCase();
-                if (path.contains("hazmat") || path.contains("radiation") || path.contains("rad_")
-                        || path.contains("nbc")) {
-                    v += 0.25F;
-                }
+    /** radiation protection points of every clothing item (Rust style: a zone of N rads is harmless with N points) */
+    private static final Map<String, Integer> RAD = new HashMap<>();
+
+    static {
+        String[][] t = {
+                {"bandana", "3"}, {"boots", "3"}, {"wooden_gloves", "4"}, {"hide_gloves", "4"},
+                {"rioter_helmet", "5"}, {"wooden_helmet", "2"}, {"wooden_chest", "5"}, {"wooden_legs", "5"},
+                {"hide_poncho", "8"}, {"burlap_headwrap", "2"}, {"burlap_shirt", "2"}, {"burlap_pants", "2"},
+                {"burlap_boots", "2"}, {"hand_wraps", "1"}, {"hoodie", "8"}, {"coffee_helmet", "5"},
+                {"work_pants", "5"}, {"hide_pants", "2"}, {"wolf_hat", "6"}, {"tshirt", "3"},
+                {"heavy_leggings", "7"}, {"heavy_helmet", "7"}, {"heavy_chestplate", "7"}};
+        for (String[] r : t) {
+            RAD.put(RustInventoryMod.MODID + ":" + r[0], Integer.parseInt(r[1]));
+        }
+        RAD.put("minecraft:leather_boots", 3);
+    }
+
+    /** radiation protection points of one item */
+    public static int radiationOf(ItemStack st) {
+        if (st.isEmpty()) {
+            return 0;
+        }
+        ResourceLocation k = ForgeRegistries.ITEMS.getKey(st.getItem());
+        return k == null ? 0 : RAD.getOrDefault(k.toString(), 0);
+    }
+
+    /** sum over the worn clothing: armor slots 5-8 and the extra clothing slots of the mod (46 and up) */
+    public static int protection(Player p) {
+        int v = 0;
+        var slots = p.inventoryMenu.slots;
+        for (int i = 0; i < slots.size(); i++) {
+            if ((i >= 5 && i <= 8) || i >= 46) {
+                v += radiationOf(slots.get(i).getItem());
             }
         }
-        return Math.min(1.0F, v);
+        return v;
     }
 
     public static float level(Player p) {
@@ -252,7 +274,7 @@ public final class ZoneSystem {
             p.playNotifySound(GEIGER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         if (p.tickCount % 20 == 0) {
-            float gain = z != null ? z.intensity * (1.0F - protection(p)) : 0.0F;
+            float gain = z != null ? z.intensity - protection(p) : 0.0F;
             if (gain > 0.0F) {
                 lvl = Math.min(MAX_LEVEL, lvl + gain);
             } else if (lvl < KEEP_LIMIT) {
@@ -262,7 +284,7 @@ public final class ZoneSystem {
                 d.remove(KEY);
             } else {
                 d.putFloat(KEY, lvl);
-                p.displayClientMessage(Component.literal("Радиация: " + Math.round(lvl)), true);
+                p.displayClientMessage(Component.literal("Радиация: " + Math.round(lvl) + (protection(p) > 0 ? "  (защита " + protection(p) + ")" : "")), true);
             }
         }
         if (lvl >= 1.0F && p.tickCount % 100 == 0) {
