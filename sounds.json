@@ -1,5 +1,26 @@
 {
-  "build.wall_fall_wood": {"sounds": ["rustinventory:wall_fall_wood"], "subtitle": "Wooden wall falls"},
-  "build.wall_fall_stone": {"sounds": ["rustinventory:wall_fall_stone"], "subtitle": "Stone wall falls"},
-  "build.wall_fall_metal": {"sounds": ["rustinventory:wall_fall_metal"], "subtitle": "Metal wall falls"}
+  "build.wall_fall_wood": {
+    "sounds": [
+      "rustinventory:wall_fall_wood"
+    ],
+    "subtitle": "Wooden wall falls"
+  },
+  "build.wall_fall_stone": {
+    "sounds": [
+      "rustinventory:wall_fall_stone"
+    ],
+    "subtitle": "Stone wall falls"
+  },
+  "build.wall_fall_metal": {
+    "sounds": [
+      "rustinventory:wall_fall_metal"
+    ],
+    "subtitle": "Metal wall falls"
+  },
+  "radiation.geiger": {
+    "sounds": [
+      "rustinventory:radiation"
+    ],
+    "subtitle": "Radiation"
+  }
 }

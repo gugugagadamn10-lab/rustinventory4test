@@ -311,11 +311,21 @@ public class BigChestScreen extends Screen {
     public static final class Events {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onOpening(ScreenEvent.Opening e) {
-            if (e.getNewScreen() instanceof ContainerScreen cs
-                    && cs.getTitle().getContents() instanceof TranslatableContents tc
-                    && (tc.getKey().equals(BuildSystem.CHEST_TITLE_KEY)
-                            || tc.getKey().equals(LootBagEntity.TITLE_KEY))) {
-                e.setNewScreen(new BigChestScreen(cs.getMenu(), cs.getTitle()));
+            if (e.getNewScreen() instanceof ContainerScreen cs) {
+                boolean ours = false;
+                if (cs.getTitle().getContents() instanceof TranslatableContents tc
+                        && (tc.getKey().equals(BuildSystem.CHEST_TITLE_KEY)
+                                || tc.getKey().equals(LootBagEntity.TITLE_KEY))) {
+                    ours = true;
+                }
+                String t = cs.getTitle().getString();
+                if (t.equals("Большой деревянный сундук") || t.equals("Мешок с лутом")
+                        || t.equals("Large wooden box") || t.equals("Loot bag")) {
+                    ours = true;
+                }
+                if (ours) {
+                    e.setNewScreen(new BigChestScreen(cs.getMenu(), cs.getTitle()));
+                }
             }
         }
     }

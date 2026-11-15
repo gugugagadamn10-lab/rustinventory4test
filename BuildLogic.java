@@ -497,6 +497,15 @@ public final class BuildLogic {
      * ignoreGroup: pieces of this group do not count (used when a piece is rotated in place).
      */
     public static boolean fits(Level level, Target t, long ignoreGroup) {
+        if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+            ZoneRegistry zr = ZoneRegistry.get(sl.getServer());
+            String dim = sl.dimension().location().toString();
+            for (AABB zb : t.boxes) {
+                if (zr.noBuildOverlaps(dim, zb)) {
+                    return false;
+                }
+            }
+        }
         for (AABB raw : t.boxes) {
             AABB b = raw.deflate(EPS);
             int x0 = (int) Math.floor(b.minX);
