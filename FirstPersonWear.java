@@ -30,6 +30,8 @@ public final class FirstPersonWear {
     private static final java.util.Set<String> WARNED = new java.util.HashSet<>();
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("RustInventory");
     private static int logged = 0;
+    /** renderRightHand/renderLeftHand fire the event themselves: ignore the nested call we trigger below. */
+    private static boolean inside = false;
 
     private FirstPersonWear() {
     }
