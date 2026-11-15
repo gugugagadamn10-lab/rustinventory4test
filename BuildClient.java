@@ -158,7 +158,7 @@ public final class BuildClient {
             } else if (hand.is(BuildSystem.BAG_ITEM.get())) {
                 affordable = true;
                 target = BuildLogic.computeBag(mc.level, mc.player);
-            } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isC4(hand)) {
+            } else if (hand.is(BuildSystem.HAMMER.get()) || BuildSystem.isCharge(hand)) {
                 double reach = hand.is(BuildSystem.HAMMER.get()) ? BuildSystem.HAMMER_REACH : BuildSystem.C4_REACH;
                 BuildLogic.Hit h = BuildLogic.raycast(mc.level, mc.player, reach);
                 aimed = h == null ? null : h.ent;
@@ -177,7 +177,7 @@ public final class BuildClient {
             ItemStack hand = mc.player.getMainHandItem();
             boolean plan = hand.is(BuildSystem.PLAN.get());
             boolean hammer = hand.is(BuildSystem.HAMMER.get());
-            boolean c4 = BuildSystem.isC4(hand);
+            boolean c4 = BuildSystem.isCharge(hand);
             if (e.isUseItem() && mc.screen == null
                     && (hand.is(BuildSystem.CHEST_ITEM.get()) || hand.is(BuildSystem.LADDER_ITEM.get())
                             || hand.is(BuildSystem.FURNACE_ITEM.get()) || hand.is(BuildSystem.BAG_ITEM.get()))) {
@@ -439,12 +439,22 @@ public final class BuildClient {
                     g.drawString(mc.font, "Не хватает дерева", x, y + 20, 0xFFFF5555, true);
                 }
             } else if (aimed != null) {
-                BuildPiece kind = aimed.kind();
-                g.drawString(mc.font, kind.isDoor() ? name(kind)
-                        : name(kind) + " (" + BuildRaid.tierName(aimed.tier()).toLowerCase() + ")", x, y,
-                        0xFFFFFFFF, true);
-                g.drawString(mc.font, "HP: " + (int) Math.ceil(aimed.hp()) + "/" + (int) aimed.maxHp(), x, y + 10,
-                        0xFFE6C84A, true);
+                // Rust style: percent + HP above the crosshair, thin white bar below
+                float max = Math.max(1.0F, aimed.maxHp());
+                float hp = Math.max(0.0F, Math.min(aimed.hp(), max));
+                int pct = Math.round(hp / max * 100.0F);
+                int bw = 100;
+                int bx = w / 2 - bw / 2;
+                int by = (int) (h * 0.27F) + 8;
+                g.pose().pushPose();
+                g.pose().translate(bx, by - 9, 0.0F);
+                g.pose().scale(0.75F, 0.75F, 1.0F);
+                g.drawString(mc.font, pct + "% ПРОЧНОСТЬ", 0, 0, 0xFFFFFFFF, true);
+                String hs = (int) Math.ceil(hp) + " / " + (int) max;
+                g.drawString(mc.font, hs, (int) (bw / 0.75F) - mc.font.width(hs), 0, 0xFFFFFFFF, true);
+                g.pose().popPose();
+                g.fill(bx, by, bx + bw, by + 3, 0x66000000);
+                g.fill(bx, by, bx + Math.round(bw * hp / max), by + 3, 0xFFFFFFFF);
             }
         }
     }

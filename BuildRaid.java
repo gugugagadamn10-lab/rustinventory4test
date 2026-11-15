@@ -25,6 +25,8 @@ public final class BuildRaid {
     public static final double NOTIFY_RANGE = 120.0D;
     public static final float ROCKET = 125.0F;
     public static final float C4 = 250.0F;
+    public static final float BEAN = 35.0F;
+    public static final float BEAN_SATCHEL = 62.0F;
     public static final double SPLASH_RADIUS = 3.0D;
     public static final float SPLASH_FACTOR_ROCKET = 0.5F;
 
@@ -105,7 +107,7 @@ public final class BuildRaid {
                 sl.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 8, 0.3D, 0.3D, 0.3D, 0.02D);
             }
         }
-        if (chat) {
+        if (false && chat) {
             notifyNear(level, c, "§e[Рейд (" + weapon + ")] " + name + " повреждена! Осталось HP: "
                     + (int) Math.ceil(hp) + "/" + (int) max + (amount < 1.0F ? "" : " §8(-" + Math.round(amount) + ", было "
                     + Math.round(Math.min(before, max)) + ")"));
@@ -182,6 +184,17 @@ public final class BuildRaid {
     }
 
     public static void c4(Level level, BuildPieceEntity piece) {
-        damage(level, piece, C4, "C4", false, true);
+        damage(level, piece, C4, "C4", false, false);
+    }
+
+    /** a stuck-on charge went off: 0 = C4, 1 = bean grenade, 2 = satchel of bean grenades */
+    public static void charge(Level level, BuildPieceEntity piece, int kind) {
+        if (kind == 1) {
+            damage(level, piece, BEAN, "Бобовая граната", false, false);
+        } else if (kind == 2) {
+            damage(level, piece, BEAN_SATCHEL, "Связка бобовых гранат", false, false);
+        } else {
+            c4(level, piece);
+        }
     }
 }

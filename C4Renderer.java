@@ -19,14 +19,16 @@ public class C4Renderer extends EntityRenderer<C4Entity> {
 
     @Override
     public void render(C4Entity e, float yaw, float partial, PoseStack ps, MultiBufferSource buf, int light) {
-        var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("jeg", "explosive_charge"));
+        net.minecraft.world.item.Item item = e.kind() == 1 ? BuildSystem.BEAN_GRENADE.get()
+                : (e.kind() == 2 ? BuildSystem.BEAN_SATCHEL.get()
+                        : ForgeRegistries.ITEMS.getValue(new ResourceLocation("jeg", "explosive_charge")));
         if (item == null) {
             return;
         }
         ps.pushPose();
         ps.mulPose(this.entityRenderDispatcher.cameraOrientation());
         ps.scale(0.6F, 0.6F, 0.6F);
-        Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(item), ItemDisplayContext.FIXED, light,
+        Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(item), e.kind() == 0 ? ItemDisplayContext.FIXED : ItemDisplayContext.GUI, light,
                 OverlayTexture.NO_OVERLAY, ps, buf, e.level(), e.getId());
         ps.popPose();
     }

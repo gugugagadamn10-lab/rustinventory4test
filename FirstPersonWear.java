@@ -52,14 +52,24 @@ public final class FirstPersonWear {
         return out;
     }
 
-    /** Called through reflection from patched JEG (all-Object signature on purpose). */
+    /**
+     * Called through reflection from patched JEG after it drew an arm. JEG's animated (GeckoLib) guns draw the arm
+     * model themselves and never fire RenderArmEvent, so the clothes are drawn here. The older non-animated path
+     * (RenderUtil.renderFirstPersonArm) goes through PlayerRenderer.renderRightHand, which already fired the event
+     * and drew the clothes: skip those calls.
+     */
     public static void renderArm(Object player, Object arm, Object poseStack, Object buffers, int light) {
-        // nothing to do: PlayerRenderer.renderRightHand/renderLeftHand (used by JEG too) fires RenderArmEvent,
-        // which is handled below. Kept so the patched JEG jar keeps working.
+        if (!(player instanceof AbstractClientPlayer p) || !(arm instanceof HumanoidArm a)
+                || !(poseStack instanceof PoseStack ps) || !(buffers instanceof MultiBufferSource buf)) {
+            return;
+        }
+        boolean animated = StackWalker.getInstance().walk(fr -> fr.map(StackWalker.StackFrame::getClassName)
+                .filter(n -> n.startsWith("ttv.migami.jeg.") && !n.endsWith("RustWearHook")).findFirst()
+                .orElse("").endsWith("AnimatedGunRenderer"));
+        if (animated && !worn(p).isEmpty()) {
+            draw(p, a, ps, buf, light);
+        }
     }
-
-    /** renderRightHand/renderLeftHand fire the event themselves: ignore the nested call we trigger below. */
-    private static boolean inside = false;
 
     @SubscribeEvent
     @SuppressWarnings("unchecked")

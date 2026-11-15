@@ -1,0 +1,1 @@
+{"loader": "forge:separate_transforms", "base": {"parent": "rustinventory:item/bean_bundle_model"}, "perspectives": {"gui": {"parent": "item/generated", "textures": {"layer0": "rustinventory:item/icon_bean_bundle"}}}}

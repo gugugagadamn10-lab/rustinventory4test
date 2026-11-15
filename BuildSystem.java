@@ -56,6 +56,11 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.furnace", "Печь"));
     public static final RegistryObject<Item> BAG_ITEM = ITEMS.register("sleeping_bag",
             () -> new NamedItem(new Item.Properties().stacksTo(5), "item.rustinventory.sleeping_bag", "Спальный мешок"));
+    public static final RegistryObject<Item> BEAN_GRENADE = ITEMS.register("bean_grenade",
+            () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.bean_grenade", "Бобовая граната"));
+    public static final RegistryObject<Item> BEAN_SATCHEL = ITEMS.register("bean_satchel",
+            () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.bean_satchel",
+                    "Связка бобовых гранат"));
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister
             .create(ForgeRegistries.MENU_TYPES, RustInventoryMod.MODID);
     public static final RegistryObject<net.minecraft.world.inventory.MenuType<FurnaceMenu>> FURNACE_MENU = MENUS
@@ -150,6 +155,8 @@ public final class BuildSystem {
     private static void addToTab(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(HAMMER);
+            e.accept(BEAN_GRENADE);
+            e.accept(BEAN_SATCHEL);
             e.accept(PLAN);
             e.accept(METAL_DOOR);
             e.accept(MVK_DOOR);
@@ -176,6 +183,21 @@ public final class BuildSystem {
         public Component getName(ItemStack stack) {
             return Component.translatableWithFallback(this.key, this.fallback);
         }
+    }
+
+    /** 0 = C4, 1 = bean grenade, 2 = bean grenade satchel, -1 = not a stick-on charge */
+    public static int chargeKind(ItemStack s) {
+        if (isC4(s)) {
+            return 0;
+        }
+        if (s.is(BEAN_GRENADE.get())) {
+            return 1;
+        }
+        return s.is(BEAN_SATCHEL.get()) ? 2 : -1;
+    }
+
+    public static boolean isCharge(ItemStack s) {
+        return chargeKind(s) >= 0;
     }
 
     public static boolean isC4(ItemStack s) {
@@ -247,7 +269,7 @@ public final class BuildSystem {
                 }
             }
             case 4 -> {
-                if (isC4(hand)) {
+                if (isCharge(hand)) {
                     stickC4(p, hand);
                 }
             }
@@ -677,6 +699,7 @@ public final class BuildSystem {
         if (h == null || h.ent == null) {
             return;
         }
+        int kind = chargeKind(c4);
         p.getCooldowns().addCooldown(c4.getItem(), 12);
         if (!p.getAbilities().instabuild) {
             c4.shrink(1);
@@ -688,6 +711,7 @@ public final class BuildSystem {
         Vec3 n = new Vec3(h.face.getStepX(), h.face.getStepY(), h.face.getStepZ()).scale(0.12D);
         e.setPos(h.pos.x + n.x, h.pos.y + n.y, h.pos.z + n.z);
         e.attach(h.ent.group());
+        e.setKind(kind);
         level.addFreshEntity(e);
     }
 }

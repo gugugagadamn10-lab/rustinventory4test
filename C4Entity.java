@@ -2,6 +2,11 @@ package com.rustinv;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +27,10 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public class C4Entity extends Entity {
     public static final int FUSE = 200;
+    /** bean grenades may fizzle out */
+    public static final float DUD_CHANCE = 0.15F;
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(C4Entity.class,
+            EntityDataSerializers.INT);
     private int fuse = FUSE;
     private long group;
 
@@ -36,18 +45,30 @@ public class C4Entity extends Entity {
 
     @Override
     protected void defineSynchedData() {
+        this.entityData.define(KIND, 0);
+    }
+
+    /** 0 = C4, 1 = bean grenade, 2 = satchel of bean grenades */
+    public int kind() {
+        return this.entityData.get(KIND);
+    }
+
+    public void setKind(int k) {
+        this.entityData.set(KIND, k);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag t) {
         this.fuse = t.contains("Fuse") ? t.getInt("Fuse") : FUSE;
         this.group = t.getLong("Group");
+        this.setKind(t.getInt("Kind"));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag t) {
         t.putInt("Fuse", this.fuse);
         t.putLong("Group", this.group);
+        t.putInt("Kind", this.kind());
     }
 
     @Override
@@ -79,6 +100,22 @@ public class C4Entity extends Entity {
 
     private void explode() {
         Level level = this.level();
+        int kind = this.kind();
+        if (kind > 0 && level.random.nextFloat() < DUD_CHANCE) {
+            // fizzled out: falls down as an item and has to be picked up again
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.FIRE_EXTINGUISH,
+                    SoundSource.BLOCKS, 1.0F, 1.2F);
+            if (level instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY(), this.getZ(), 8, 0.1D, 0.1D, 0.1D,
+                        0.01D);
+            }
+            ItemStack back = new ItemStack(kind == 1 ? BuildSystem.BEAN_GRENADE.get() : BuildSystem.BEAN_SATCHEL.get());
+            ItemEntity it = new ItemEntity(level, this.getX(), this.getY(), this.getZ(), back);
+            it.setPickUpDelay(10);
+            level.addFreshEntity(it);
+            this.discard();
+            return;
+        }
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS,
                 2.0F, 0.8F);
         if (level instanceof ServerLevel sl) {
@@ -97,7 +134,7 @@ public class C4Entity extends Entity {
             target = BuildRaid.nearest(level, this.position(), 0.5D);
         }
         if (target != null) {
-            BuildRaid.c4(level, target);
+            BuildRaid.charge(level, target, kind);
         }
         this.discard();
     }

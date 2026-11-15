@@ -1,0 +1,1 @@
+{"loader": "forge:separate_transforms", "base": {"parent": "rustinventory:item/bean_satchel_3d"}, "perspectives": {"gui": {"parent": "rustinventory:item/bean_satchel_icon"}}}
