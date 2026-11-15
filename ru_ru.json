@@ -78,7 +78,7 @@
   "gui.rustinventory.seg.legs": "ноги",
   "gui.rustinventory.armor_tip": "Броня: +%s (%s)",
   "key.rustinventory.door": "Открыть дверь",
-  "key.rustinventory.craft": "Меню крафта",
+  "key.rustinventory.craft": "Открыть крафт",
   "key.categories.rustinventory": "Rust Inventory",
   "gui.rustinventory.craft.title": "Крафт",
   "gui.rustinventory.craft.inventory": "Инвентарь",
@@ -149,6 +149,5 @@
   "gui.rustinventory.bag.rename": "ПЕРЕИМЕНОВАТЬ СПАЛЬНИК",
   "gui.rustinventory.bag.cancel": "ОТМЕНА",
   "gui.rustinventory.bag.confirm": "Изменить имя",
-  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ",
-  "key.rustinventory.craft_open": "Открыть крафт"
+  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ"
 }

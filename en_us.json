@@ -78,7 +78,7 @@
   "gui.rustinventory.seg.legs": "legs",
   "gui.rustinventory.armor_tip": "Armor: +%s (%s)",
   "key.rustinventory.door": "Open door",
-  "key.rustinventory.craft": "Craft menu",
+  "key.rustinventory.craft": "Open crafting",
   "key.categories.rustinventory": "Rust Inventory",
   "gui.rustinventory.craft.title": "Crafting",
   "gui.rustinventory.craft.inventory": "Inventory",
@@ -149,6 +149,5 @@
   "gui.rustinventory.bag.rename": "RENAME SLEEPING BAG",
   "gui.rustinventory.bag.cancel": "CANCEL",
   "gui.rustinventory.bag.confirm": "Change Name",
-  "gui.rustinventory.respawn.random": "RANDOM RESPAWN",
-  "key.rustinventory.craft_open": "Open crafting"
+  "gui.rustinventory.respawn.random": "RANDOM RESPAWN"
 }

@@ -98,6 +98,8 @@ public class RustInventoryScreen extends Screen {
     private boolean iconDrag = false;
     private int dragFrom = -1;
     private boolean draggedPick = false;
+    private float modelYaw = 0.0F;
+    private boolean modelDrag = false;
     private double dragX;
     private double dragY;
 
@@ -290,9 +292,22 @@ public class RustInventoryScreen extends Screen {
         g.drawString(this.font, this.player.getName(), ox + 4, oy + TOP + 2, 0xFFFFFFFF, true);
 
         // character preview (no panel, like Rust)
-        InventoryScreen.renderEntityInInventoryFollowsMouse(
-                g, ox + CHAR_X, oy + TOP + 160, 70,
-                0.0F, -30.0F, this.player);
+        {
+            net.minecraft.world.entity.LivingEntity en = this.player;
+            float b0 = en.yBodyRot, y0 = en.getYRot(), x0 = en.getXRot(), h0 = en.yHeadRotO, h1 = en.yHeadRot;
+            en.yBodyRot = 180.0F + modelYaw;
+            en.setYRot(180.0F + modelYaw);
+            en.setXRot(0.0F);
+            en.yHeadRot = en.getYRot();
+            en.yHeadRotO = en.getYRot();
+            InventoryScreen.renderEntityInInventory(g, ox + CHAR_X, oy + TOP + 160, 70,
+                    new org.joml.Quaternionf().rotateZ((float) Math.PI), new org.joml.Quaternionf(), en);
+            en.yBodyRot = b0;
+            en.setYRot(y0);
+            en.setXRot(x0);
+            en.yHeadRotO = h0;
+            en.yHeadRot = h1;
+        }
 
         // body segment under the hovered clothing slot / under the mouse: green overlay
         int cx = ox + CHAR_X;
@@ -515,6 +530,11 @@ public class RustInventoryScreen extends Screen {
             CraftNet.queue(quickHover.id(), 1);
             return true;
         }
+        if (button == 0 && menu.getCarried().isEmpty() && slotAt(mx, my) < 0
+                && mx >= ox + CHAR_X - 44 && mx < ox + CHAR_X + 44 && my >= oy + TOP + 30 && my < oy + TOP + 170) {
+            modelDrag = true;
+            return true;
+        }
         int s = slotAt(mx, my);
         if (s >= 0) {
             long now = System.currentTimeMillis();
@@ -559,6 +579,10 @@ public class RustInventoryScreen extends Screen {
         double mx = vx(rawMx);
         double my = vy(rawMy);
         if (button == 0) {
+            if (modelDrag) {
+                modelYaw += (float) dx / scale * 1.6F;
+                return true;
+            }
             if (sliderDrag) {
                 setSliderFrom(mx);
                 return true;
@@ -580,6 +604,10 @@ public class RustInventoryScreen extends Screen {
         double my = vy(rawMy);
         if (button == 0) {
             dragFrom = -1;
+            if (modelDrag) {
+                modelDrag = false;
+                return true;
+            }
             if (sliderDrag) {
                 sliderDrag = false;
                 return true;

@@ -47,8 +47,8 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
     private static final int PX = LW + GAP;
     private static final int W = PX + RCOLS * CELL;
 
-    private static final int SLOT_BG = 0x66B4B4A0;
-    private static final int SLOT_HOVER = 0x99DCDCC8;
+    private static final int SLOT_BG = 0x88484844;
+    private static final int SLOT_HOVER = 0xAA6A6A62;
     private static final int SLOT_BORDER = 0x55000000;
     private static final int PANEL_BG = 0x77000000;
     private static final int BAR_BG = 0xAA3A3D40;
@@ -270,9 +270,7 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
         // ---- your inventory
         g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.inventory", "ИНВЕНТАРЬ"),
                 ox + PX, oy + 30, TITLE_COLOR, true);
-        g.fill(ox + PX - 3, oy + GRID_Y - 3, ox + PX + RCOLS * CELL + 1, oy + GRID_Y + 5 * CELL + 1, PANEL_BG);
         int beltY = GRID_Y + 5 * CELL + 10;
-        g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + RCOLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
 
         hovered = -1;
         centers.clear();
@@ -288,10 +286,8 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
                 hovered = s[0];
             }
             g.fill(x, y, x + sz, y + sz, over ? SLOT_HOVER : SLOT_BG);
-            outline(g, x, y, sz, sz, SLOT_BORDER);
             if (!furn && s[3] > 0 && s[3] - 1 == selected) {
                 g.fill(x, y, x + sz, y + sz, over ? 0xEE4A93E0 : 0xCC2F78C8);
-                outline(g, x, y, sz, sz, SLOT_BORDER);
             }
             ItemStack st = menu.getSlot(s[0]).getItem();
             if (!st.isEmpty()) {

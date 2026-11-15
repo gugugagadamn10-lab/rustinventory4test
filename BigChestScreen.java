@@ -35,8 +35,8 @@ public class BigChestScreen extends Screen {
     private static final int PX = LCOLS * CELL + GAP;
     private static final int W = PX + RCOLS * CELL;
 
-    private static final int SLOT_BG = 0x66B4B4A0;
-    private static final int SLOT_HOVER = 0x99DCDCC8;
+    private static final int SLOT_BG = 0x88484844;
+    private static final int SLOT_HOVER = 0xAA6A6A62;
     private static final int SLOT_BORDER = 0x55000000;
     private static final int PANEL_BG = 0x66000000;
     private static final int TITLE_COLOR = 0xFFD2D2C4;
@@ -177,10 +177,7 @@ public class BigChestScreen extends Screen {
         g.drawString(this.font, this.title, ox, oy + 30, TITLE_COLOR, true);
         g.drawString(this.font, Component.translatableWithFallback("gui.rustinventory.inventory", "ИНВЕНТАРЬ"),
                 ox + PX, oy + 30, TITLE_COLOR, true);
-        g.fill(ox - 3, oy + GRID_Y - 3, ox + LCOLS * CELL + 1, oy + GRID_Y + rows * CELL + 1, PANEL_BG);
-        g.fill(ox + PX - 3, oy + GRID_Y - 3, ox + PX + RCOLS * CELL + 1, oy + GRID_Y + 5 * CELL + 1, PANEL_BG);
         int beltY = GRID_Y + 5 * CELL + 10;
-        g.fill(ox + PX - 3, oy + beltY - 3, ox + PX + RCOLS * CELL + 1, oy + beltY + CELL + 1, PANEL_BG);
 
         hovered = -1;
         centers.clear();
@@ -194,10 +191,8 @@ public class BigChestScreen extends Screen {
                 hovered = s[0];
             }
             g.fill(x, y, x + BOX, y + BOX, over ? SLOT_HOVER : SLOT_BG);
-            outline(g, x, y, BOX, BOX, SLOT_BORDER);
             if (s[4] == 1 && s[3] > 0 && s[3] - 1 == selected) {
                 g.fill(x, y, x + BOX, y + BOX, over ? 0xEE4A93E0 : 0xCC2F78C8);
-                outline(g, x, y, BOX, BOX, SLOT_BORDER);
             }
             ItemStack st = menu.getSlot(s[0]).getItem();
             if (!st.isEmpty()) {

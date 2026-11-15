@@ -188,6 +188,12 @@ public final class CraftRecipes {
         while (n > 0) {
             int t = Math.min(n, item.getMaxStackSize(new ItemStack(item)));
             ItemStack s = new ItemStack(item, t);
+            for (ItemStack ex : p.getInventory().items) {
+                if (ex.is(item) && ex.hasTag()) {
+                    s.setTag(ex.getTag().copy());
+                    break;
+                }
+            }
             if (!p.getInventory().add(s)) {
                 p.drop(s, false);
             }
