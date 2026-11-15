@@ -26,9 +26,15 @@ public class C4Renderer extends EntityRenderer<C4Entity> {
             return;
         }
         ps.pushPose();
-        ps.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        ps.scale(0.6F, 0.6F, 0.6F);
-        Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(item), e.kind() == 0 ? ItemDisplayContext.FIXED : ItemDisplayContext.GUI, light,
+        if (e.kind() == 0) {
+            ps.mulPose(this.entityRenderDispatcher.cameraOrientation());
+            ps.scale(0.6F, 0.6F, 0.6F);
+        } else {
+            // bean grenades: the 3D model, turned to the player
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-this.entityRenderDispatcher.camera.getYRot()));
+            ps.scale(0.5F, 0.5F, 0.5F);
+        }
+        Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(item), ItemDisplayContext.FIXED, light,
                 OverlayTexture.NO_OVERLAY, ps, buf, e.level(), e.getId());
         ps.popPose();
     }
