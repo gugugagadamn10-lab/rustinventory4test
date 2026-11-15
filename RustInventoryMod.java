@@ -21,6 +21,7 @@ public class RustInventoryMod {
         ExplosiveAmmo.register(FMLJavaModLoadingContext.get().getModEventBus());
         BuildSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         BagNet.init();
+        RadNet.init();
         ZoneSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }

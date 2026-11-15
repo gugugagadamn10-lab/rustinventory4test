@@ -350,6 +350,12 @@ public class RustInventoryScreen extends Screen {
         g.drawString(this.font, val, ox + RES_X - 4 - this.font.width(val), oy + RES_Y + 5,
                 seg != null ? 0xFF55FF55 : 0xFFFFFFFF, true);
 
+        int radIdx = 3;
+        int radProt = ZoneSystem.protection(this.player, seg);
+        String rv = String.valueOf(seg != null ? radProt : ZoneSystem.protection(this.player));
+        g.drawString(this.font, rv, ox + RES_X - 4 - this.font.width(rv), oy + RES_Y + radIdx * RES_STEP + 5,
+                seg != null ? 0xFF55FF55 : 0xFFFFFFFF, true);
+
         // INVENTORY title + grid backdrop
         g.drawString(this.font, Component.translatable("gui.rustinventory.inventory"),
                 ox + GRID_X, oy + GRID_Y - 12, TITLE_COLOR, true);
@@ -469,6 +475,13 @@ public class RustInventoryScreen extends Screen {
                 Component tip = Component.translatable("gui.rustinventory.res." + RES_IDS[i]);
                 if (i == 0) {
                     tip = tip.copy().append(Component.literal("  " + val).withStyle(net.minecraft.ChatFormatting.GREEN));
+                } else if (RES_IDS[i].equals("radiation")) {
+                    tip = tip.copy().append(Component.literal("  " + ZoneSystem.protection(this.player))
+                            .withStyle(net.minecraft.ChatFormatting.GREEN));
+                    if (RadNet.clientLevel() > 0) {
+                        tip = tip.copy().append(Component.literal("  (" + RadNet.clientLevel() + ")")
+                                .withStyle(net.minecraft.ChatFormatting.RED));
+                    }
                 } else {
                     tip = tip.copy().append(Component.literal("  —").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }

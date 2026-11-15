@@ -240,16 +240,24 @@ public final class ZoneSystem {
         return k == null ? 0 : RAD.getOrDefault(k.toString(), 0);
     }
 
-    /** sum over the worn clothing: armor slots 5-8 and the extra clothing slots of the mod (46 and up) */
-    public static int protection(Player p) {
+    /** protection points of the worn clothing; seg = only that body segment, null = everything */
+    public static int protection(Player p, WearSlot.Segment seg) {
         int v = 0;
         var slots = p.inventoryMenu.slots;
         for (int i = 0; i < slots.size(); i++) {
-            if ((i >= 5 && i <= 8) || i >= 46) {
+            WearSlot w = WearSlot.byMenuIndex(i);
+            if (w != null || (i >= 5 && i <= 8) || i >= 46) {
+                if (seg != null && (w == null || w.segment() != seg)) {
+                    continue;
+                }
                 v += radiationOf(slots.get(i).getItem());
             }
         }
         return v;
+    }
+
+    public static int protection(Player p) {
+        return protection(p, null);
     }
 
     public static float level(Player p) {
@@ -284,8 +292,8 @@ public final class ZoneSystem {
                 d.remove(KEY);
             } else {
                 d.putFloat(KEY, lvl);
-                p.displayClientMessage(Component.literal("Радиация: " + Math.round(lvl) + (protection(p) > 0 ? "  (защита " + protection(p) + ")" : "")), true);
             }
+            RadNet.sync(p, Math.round(lvl));
         }
         if (lvl >= 1.0F && p.tickCount % 100 == 0) {
             p.hurt(lv.damageSources().magic(), 1.0F);
@@ -295,5 +303,8 @@ public final class ZoneSystem {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
         e.getEntity().getPersistentData().remove(KEY);
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            RadNet.sync(sp, 0);
+        }
     }
 }
