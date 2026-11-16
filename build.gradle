@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.55.0'
+version = '1.56.0'
 group = 'com.rustinv'
 
 base {
@@ -99,7 +99,7 @@ processResources {
         into 'assets/rustinventory/textures/armor'
     }
     from('.') {
-        include 'pumpkin_blur.png'
+        include 'pumpkin_blur.png', 'tree_mark.png'
         into 'assets/rustinventory/textures/misc'
     }
     from('.') {
@@ -131,6 +131,10 @@ processResources {
         include 'bpmodel_*.json'
         into 'assets/rustinventory/models/build'
         rename { it.replace('bpmodel_', '') }
+    }
+    from('.') {
+        include 'trees.json'
+        into 'data/rustinventory'
     }
     from('.') {
         include 'sounds.json'
