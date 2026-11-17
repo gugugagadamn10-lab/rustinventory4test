@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -63,6 +64,13 @@ public final class TreeSystem {
             () -> EntityType.Builder.<TreeEntity>of(TreeEntity::new, MobCategory.MISC).sized(1.0F, 1.0F)
                     .clientTrackingRange(7).updateInterval(40).setShouldReceiveVelocityUpdates(false).fireImmune()
                     .build("rustinventory:tree"));
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,
+            RustInventoryMod.MODID);
+    /** the event ids must be the keys of sounds.json */
+    public static final RegistryObject<SoundEvent> TREE_HIT = SOUNDS.register("tree.hit",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "tree.hit")));
+    public static final RegistryObject<SoundEvent> TREE_FALL = SOUNDS.register("tree.fall",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "tree.fall")));
     public static final RegistryObject<Item> ERASER = ITEMS.register("tree_eraser",
             () -> new Eraser(new Item.Properties().stacksTo(1)));
 
@@ -77,6 +85,7 @@ public final class TreeSystem {
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(TreeSystem::addToTab);
     }
 

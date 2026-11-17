@@ -1,6 +1,7 @@
 package com.rustinv;
 
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -10,7 +11,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import net.minecraftforge.network.NetworkHooks;
 
 /**
@@ -42,6 +43,12 @@ public class TreeEntity extends Entity {
             EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> MARK_Y = SynchedEntityData.defineId(TreeEntity.class,
             EntityDataSerializers.FLOAT);
+    /** which spot of every side of the trunk holds the X (changes after every hit) */
+    private static final EntityDataAccessor<Integer> MARK_SEED = SynchedEntityData.defineId(TreeEntity.class,
+            EntityDataSerializers.INT);
+    /** game time of the last hit, -1 = nobody has hit the tree yet (no X until then) */
+    private static final EntityDataAccessor<Long> HIT_TIME = SynchedEntityData.defineId(TreeEntity.class,
+            EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> ACTIVE = SynchedEntityData.defineId(TreeEntity.class,
             EntityDataSerializers.BOOLEAN);
 
@@ -49,6 +56,13 @@ public class TreeEntity extends Entity {
     public static final int FALL_TICKS = 40;
     public static final int LIE_TICKS = 200;
     private static final int HIT_GAP = 6;
+    /** the crash of tree_fall.ogg is about 0.6 s after its start: it starts this many ticks before the landing */
+    private static final int FALL_SOUND_LEAD = 12;
+    /** how close to the X (blocks) a hit has to be for the double wood */
+    private static final double MARK_REACH = 0.5D;
+    /** the four sides of the trunk: 0 = +X, 1 = -X, 2 = +Z, 3 = -Z (outward normals) */
+    public static final int[] NX = {1, -1, 0, 0};
+    public static final int[] NZ = {0, 0, 1, -1};
 
     /** false while the super constructor runs (entity data is not defined yet at that point) */
     private boolean ready;
@@ -72,6 +86,7 @@ public class TreeEntity extends Entity {
         TreeTypes.Type t = this.type();
         this.entityData.set(HP, t == null ? 100.0F : t.hp());
         this.entityData.set(MARK_Y, this.randomMark(-10.0F));
+        this.entityData.set(MARK_SEED, this.random.nextInt());
         this.entityData.set(ACTIVE, slot < TreeSystem.density);
         this.fixBox();
     }
@@ -85,6 +100,8 @@ public class TreeEntity extends Entity {
         this.entityData.define(FALL_START, -1L);
         this.entityData.define(FALL_YAW, 0.0F);
         this.entityData.define(MARK_Y, 1.5F);
+        this.entityData.define(MARK_SEED, 0);
+        this.entityData.define(HIT_TIME, -1L);
         this.entityData.define(ACTIVE, true);
     }
 
@@ -102,6 +119,67 @@ public class TreeEntity extends Entity {
 
     public float markY() {
         return this.entityData.get(MARK_Y);
+    }
+
+    public int markSeed() {
+        return this.entityData.get(MARK_SEED);
+    }
+
+    public long hitTime() {
+        return this.entityData.get(HIT_TIME);
+    }
+
+    /** world position of the X on the given side of the trunk (the same maths runs on the server and the client) */
+    public Vec3 markPos(int face) {
+        return this.markPosFor(face, this.markSeed(), this.markY());
+    }
+
+    private Vec3 markPosFor(int face, int seed, float markY) {
+        AABB b = this.getBoundingBox();
+        double cx = (b.minX + b.maxX) / 2.0D;
+        double cz = (b.minZ + b.maxZ) / 2.0D;
+        long h = seed * 0x9E3779B97F4A7C15L + (face + 1) * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 31;
+        h *= 0xD6E8FEB86659FD93L;
+        h ^= h >>> 29;
+        double r = ((h >>> 8) & 0xFFFFL) / 65535.0D * 2.0D - 1.0D;
+        double y = this.getY() + markY;
+        double inset = 0.03D;
+        if (face < 2) {
+            double range = Math.max(0.0D, (b.maxZ - b.minZ) / 2.0D - 0.3D);
+            return new Vec3(face == 0 ? b.maxX - inset : b.minX + inset, y, cz + r * range);
+        }
+        double range = Math.max(0.0D, (b.maxX - b.minX) / 2.0D - 0.3D);
+        return new Vec3(cx + r * range, y, face == 2 ? b.maxZ - inset : b.minZ + inset);
+    }
+
+    /** the side of the trunk a point on its surface lies on */
+    private int faceOf(Vec3 p) {
+        AABB b = this.getBoundingBox();
+        double[] d = {Math.abs(p.x - b.maxX), Math.abs(p.x - b.minX), Math.abs(p.z - b.maxZ), Math.abs(p.z - b.minZ)};
+        int best = 0;
+        for (int i = 1; i < 4; i++) {
+            if (d[i] < d[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** the X jumps to another place (away from the last hit) */
+    private void rollMark(int face, Vec3 avoid) {
+        float oldY = this.markY();
+        int seed = this.random.nextInt();
+        float y = this.randomMark(oldY);
+        for (int i = 0; i < 8; i++) {
+            if (this.markPosFor(face, seed, y).distanceTo(avoid) >= 0.7D) {
+                break;
+            }
+            seed = this.random.nextInt();
+            y = this.randomMark(oldY);
+        }
+        this.entityData.set(MARK_SEED, seed);
+        this.entityData.set(MARK_Y, y);
     }
 
     public long fallStart() {
@@ -195,6 +273,9 @@ public class TreeEntity extends Entity {
         long fs = this.fallStart();
         if (fs >= 0L) {
             long age = now - fs;
+            if (age == FALL_TICKS - FALL_SOUND_LEAD) {
+                this.playFallSound();
+            }
             if (!this.landed && age >= FALL_TICKS) {
                 this.land();
             }
@@ -219,8 +300,11 @@ public class TreeEntity extends Entity {
         Vec3 end = eye.add(p.getLookAngle().scale(8.0D));
         Vec3 hit = this.getBoundingBox().clip(eye, end).orElse(new Vec3(this.getX(), this.getY() + this.markY(),
                 this.getZ()));
-        float mark = this.markY();
-        boolean bonus = Math.abs(hit.y - (this.getY() + mark)) <= 0.5D;
+        TreeTypes.Type t = this.type();
+        // the X appears after the first hit; a hit close to it gives double wood
+        int face = this.faceOf(hit);
+        Vec3 mp = this.markPos(face);
+        boolean bonus = this.hitTime() >= 0L && hit.distanceTo(mp) <= MARK_REACH;
         float hp = this.entityData.get(HP) - tool.damage();
         boolean fell = hp <= 0.0F;
         int wood = Math.round(tool.yield() * (bonus ? 2.0F : 1.0F)) + (fell ? tool.yield() : 0);
@@ -229,17 +313,23 @@ public class TreeEntity extends Entity {
 
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()), hit.x,
                 hit.y, hit.z, 10, 0.12D, 0.12D, 0.12D, 0.05D);
-        TreeTypes.Type t = this.type();
         double top = t == null ? 5.0D : Math.min(t.h, t.trunkH + 4.0D);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()),
                 this.getX(), this.getY() + top, this.getZ(), 8, 1.2D, 0.6D, 1.2D, 0.02D);
-        sl.playSound(null, hit.x, hit.y, hit.z, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 0.8F,
-                0.8F + this.random.nextFloat() * 0.3F);
+        sl.playSound(null, hit.x, hit.y, hit.z, TreeSystem.TREE_HIT.get(), SoundSource.BLOCKS, 1.0F,
+                0.92F + this.random.nextFloat() * 0.16F);
         if (bonus) {
-            sl.playSound(null, hit.x, hit.y, hit.z, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F,
-                    1.6F);
+            // the X bursts into small red pieces
+            double ox = mp.x + NX[face] * 0.05D;
+            double oz = mp.z + NZ[face] * 0.05D;
+            sl.sendParticles(new DustParticleOptions(new Vector3f(0.78F, 0.04F, 0.04F), 1.1F), ox, mp.y, oz, 22, 0.14D,
+                    0.14D, 0.14D, 0.03D);
+            sl.sendParticles(new DustParticleOptions(new Vector3f(1.0F, 0.2F, 0.12F), 0.7F), ox, mp.y, oz, 10, 0.2D,
+                    0.2D, 0.2D, 0.06D);
         }
-        this.entityData.set(MARK_Y, this.randomMark(mark));
+        // after every hit the X jumps to a new place
+        this.rollMark(face, hit);
+        this.entityData.set(HIT_TIME, now);
         if (fell) {
             this.fell(p);
         }
@@ -252,9 +342,16 @@ public class TreeEntity extends Entity {
         double dz = this.getZ() - p.getZ();
         this.entityData.set(FALL_YAW, (float) Math.toDegrees(Math.atan2(dz, dx)));
         this.entityData.set(FALL_START, now);
-        this.level().playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(), SoundEvents.WOOD_BREAK,
-                SoundSource.BLOCKS, 2.0F, 0.6F);
         TreeSystem.addPending(this);
+    }
+
+    /** the creak and crash of the falling tree, heard where it lands */
+    private void playFallSound() {
+        TreeTypes.Type t = this.type();
+        double len = t == null ? 6.0D : Math.max(3.0D, t.h * 0.75D);
+        double rad = Math.toRadians(this.fallYaw());
+        this.level().playSound(null, this.getX() + Math.cos(rad) * len * 0.6D, this.getY() + 1.0D,
+                this.getZ() + Math.sin(rad) * len * 0.6D, TreeSystem.TREE_FALL.get(), SoundSource.BLOCKS, 3.0F, 1.0F);
     }
 
     private void land() {
@@ -267,8 +364,6 @@ public class TreeEntity extends Entity {
         double rad = Math.toRadians(this.fallYaw());
         double x = this.getX() + Math.cos(rad) * len;
         double z = this.getZ() + Math.sin(rad) * len;
-        sl.playSound(null, x, this.getY(), z, SoundEvents.WOOD_FALL, SoundSource.BLOCKS, 2.5F, 0.5F);
-        sl.playSound(null, x, this.getY(), z, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 2.0F, 0.6F);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LEAVES.defaultBlockState()), x,
                 this.getY() + 0.6D, z, 40, 1.5D, 0.5D, 1.5D, 0.1D);
         sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, this.getY() + 0.3D, z, 4, 0.8D, 0.1D, 0.8D, 0.01D);
@@ -319,6 +414,8 @@ public class TreeEntity extends Entity {
         this.entityData.set(FALL_START, t.contains("FallStart") ? t.getLong("FallStart") : -1L);
         this.entityData.set(FALL_YAW, t.getFloat("FallYaw"));
         this.entityData.set(MARK_Y, t.contains("Mark") ? t.getFloat("Mark") : 1.5F);
+        this.entityData.set(MARK_SEED, t.getInt("MarkSeed"));
+        this.entityData.set(HIT_TIME, t.contains("HitTime") ? t.getLong("HitTime") : -1L);
         this.landed = t.getBoolean("Landed");
         this.entityData.set(ACTIVE, this.slot() < TreeSystem.density);
         this.fixBox();
@@ -333,6 +430,8 @@ public class TreeEntity extends Entity {
         t.putLong("FallStart", this.fallStart());
         t.putFloat("FallYaw", this.fallYaw());
         t.putFloat("Mark", this.markY());
+        t.putInt("MarkSeed", this.markSeed());
+        t.putLong("HitTime", this.hitTime());
         t.putBoolean("Landed", this.landed);
     }
 

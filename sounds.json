@@ -22,5 +22,17 @@
       "rustinventory:radiation"
     ],
     "subtitle": "Radiation"
+  },
+  "tree.hit": {
+    "sounds": [
+      "rustinventory:tree_hit"
+    ],
+    "subtitle": "Tree is hit"
+  },
+  "tree.fall": {
+    "sounds": [
+      "rustinventory:tree_fall"
+    ],
+    "subtitle": "Tree falls"
   }
 }

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -27,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -37,6 +39,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Draws a tree: all the blocks of its model as one cached list of quads (the crown is only a picture), the fall
@@ -208,42 +211,68 @@ public class TreeRenderer extends EntityRenderer<TreeEntity> {
         ps.popPose();
 
         if (e.standing()) {
-            this.renderMark(e, t, ps, buf, mc);
+            this.renderMark(e, ps, buf, mc, partial);
         }
     }
 
-    /** the X where a hit gives double wood: only while a tool is in the hand and close enough */
-    private void renderMark(TreeEntity e, TreeTypes.Type t, PoseStack ps, MultiBufferSource buf, Minecraft mc) {
-        if (mc.player == null || TreeSystem.toolOf(mc.player.getMainHandItem()) == null
-                || mc.player.distanceToSqr(e) > 14.0D * 14.0D) {
+    /**
+     * The X where a hit gives double wood: a flat picture on the side of the trunk the player looks at. It appears after
+     * the first hit, jumps to another place after every hit and pops up when it appears.
+     */
+    private void renderMark(TreeEntity e, PoseStack ps, MultiBufferSource buf, Minecraft mc, float partial) {
+        long ht = e.hitTime();
+        if (ht < 0L || mc.player == null || mc.level == null || mc.player.distanceToSqr(e) > 16.0D * 16.0D) {
             return;
         }
-        Vec3 cam = this.entityRenderDispatcher.camera.getPosition();
-        double dx = cam.x - e.getX();
-        double dz = cam.z - e.getZ();
-        double len = Math.sqrt(dx * dx + dz * dz);
-        if (len < 1.0E-3D) {
+        Camera camera = this.entityRenderDispatcher.camera;
+        Vec3 cam = camera.getPosition();
+        Vector3f look = camera.getLookVector();
+        AABB b = e.getBoundingBox();
+        double dx = cam.x - (b.minX + b.maxX) / 2.0D;
+        double dz = cam.z - (b.minZ + b.maxZ) / 2.0D;
+        double[] plane = {b.maxX - (b.minX + b.maxX) / 2.0D, (b.maxX - b.minX) / 2.0D, (b.maxZ - b.minZ) / 2.0D,
+                (b.maxZ - b.minZ) / 2.0D};
+        int face = -1;
+        double bestScore = -1.0E9D;
+        for (int f = 0; f < 4; f++) {
+            double outside = dx * TreeEntity.NX[f] + dz * TreeEntity.NZ[f] - plane[f];
+            if (outside <= 0.0D) {
+                continue; // this side of the trunk does not face the camera
+            }
+            double score = -(look.x() * TreeEntity.NX[f] + look.z() * TreeEntity.NZ[f]);
+            if (score > bestScore) {
+                bestScore = score;
+                face = f;
+            }
+        }
+        if (face < 0) {
             return;
         }
-        float rad = t.trunkRadius() + 0.04F;
-        float pulse = 1.0F + 0.08F * Mth.sin((mc.level.getGameTime() % 4000L) * 0.25F);
-        float size = 0.34F * pulse;
-        ps.pushPose();
-        ps.translate((float) (dx / len * rad), e.markY(), (float) (dz / len * rad));
-        ps.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        int nx = TreeEntity.NX[face];
+        int nz = TreeEntity.NZ[face];
+        Vec3 mp = e.markPos(face).subtract(e.getX(), e.getY(), e.getZ());
+        float age = (mc.level.getGameTime() - ht) + partial;
+        float pop = Mth.clamp(1.0F - age / 8.0F, 0.0F, 1.0F);
+        float size = 0.27F * (1.0F + 0.7F * pop * pop);
+        int alpha = Math.round(255.0F * Mth.clamp(0.35F + age / 5.0F, 0.0F, 1.0F));
+        float rx = nz * size;
+        float rz = -nx * size;
+        float px = (float) mp.x;
+        float py = (float) mp.y;
+        float pz = (float) mp.z;
         VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(MARK));
         Matrix4f m = ps.last().pose();
         Matrix3f n = ps.last().normal();
         int full = 15728880;
-        vc.vertex(m, -size, -size, 0.0F).color(255, 255, 255, 255).uv(0.0F, 1.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, 0.0F, 0.0F, 1.0F).endVertex();
-        vc.vertex(m, size, -size, 0.0F).color(255, 255, 255, 255).uv(1.0F, 1.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, 0.0F, 0.0F, 1.0F).endVertex();
-        vc.vertex(m, size, size, 0.0F).color(255, 255, 255, 255).uv(1.0F, 0.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, 0.0F, 0.0F, 1.0F).endVertex();
-        vc.vertex(m, -size, size, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, 0.0F, 0.0F, 1.0F).endVertex();
-        ps.popPose();
+        // top left, top right, bottom right, bottom left (seen from outside the trunk)
+        vc.vertex(m, px - rx, py + size, pz - rz).color(255, 255, 255, alpha).uv(0.0F, 0.0F)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, nx, 0.0F, nz).endVertex();
+        vc.vertex(m, px + rx, py + size, pz + rz).color(255, 255, 255, alpha).uv(1.0F, 0.0F)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, nx, 0.0F, nz).endVertex();
+        vc.vertex(m, px + rx, py - size, pz + rz).color(255, 255, 255, alpha).uv(1.0F, 1.0F)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, nx, 0.0F, nz).endVertex();
+        vc.vertex(m, px - rx, py - size, pz - rz).color(255, 255, 255, alpha).uv(0.0F, 1.0F)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(full).normal(n, nx, 0.0F, nz).endVertex();
     }
 
     @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

@@ -52,7 +52,7 @@ public final class ZoneSystem {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,
             RustInventoryMod.MODID);
     public static final RegistryObject<SoundEvent> GEIGER = SOUNDS.register("radiation.geiger",
-            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "radiation")));
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "radiation.geiger")));
 
     private static final String KEY = "rustinv_rad";
     private static final float DECAY_PER_SEC = 2.0F;
