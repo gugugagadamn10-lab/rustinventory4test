@@ -18,6 +18,10 @@ public final class ExplosionFx {
     public record Msg(double x, double y, double z, float power) {
     }
 
+    /** client to server: the player swings a stone axe (the others hear it) */
+    public record Swing() {
+    }
+
     private ExplosionFx() {
     }
 
@@ -30,6 +34,17 @@ public final class ExplosionFx {
         }, b -> new Msg(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()), (m, ctx) -> {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                     () -> () -> ExplosionFxClient.play(m)));
+            ctx.get().setPacketHandled(true);
+        });
+        CH.registerMessage(1, Swing.class, (m, b) -> {
+        }, b -> new Swing(), (m, ctx) -> {
+            net.minecraft.server.level.ServerPlayer p = ctx.get().getSender();
+            ctx.get().enqueueWork(() -> {
+                if (p != null && p.getMainHandItem().is(net.minecraft.world.item.Items.STONE_AXE)) {
+                    p.level().playSound(p, p.getX(), p.getY(), p.getZ(), TreeSystem.AXE_SWING.get(),
+                            net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.95F + p.getRandom().nextFloat() * 0.1F);
+                }
+            });
             ctx.get().setPacketHandled(true);
         });
     }

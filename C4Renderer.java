@@ -30,8 +30,10 @@ public class C4Renderer extends EntityRenderer<C4Entity> {
             ps.mulPose(this.entityRenderDispatcher.cameraOrientation());
             ps.scale(0.6F, 0.6F, 0.6F);
         } else {
-            // bean grenades: the 3D model, turned to the player
-            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-this.entityRenderDispatcher.camera.getYRot()));
+            // bean grenades: the 3D model hangs on the wall like an item in an item frame: one fixed direction
+            net.minecraft.core.Direction d = e.face();
+            ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(d.getStepY() * -90.0F));
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - d.toYRot()));
             ps.scale(0.5F, 0.5F, 0.5F);
         }
         Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(item), ItemDisplayContext.FIXED, light,

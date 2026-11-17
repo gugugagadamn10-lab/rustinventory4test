@@ -43,8 +43,12 @@ public class TreeEntity extends Entity {
             EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> MARK_Y = SynchedEntityData.defineId(TreeEntity.class,
             EntityDataSerializers.FLOAT);
-    /** which spot of every side of the trunk holds the X (changes after every hit) */
-    private static final EntityDataAccessor<Integer> MARK_SEED = SynchedEntityData.defineId(TreeEntity.class,
+    /** the X: a fixed spot on the trunk (relative to the tree position), changes only after a hit */
+    private static final EntityDataAccessor<Float> MARK_X = SynchedEntityData.defineId(TreeEntity.class,
+            EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> MARK_Z = SynchedEntityData.defineId(TreeEntity.class,
+            EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> MARK_FACE = SynchedEntityData.defineId(TreeEntity.class,
             EntityDataSerializers.INT);
     /** game time of the last hit, -1 = nobody has hit the tree yet (no X until then) */
     private static final EntityDataAccessor<Long> HIT_TIME = SynchedEntityData.defineId(TreeEntity.class,
@@ -85,8 +89,6 @@ public class TreeEntity extends Entity {
         this.entityData.set(SLOT, slot);
         TreeTypes.Type t = this.type();
         this.entityData.set(HP, t == null ? 100.0F : t.hp());
-        this.entityData.set(MARK_Y, this.randomMark(-10.0F));
-        this.entityData.set(MARK_SEED, this.random.nextInt());
         this.entityData.set(ACTIVE, slot < TreeSystem.density);
         this.fixBox();
     }
@@ -100,7 +102,9 @@ public class TreeEntity extends Entity {
         this.entityData.define(FALL_START, -1L);
         this.entityData.define(FALL_YAW, 0.0F);
         this.entityData.define(MARK_Y, 1.5F);
-        this.entityData.define(MARK_SEED, 0);
+        this.entityData.define(MARK_X, 0.0F);
+        this.entityData.define(MARK_Z, 0.0F);
+        this.entityData.define(MARK_FACE, 0);
         this.entityData.define(HIT_TIME, -1L);
         this.entityData.define(ACTIVE, true);
     }
@@ -121,65 +125,101 @@ public class TreeEntity extends Entity {
         return this.entityData.get(MARK_Y);
     }
 
-    public int markSeed() {
-        return this.entityData.get(MARK_SEED);
+    public int markFace() {
+        return this.entityData.get(MARK_FACE);
     }
 
     public long hitTime() {
         return this.entityData.get(HIT_TIME);
     }
 
-    /** world position of the X on the given side of the trunk (the same maths runs on the server and the client) */
-    public Vec3 markPos(int face) {
-        return this.markPosFor(face, this.markSeed(), this.markY());
+    /** world position of the X (the same on the server and on every client) */
+    public Vec3 markPos() {
+        return new Vec3(this.getX() + this.entityData.get(MARK_X), this.getY() + this.markY(),
+                this.getZ() + this.entityData.get(MARK_Z));
     }
 
-    private Vec3 markPosFor(int face, int seed, float markY) {
-        AABB b = this.getBoundingBox();
-        double cx = (b.minX + b.maxX) / 2.0D;
-        double cz = (b.minZ + b.maxZ) / 2.0D;
-        long h = seed * 0x9E3779B97F4A7C15L + (face + 1) * 0xC2B2AE3D27D4EB4FL;
-        h ^= h >>> 31;
-        h *= 0xD6E8FEB86659FD93L;
-        h ^= h >>> 29;
-        double r = ((h >>> 8) & 0xFFFFL) / 65535.0D * 2.0D - 1.0D;
-        double y = this.getY() + markY;
-        double inset = 0.03D;
-        if (face < 2) {
-            double range = Math.max(0.0D, (b.maxZ - b.minZ) / 2.0D - 0.3D);
-            return new Vec3(face == 0 ? b.maxX - inset : b.minX + inset, y, cz + r * range);
+    /** the side of the trunk that faces the point (0 = +X, 1 = -X, 2 = +Z, 3 = -Z) */
+    private int faceToward(double px, double pz) {
+        double dx = px - this.getX();
+        double dz = pz - this.getZ();
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            return dx >= 0.0D ? 0 : 1;
         }
-        double range = Math.max(0.0D, (b.maxX - b.minX) / 2.0D - 0.3D);
-        return new Vec3(cx + r * range, y, face == 2 ? b.maxZ - inset : b.minZ + inset);
+        return dz >= 0.0D ? 2 : 3;
     }
 
-    /** the side of the trunk a point on its surface lies on */
-    private int faceOf(Vec3 p) {
-        AABB b = this.getBoundingBox();
-        double[] d = {Math.abs(p.x - b.maxX), Math.abs(p.x - b.minX), Math.abs(p.z - b.maxZ), Math.abs(p.z - b.minZ)};
-        int best = 0;
-        for (int i = 1; i < 4; i++) {
-            if (d[i] < d[best]) {
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    /** the X jumps to another place (away from the last hit) */
+    /**
+     * The X jumps to a new flat spot of the trunk on the given side, away from the last hit. The spot is found with rays
+     * against the real logs, so the whole picture lies on wood.
+     */
     private void rollMark(int face, Vec3 avoid) {
-        float oldY = this.markY();
-        int seed = this.random.nextInt();
-        float y = this.randomMark(oldY);
-        for (int i = 0; i < 8; i++) {
-            if (this.markPosFor(face, seed, y).distanceTo(avoid) >= 0.7D) {
+        TreeTypes.Type t = this.type();
+        if (t == null) {
+            return;
+        }
+        AABB lb = t.logBounds(this.rot());
+        boolean alongX = face < 2;
+        double lo = alongX ? lb.minZ : lb.minX;
+        double hi = alongX ? lb.maxZ : lb.maxX;
+        double ext = (alongX ? Math.max(Math.abs(lb.minX), Math.abs(lb.maxX)) : Math.max(Math.abs(lb.minZ),
+                Math.abs(lb.maxZ))) + 1.5D;
+        double dir = (face == 0 || face == 2) ? -1.0D : 1.0D; // ray goes toward the trunk
+        double start = -dir * ext;
+        double oldY = this.markY();
+        double bestScore = -1.0D;
+        double bx = 0.0D;
+        double by = 0.0D;
+        double bz = 0.0D;
+        for (int i = 0; i < 60; i++) {
+            boolean strict = i < 40;
+            double lat = lo + 0.3D + this.random.nextDouble() * Math.max(0.0D, hi - lo - 0.6D);
+            double y = t.markMin() + this.random.nextDouble() * (t.markMax() - t.markMin());
+            Vec3 c = this.surface(t, alongX, start, dir, lat, y);
+            if (c == null) {
+                continue;
+            }
+            boolean flat = true;
+            if (strict) {
+                double d = alongX ? c.x : c.z;
+                for (int k = 0; k < 4 && flat; k++) {
+                    double l2 = lat + ((k & 1) == 0 ? -0.27D : 0.27D);
+                    double y2 = y + ((k & 2) == 0 ? -0.27D : 0.27D);
+                    Vec3 e = this.surface(t, alongX, start, dir, l2, y2);
+                    flat = e != null && Math.abs((alongX ? e.x : e.z) - d) < 0.02D;
+                }
+            }
+            if (!flat) {
+                continue;
+            }
+            double far = Math.min(1.0D, new Vec3(this.getX() + c.x, this.getY() + c.y, this.getZ() + c.z)
+                    .distanceTo(avoid) / 0.8D);
+            double score = far + (Math.abs(y - oldY) >= 0.6D ? 0.3D : 0.0D) + (strict ? 1.0D : 0.0D);
+            if (score > bestScore) {
+                bestScore = score;
+                bx = c.x;
+                by = c.y;
+                bz = c.z;
+            }
+            if (strict && far >= 1.0D) {
                 break;
             }
-            seed = this.random.nextInt();
-            y = this.randomMark(oldY);
         }
-        this.entityData.set(MARK_SEED, seed);
-        this.entityData.set(MARK_Y, y);
+        if (bestScore < 0.0D) {
+            return; // keep the old spot
+        }
+        double off = 0.03D;
+        this.entityData.set(MARK_X, (float) (bx + (face == 0 ? off : face == 1 ? -off : 0.0D)));
+        this.entityData.set(MARK_Z, (float) (bz + (face == 2 ? off : face == 3 ? -off : 0.0D)));
+        this.entityData.set(MARK_Y, (float) by);
+        this.entityData.set(MARK_FACE, face);
+    }
+
+    /** where a ray along the given axis, at lateral position lat and height y, enters the logs (relative to the tree) */
+    private Vec3 surface(TreeTypes.Type t, boolean alongX, double start, double dir, double lat, double y) {
+        Vec3 from = alongX ? new Vec3(start, y, lat) : new Vec3(lat, y, start);
+        Vec3 to = alongX ? new Vec3(-start, y, lat) : new Vec3(lat, y, -start);
+        return t.rayLogs(this.rot(), from, to);
     }
 
     public long fallStart() {
@@ -217,7 +257,8 @@ public class TreeEntity extends Entity {
         return v;
     }
 
-    private void fixBox() {
+    /** the narrow trunk box (the client swaps it for the picking proxy during a frame) */
+    public void fixBox() {
         if (!this.ready) {
             return;
         }
@@ -298,12 +339,14 @@ public class TreeEntity extends Entity {
         this.lastHit = now;
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(8.0D));
-        Vec3 hit = this.getBoundingBox().clip(eye, end).orElse(new Vec3(this.getX(), this.getY() + this.markY(),
-                this.getZ()));
         TreeTypes.Type t = this.type();
-        // the X appears after the first hit; a hit close to it gives double wood
-        int face = this.faceOf(hit);
-        Vec3 mp = this.markPos(face);
+        Vec3 pos = this.position();
+        Vec3 rel = t == null ? null : t.rayLogs(this.rot(), eye.subtract(pos), end.subtract(pos));
+        Vec3 hit = rel != null ? rel.add(pos) : this.getBoundingBox().clip(eye, end).orElse(new Vec3(this.getX(),
+                this.getY() + 1.5D, this.getZ()));
+        // a hit close to the X gives double wood (the X appears after the first hit)
+        Vec3 mp = this.markPos();
+        int face = this.markFace();
         boolean bonus = this.hitTime() >= 0L && hit.distanceTo(mp) <= MARK_REACH;
         float hp = this.entityData.get(HP) - tool.damage();
         boolean fell = hp <= 0.0F;
@@ -327,8 +370,8 @@ public class TreeEntity extends Entity {
             sl.sendParticles(new DustParticleOptions(new Vector3f(1.0F, 0.2F, 0.12F), 0.7F), ox, mp.y, oz, 10, 0.2D,
                     0.2D, 0.2D, 0.06D);
         }
-        // after every hit the X jumps to a new place
-        this.rollMark(face, hit);
+        // after every hit the X jumps to a new place, on the side of the player (then it stays there)
+        this.rollMark(this.faceToward(p.getX(), p.getZ()), hit);
         this.entityData.set(HIT_TIME, now);
         if (fell) {
             this.fell(p);
@@ -414,7 +457,9 @@ public class TreeEntity extends Entity {
         this.entityData.set(FALL_START, t.contains("FallStart") ? t.getLong("FallStart") : -1L);
         this.entityData.set(FALL_YAW, t.getFloat("FallYaw"));
         this.entityData.set(MARK_Y, t.contains("Mark") ? t.getFloat("Mark") : 1.5F);
-        this.entityData.set(MARK_SEED, t.getInt("MarkSeed"));
+        this.entityData.set(MARK_X, t.getFloat("MarkX"));
+        this.entityData.set(MARK_Z, t.getFloat("MarkZ"));
+        this.entityData.set(MARK_FACE, t.getInt("MarkFace"));
         this.entityData.set(HIT_TIME, t.contains("HitTime") ? t.getLong("HitTime") : -1L);
         this.landed = t.getBoolean("Landed");
         this.entityData.set(ACTIVE, this.slot() < TreeSystem.density);
@@ -430,7 +475,9 @@ public class TreeEntity extends Entity {
         t.putLong("FallStart", this.fallStart());
         t.putFloat("FallYaw", this.fallYaw());
         t.putFloat("Mark", this.markY());
-        t.putInt("MarkSeed", this.markSeed());
+        t.putFloat("MarkX", this.entityData.get(MARK_X));
+        t.putFloat("MarkZ", this.entityData.get(MARK_Z));
+        t.putInt("MarkFace", this.markFace());
         t.putLong("HitTime", this.hitTime());
         t.putBoolean("Landed", this.landed);
     }

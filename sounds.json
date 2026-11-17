@@ -34,5 +34,29 @@
       "rustinventory:tree_fall"
     ],
     "subtitle": "Tree falls"
+  },
+  "satchel.boom": {
+    "sounds": [
+      "rustinventory:satchel_boom"
+    ],
+    "subtitle": "Satchel explodes"
+  },
+  "satchel.tick": {
+    "sounds": [
+      "rustinventory:satchel_tick"
+    ],
+    "subtitle": "Satchel charge ticks"
+  },
+  "satchel.stick": {
+    "sounds": [
+      "rustinventory:satchel_stick"
+    ],
+    "subtitle": "Satchel is stuck on a wall"
+  },
+  "axe.swing": {
+    "sounds": [
+      "rustinventory:stone_axe_swing"
+    ],
+    "subtitle": "Stone axe swings"
   }
 }

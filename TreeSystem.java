@@ -71,6 +71,14 @@ public final class TreeSystem {
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "tree.hit")));
     public static final RegistryObject<SoundEvent> TREE_FALL = SOUNDS.register("tree.fall",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "tree.fall")));
+    public static final RegistryObject<SoundEvent> SATCHEL_BOOM = SOUNDS.register("satchel.boom",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "satchel.boom")));
+    public static final RegistryObject<SoundEvent> SATCHEL_TICK = SOUNDS.register("satchel.tick",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "satchel.tick")));
+    public static final RegistryObject<SoundEvent> SATCHEL_STICK = SOUNDS.register("satchel.stick",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "satchel.stick")));
+    public static final RegistryObject<SoundEvent> AXE_SWING = SOUNDS.register("axe.swing",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "axe.swing")));
     public static final RegistryObject<Item> ERASER = ITEMS.register("tree_eraser",
             () -> new Eraser(new Item.Properties().stacksTo(1)));
 

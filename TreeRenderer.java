@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,7 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -39,7 +37,6 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * Draws a tree: all the blocks of its model as one cached list of quads (the crown is only a picture), the fall
@@ -224,33 +221,15 @@ public class TreeRenderer extends EntityRenderer<TreeEntity> {
         if (ht < 0L || mc.player == null || mc.level == null || mc.player.distanceToSqr(e) > 16.0D * 16.0D) {
             return;
         }
-        Camera camera = this.entityRenderDispatcher.camera;
-        Vec3 cam = camera.getPosition();
-        Vector3f look = camera.getLookVector();
-        AABB b = e.getBoundingBox();
-        double dx = cam.x - (b.minX + b.maxX) / 2.0D;
-        double dz = cam.z - (b.minZ + b.maxZ) / 2.0D;
-        double[] plane = {b.maxX - (b.minX + b.maxX) / 2.0D, (b.maxX - b.minX) / 2.0D, (b.maxZ - b.minZ) / 2.0D,
-                (b.maxZ - b.minZ) / 2.0D};
-        int face = -1;
-        double bestScore = -1.0E9D;
-        for (int f = 0; f < 4; f++) {
-            double outside = dx * TreeEntity.NX[f] + dz * TreeEntity.NZ[f] - plane[f];
-            if (outside <= 0.0D) {
-                continue; // this side of the trunk does not face the camera
-            }
-            double score = -(look.x() * TreeEntity.NX[f] + look.z() * TreeEntity.NZ[f]);
-            if (score > bestScore) {
-                bestScore = score;
-                face = f;
-            }
-        }
-        if (face < 0) {
-            return;
-        }
+        int face = e.markFace();
         int nx = TreeEntity.NX[face];
         int nz = TreeEntity.NZ[face];
-        Vec3 mp = e.markPos(face).subtract(e.getX(), e.getY(), e.getZ());
+        Vec3 mp = e.markPos().subtract(e.getX(), e.getY(), e.getZ());
+        Vec3 cam = this.entityRenderDispatcher.camera.getPosition();
+        // the picture is flat: only seen from the side it lies on
+        if ((cam.x - e.getX() - mp.x) * nx + (cam.z - e.getZ() - mp.z) * nz <= 0.0D) {
+            return;
+        }
         float age = (mc.level.getGameTime() - ht) + partial;
         float pop = Mth.clamp(1.0F - age / 8.0F, 0.0F, 1.0F);
         float size = 0.27F * (1.0F + 0.7F * pop * pop);

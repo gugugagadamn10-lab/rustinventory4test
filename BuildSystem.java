@@ -712,6 +712,11 @@ public final class BuildSystem {
         e.setPos(h.pos.x + n.x, h.pos.y + n.y, h.pos.z + n.z);
         e.attach(h.ent.group());
         e.setKind(kind);
+        e.setFace(h.face);
         level.addFreshEntity(e);
+        if (kind == 2) {
+            level.playSound(null, e.getX(), e.getY(), e.getZ(), TreeSystem.SATCHEL_STICK.get(), SoundSource.BLOCKS,
+                    1.0F, 1.0F);
+        }
     }
 }

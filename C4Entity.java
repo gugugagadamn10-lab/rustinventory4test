@@ -1,5 +1,6 @@
 package com.rustinv;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -31,6 +32,8 @@ public class C4Entity extends Entity {
     public static final float DUD_CHANCE = 0.15F;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(C4Entity.class,
             EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(C4Entity.class,
+            EntityDataSerializers.INT);
     private int fuse = FUSE;
     private long group;
 
@@ -46,6 +49,16 @@ public class C4Entity extends Entity {
     @Override
     protected void defineSynchedData() {
         this.entityData.define(KIND, 0);
+        this.entityData.define(FACE, Direction.NORTH.get3DDataValue());
+    }
+
+    /** the side of the wall the charge is stuck on (the direction it looks to) */
+    public Direction face() {
+        return Direction.from3DDataValue(this.entityData.get(FACE));
+    }
+
+    public void setFace(Direction d) {
+        this.entityData.set(FACE, d.get3DDataValue());
     }
 
     /** 0 = C4, 1 = bean grenade, 2 = satchel of bean grenades */
@@ -62,6 +75,7 @@ public class C4Entity extends Entity {
         this.fuse = t.contains("Fuse") ? t.getInt("Fuse") : FUSE;
         this.group = t.getLong("Group");
         this.setKind(t.getInt("Kind"));
+        this.entityData.set(FACE, t.contains("Face") ? t.getInt("Face") : Direction.NORTH.get3DDataValue());
     }
 
     @Override
@@ -69,6 +83,7 @@ public class C4Entity extends Entity {
         t.putInt("Fuse", this.fuse);
         t.putLong("Group", this.group);
         t.putInt("Kind", this.kind());
+        t.putInt("Face", this.entityData.get(FACE));
     }
 
     @Override
@@ -84,6 +99,17 @@ public class C4Entity extends Entity {
         }
         this.fuse--;
         int left = this.fuse;
+        if (this.kind() == 2) {
+            // the satchel: its own charging sound (about 5 s long), twice during the fuse
+            if (left == FUSE - 1 || left == FUSE - 100) {
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(), TreeSystem.SATCHEL_TICK.get(),
+                        SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+            if (left <= 0) {
+                this.explode();
+            }
+            return;
+        }
         boolean beep = left > 60 ? left % 20 == 0 : (left > 20 ? left % 10 == 0 : left % 4 == 0);
         if (beep && left > 0) {
             SoundEvent s = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("jeg", "item.beep"));
@@ -116,8 +142,13 @@ public class C4Entity extends Entity {
             this.discard();
             return;
         }
-        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS,
-                2.0F, 0.8F);
+        if (kind == 2) {
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), TreeSystem.SATCHEL_BOOM.get(),
+                    SoundSource.BLOCKS, 4.0F, 1.0F);
+        } else {
+            level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE,
+                    SoundSource.BLOCKS, 2.0F, 0.8F);
+        }
         ExplosionFx.boom(level, this.getX(), this.getY(), this.getZ(), kind == 1 ? 0.55F : (kind == 2 ? 0.75F : 1.0F));
         BuildPieceEntity target = null;
         for (BuildPieceEntity o : level.getEntitiesOfClass(BuildPieceEntity.class,

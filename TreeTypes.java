@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.apache.logging.log4j.LogManager;
 
 /**
@@ -56,16 +57,149 @@ public final class TreeTypes {
             this.l = l;
         }
 
-        /** trunk collision box relative to the tree position; odd rot = turned by 90 degrees */
-        public AABB trunkBox(int rot) {
-            double hx = (this.bx1 + 1 - this.bx0) / 2.0D + 0.05D;
-            double hz = (this.bz1 + 1 - this.bz0) / 2.0D + 0.05D;
-            if ((rot & 1) == 1) {
-                double t = hx;
-                hx = hz;
-                hz = t;
+        private int[] logCells;
+        private final AABB[][] logBoxes = new AABB[4][];
+        private final AABB[] bounds = new AABB[4];
+        private final AABB[] core = new AABB[4];
+
+        /** x, y, z triples of every log / wood block of the model */
+        private synchronized int[] cells() {
+            if (this.logCells == null) {
+                List<Integer> l = new ArrayList<>();
+                boolean[] log = new boolean[this.palette.length];
+                for (int i = 0; i < log.length; i++) {
+                    BlockState st = this.palette[i];
+                    if (st != null) {
+                        String p = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+                        log[i] = p.endsWith("_log") || p.endsWith("_wood");
+                    }
+                }
+                for (int i = 0; i + 3 < this.blocks.length; i += 4) {
+                    int p = this.blocks[i + 3];
+                    if (p >= 0 && p < log.length && log[p]) {
+                        l.add(this.blocks[i]);
+                        l.add(this.blocks[i + 1]);
+                        l.add(this.blocks[i + 2]);
+                    }
+                }
+                int[] r = new int[l.size()];
+                for (int i = 0; i < r.length; i++) {
+                    r[i] = l.get(i);
+                }
+                this.logCells = r;
             }
-            return new AABB(-hx, 0.0D, -hz, hx, this.trunkH, hz);
+            return this.logCells;
+        }
+
+        private static AABB rotBox(double x0, double y0, double z0, double x1, double y1, double z1, int rot) {
+            double ax;
+            double az;
+            double bx;
+            double bz;
+            switch (rot & 3) {
+                case 1 -> {
+                    ax = z0;
+                    az = -x0;
+                    bx = z1;
+                    bz = -x1;
+                }
+                case 2 -> {
+                    ax = -x0;
+                    az = -z0;
+                    bx = -x1;
+                    bz = -z1;
+                }
+                case 3 -> {
+                    ax = -z0;
+                    az = x0;
+                    bx = -z1;
+                    bz = x1;
+                }
+                default -> {
+                    ax = x0;
+                    az = z0;
+                    bx = x1;
+                    bz = z1;
+                }
+            }
+            return new AABB(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz));
+        }
+
+        /** the exact boxes of all logs, relative to the tree position (rot applied) */
+        public synchronized AABB[] logBoxes(int rot) {
+            int r = rot & 3;
+            if (this.logBoxes[r] == null) {
+                int[] c = this.cells();
+                AABB[] out = new AABB[c.length / 3];
+                AABB all = null;
+                for (int i = 0; i < out.length; i++) {
+                    double x = c[i * 3] - this.cx;
+                    double z = c[i * 3 + 2] - this.cz;
+                    out[i] = rotBox(x, c[i * 3 + 1], z, x + 1.0D, c[i * 3 + 1] + 1.0D, z + 1.0D, r);
+                    all = all == null ? out[i] : all.minmax(out[i]);
+                }
+                this.bounds[r] = all;
+                this.logBoxes[r] = out;
+            }
+            return this.logBoxes[r];
+        }
+
+        /** the nearest point where the segment from-to (relative to the tree position) enters a log, or null */
+        public Vec3 rayLogs(int rot, Vec3 from, Vec3 to) {
+            AABB[] bx = this.logBoxes(rot);
+            AABB all = this.bounds[rot & 3];
+            if (all == null || !all.inflate(0.01D).clip(from, to).isPresent() && !all.contains(from)) {
+                return null;
+            }
+            Vec3 best = null;
+            double bd = Double.MAX_VALUE;
+            for (AABB b : bx) {
+                java.util.Optional<Vec3> h = b.clip(from, to);
+                if (h.isPresent()) {
+                    double d = h.get().distanceToSqr(from);
+                    if (d < bd) {
+                        bd = d;
+                        best = h.get();
+                    }
+                }
+            }
+            return best;
+        }
+
+        /** the lateral extent of the logs, for the marker */
+        public AABB logBounds(int rot) {
+            this.logBoxes(rot);
+            AABB b = this.bounds[rot & 3];
+            return b == null ? this.trunkBox(rot) : b;
+        }
+
+        /** the narrow trunk box (collisions, fall-back): the logs of the upper half of the trunk */
+        public synchronized AABB trunkBox(int rot) {
+            int r = rot & 3;
+            if (this.core[r] == null) {
+                int[] c = this.cells();
+                AABB all = null;
+                for (int i = 0; i + 2 < c.length; i += 3) {
+                    if (c[i + 1] >= this.trunkH / 2 && c[i + 1] < this.trunkH) {
+                        double x = c[i] - this.cx;
+                        double z = c[i + 2] - this.cz;
+                        AABB b = rotBox(x, 0.0D, z, x + 1.0D, this.trunkH, z + 1.0D, r);
+                        all = all == null ? b : all.minmax(b);
+                    }
+                }
+                if (all == null) {
+                    double hx = (this.bx1 + 1 - this.bx0) / 2.0D;
+                    double hz = (this.bz1 + 1 - this.bz0) / 2.0D;
+                    if ((r & 1) == 1) {
+                        double t = hx;
+                        hx = hz;
+                        hz = t;
+                    }
+                    all = new AABB(-hx, 0.0D, -hz, hx, this.trunkH, hz);
+                }
+                this.core[r] = all.inflate(0.02D, 0.0D, 0.02D);
+            }
+            return this.core[r];
         }
 
         /** the largest radius of the trunk (marker distance) */
