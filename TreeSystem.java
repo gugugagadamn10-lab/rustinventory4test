@@ -79,6 +79,17 @@ public final class TreeSystem {
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "satchel.stick")));
     public static final RegistryObject<SoundEvent> AXE_SWING = SOUNDS.register("axe.swing",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "axe.swing")));
+    public static final RegistryObject<SoundEvent> ROCKET_BOOM = SOUNDS.register("rocket.boom",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "rocket.boom")));
+    /** footstep sounds (one event per material group, the files step_<group>1..N are picked at random); +10 blocks range */
+    public static final String[] STEP_GROUPS = {"grass", "gravel", "sand", "stone", "wood", "cloth"};
+    public static final java.util.List<RegistryObject<SoundEvent>> STEPS = new java.util.ArrayList<>();
+    static {
+        for (String g : STEP_GROUPS) {
+            STEPS.add(SOUNDS.register("step." + g, () -> SoundEvent.createFixedRangeEvent(
+                    new ResourceLocation(RustInventoryMod.MODID, "step." + g), 26.0F)));
+        }
+    }
     public static final RegistryObject<Item> ERASER = ITEMS.register("tree_eraser",
             () -> new Eraser(new Item.Properties().stacksTo(1)));
 

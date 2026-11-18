@@ -58,5 +58,165 @@
       "rustinventory:stone_axe_swing"
     ],
     "subtitle": "Stone axe swings"
+  },
+  "rocket.boom": {
+    "sounds": [
+      "rustinventory:rocket_boom"
+    ],
+    "subtitle": "Rocket explodes"
+  },
+  "step.grass": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_grass1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_grass2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_grass3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_grass4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_grass5",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_grass6",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
+  },
+  "step.gravel": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_gravel1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_gravel2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_gravel3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_gravel4",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
+  },
+  "step.sand": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_sand1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_sand2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_sand3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_sand4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_sand5",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
+  },
+  "step.stone": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_stone1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_stone2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_stone3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_stone4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_stone5",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_stone6",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
+  },
+  "step.wood": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_wood1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_wood2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_wood3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_wood4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_wood5",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_wood6",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
+  },
+  "step.cloth": {
+    "sounds": [
+      {
+        "name": "rustinventory:step_cloth1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_cloth2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_cloth3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "rustinventory:step_cloth4",
+        "attenuation_distance": 26
+      }
+    ],
+    "subtitle": "Footsteps"
   }
 }

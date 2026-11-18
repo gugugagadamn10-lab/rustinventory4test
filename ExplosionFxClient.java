@@ -16,7 +16,37 @@ public final class ExplosionFxClient {
     private static long shakeStart = 0L;
     private static float shakeStrength = 0.0F;
 
+    private static final java.util.List<double[]> MUTES = new java.util.ArrayList<>();
+
     private ExplosionFxClient() {
+    }
+
+    static void mute(ExplosionFx.Mute m) {
+        long now = System.currentTimeMillis();
+        MUTES.removeIf(a -> now - (long) a[3] > 4000L);
+        MUTES.add(new double[] {m.x(), m.y(), m.z(), now});
+    }
+
+    /** the vanilla explosion sound of a rocket is replaced by the custom one (played by the server) */
+    @SubscribeEvent
+    public static void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent e) {
+        if (MUTES.isEmpty() || e.getSound() == null
+                || !e.getSound().getLocation().equals(new net.minecraft.resources.ResourceLocation("entity.generic.explode"))) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        MUTES.removeIf(a -> now - (long) a[3] > 4000L);
+        for (int i = 0; i < MUTES.size(); i++) {
+            double[] a = MUTES.get(i);
+            double dx = e.getSound().getX() - a[0];
+            double dy = e.getSound().getY() - a[1];
+            double dz = e.getSound().getZ() - a[2];
+            if (dx * dx + dy * dy + dz * dz < 9.0D) {
+                MUTES.remove(i);
+                e.setSound(null);
+                return;
+            }
+        }
     }
 
     static void play(ExplosionFx.Msg m) {
