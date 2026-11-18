@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
@@ -197,7 +196,7 @@ public class BigChestScreen extends Screen {
             ItemStack st = menu.getSlot(s[0]).getItem();
             if (!st.isEmpty()) {
                 g.renderItem(st, x + 3, y + 3);
-                g.renderItemDecorations(this.font, st, x + 3, y + 3);
+                Dura.decorations(g, this.font, st, x + 3, y + 3);
             }
             if (s[3] > 0) {
                 g.drawString(this.font, String.valueOf(s[3]), x + 2, y + 2, 0xFFE6E6D2, true);
@@ -214,7 +213,7 @@ public class BigChestScreen extends Screen {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 232.0F);
             g.renderItem(carried, mx - 8, my - 8);
-            g.renderItemDecorations(this.font, carried, mx - 8, my - 8);
+            Dura.decorations(g, this.font, carried, mx - 8, my - 8);
             g.pose().popPose();
         }
         g.pose().popPose();
@@ -311,18 +310,9 @@ public class BigChestScreen extends Screen {
     public static final class Events {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onOpening(ScreenEvent.Opening e) {
-            if (e.getNewScreen() instanceof ContainerScreen cs) {
-                boolean ours = false;
-                if (cs.getTitle().getContents() instanceof TranslatableContents tc
-                        && (tc.getKey().equals(BuildSystem.CHEST_TITLE_KEY)
-                                || tc.getKey().equals(LootBagEntity.TITLE_KEY))) {
-                    ours = true;
-                }
-                String t = cs.getTitle().getString();
-                if (t.equals("Большой деревянный сундук") || t.equals("Мешок с лутом")
-                        || t.equals("Large wooden box") || t.equals("Loot bag")) {
-                    ours = true;
-                }
+            if (e.getNewScreen() instanceof ContainerScreen cs && !(Minecraft.getInstance().screen instanceof BigChestScreen)) {
+                // every chest-like box (chests, barrels, the large wooden box, loot bags) opens in the Rust screen
+                boolean ours = true;
                 if (ours) {
                     e.setNewScreen(new BigChestScreen(cs.getMenu(), cs.getTitle()));
                 }

@@ -389,7 +389,7 @@ public class RustInventoryScreen extends Screen {
                 }
             } else {
                 g.renderItem(st, x + 3, y + 3);
-                g.renderItemDecorations(this.font, st, x + 3, y + 3);
+                Dura.decorations(g, this.font, st, x + 3, y + 3);
             }
             if (s[3] > 0) {
                 g.drawString(this.font, String.valueOf(s[3]), x + 2, y + 2, 0xFFE6E6D2, true);
@@ -435,7 +435,7 @@ public class RustInventoryScreen extends Screen {
             ItemStack shown = sst.copy();
             shown.setCount(splitAmt);
             g.renderItem(shown, ix + 3, py + 3);
-            g.renderItemDecorations(this.font, shown, ix + 3, py + 3);
+            Dura.decorations(g, this.font, shown, ix + 3, py + 3);
         }
 
         // hover-loot wheel
@@ -451,7 +451,7 @@ public class RustInventoryScreen extends Screen {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 232.0F);
             g.renderItem(shown, mx - 8, my - 8);
-            g.renderItemDecorations(this.font, shown, mx - 8, my - 8);
+            Dura.decorations(g, this.font, shown, mx - 8, my - 8);
             g.pose().popPose();
         }
 
@@ -461,7 +461,7 @@ public class RustInventoryScreen extends Screen {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 232.0F);
             g.renderItem(carried, mx - 8, my - 8);
-            g.renderItemDecorations(this.font, carried, mx - 8, my - 8);
+            Dura.decorations(g, this.font, carried, mx - 8, my - 8);
             g.pose().popPose();
         }
 

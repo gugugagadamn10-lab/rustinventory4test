@@ -304,7 +304,7 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
                     g.pose().popPose();
                 } else {
                     g.renderItem(st, x + 3, y + 3);
-                    g.renderItemDecorations(this.font, st, x + 3, y + 3);
+                    Dura.decorations(g, this.font, st, x + 3, y + 3);
                 }
             }
             if (!furn && s[3] > 0) {
@@ -322,7 +322,7 @@ public class FurnaceScreen extends Screen implements MenuAccess<FurnaceMenu> {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 232.0F);
             g.renderItem(carried, mx - 8, my - 8);
-            g.renderItemDecorations(this.font, carried, mx - 8, my - 8);
+            Dura.decorations(g, this.font, carried, mx - 8, my - 8);
             g.pose().popPose();
         }
         g.pose().popPose();
