@@ -22,24 +22,50 @@ public final class TreePick {
     private TreePick() {
     }
 
+    /** the proxy boxes must not exist while the client ticks (movement collides with the real trunk box) */
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent ev) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            return;
+        }
+        if (ev.phase == TickEvent.Phase.START) {
+            restore(mc);
+        } else {
+            apply(mc, 1.0F);
+        }
+    }
+
+    private static List<TreeEntity> near(Minecraft mc, Entity cam) {
+        return mc.level.getEntitiesOfClass(TreeEntity.class, cam.getBoundingBox().inflate(REACH + 2.0D));
+    }
+
+    private static void restore(Minecraft mc) {
+        Entity cam = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
+        for (TreeEntity t : near(mc, cam)) {
+            t.fixBox();
+        }
+    }
+
     @SubscribeEvent
     public static void render(TickEvent.RenderTickEvent ev) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             return;
         }
+        if (ev.phase == TickEvent.Phase.END) {
+            restore(mc);
+            return;
+        }
+        apply(mc, ev.renderTickTime);
+    }
+
+    private static void apply(Minecraft mc, float pt) {
         Entity cam = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
-        List<TreeEntity> trees = mc.level.getEntitiesOfClass(TreeEntity.class, cam.getBoundingBox().inflate(REACH + 2.0D));
+        List<TreeEntity> trees = near(mc, cam);
         if (trees.isEmpty()) {
             return;
         }
-        if (ev.phase == TickEvent.Phase.END) {
-            for (TreeEntity t : trees) {
-                t.fixBox();
-            }
-            return;
-        }
-        float pt = ev.renderTickTime;
         Vec3 eye = cam.getEyePosition(pt);
         Vec3 end = eye.add(cam.getViewVector(pt).scale(REACH));
         for (TreeEntity t : trees) {

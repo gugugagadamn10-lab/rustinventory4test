@@ -58,9 +58,53 @@ public final class TreeTypes {
         }
 
         private int[] logCells;
+        private int[] solidCells;
         private final AABB[][] logBoxes = new AABB[4][];
         private final AABB[] bounds = new AABB[4];
+        private final AABB[] logOnly = new AABB[4];
         private final AABB[] core = new AABB[4];
+        private final AABB[] base = new AABB[4];
+
+        /** blocks that are part of the solid body of the tree (everything but leaves and plants) */
+        private static boolean solid(BlockState st) {
+            if (st == null) {
+                return false;
+            }
+            String p = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+            return p.endsWith("_log") || p.endsWith("_wood") || p.endsWith("_stairs") || p.endsWith("_slab")
+                    || p.endsWith("_trapdoor") || p.endsWith("_planks") || p.endsWith("_fence")
+                    || p.endsWith("_fence_gate") || p.endsWith("_wall") || p.endsWith("_door")
+                    || p.endsWith("_hyphae") || p.endsWith("_stem") || p.endsWith("_button")
+                    || p.endsWith("_pressure_plate") || p.endsWith("_sign") || p.endsWith("_block")
+                    || p.equals("barrel") || p.equals("composter") || p.equals("campfire")
+                    || p.equals("hay_block") || p.equals("bee_nest") || p.equals("beehive");
+        }
+
+        /** x, y, z, palette index of every solid block of the model (logs, stairs, slabs, trapdoors ...) */
+        private synchronized int[] solids() {
+            if (this.solidCells == null) {
+                List<Integer> l = new ArrayList<>();
+                boolean[] ok = new boolean[this.palette.length];
+                for (int i = 0; i < ok.length; i++) {
+                    ok[i] = solid(this.palette[i]);
+                }
+                for (int i = 0; i + 3 < this.blocks.length; i += 4) {
+                    int p = this.blocks[i + 3];
+                    if (p >= 0 && p < ok.length && ok[p]) {
+                        l.add(this.blocks[i]);
+                        l.add(this.blocks[i + 1]);
+                        l.add(this.blocks[i + 2]);
+                        l.add(p);
+                    }
+                }
+                int[] r = new int[l.size()];
+                for (int i = 0; i < r.length; i++) {
+                    r[i] = l.get(i);
+                }
+                this.solidCells = r;
+            }
+            return this.solidCells;
+        }
 
         /** x, y, z triples of every log / wood block of the model */
         private synchronized int[] cells() {
@@ -130,16 +174,43 @@ public final class TreeTypes {
             int r = rot & 3;
             if (this.logBoxes[r] == null) {
                 int[] c = this.cells();
-                AABB[] out = new AABB[c.length / 3];
+                AABB lg = null;
+                for (int i = 0; i + 2 < c.length; i += 3) {
+                    double x = c[i] - this.cx;
+                    double z = c[i + 2] - this.cz;
+                    AABB b = rotBox(x, c[i + 1], z, x + 1.0D, c[i + 1] + 1.0D, z + 1.0D, r);
+                    lg = lg == null ? b : lg.minmax(b);
+                }
+                this.logOnly[r] = lg;
+                // the exact shapes of every solid block: stairs, slabs and trapdoors are not full cubes
+                int[] sc = this.solids();
+                List<AABB> out = new ArrayList<>();
                 AABB all = null;
-                for (int i = 0; i < out.length; i++) {
-                    double x = c[i * 3] - this.cx;
-                    double z = c[i * 3 + 2] - this.cz;
-                    out[i] = rotBox(x, c[i * 3 + 1], z, x + 1.0D, c[i * 3 + 1] + 1.0D, z + 1.0D, r);
-                    all = all == null ? out[i] : all.minmax(out[i]);
+                AABB low = null;
+                for (int i = 0; i + 3 < sc.length; i += 4) {
+                    double x = sc[i] - this.cx;
+                    double z = sc[i + 2] - this.cz;
+                    int y = sc[i + 1];
+                    BlockState st = this.palette[sc[i + 3]];
+                    java.util.List<AABB> parts;
+                    try {
+                        parts = st.getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,
+                                net.minecraft.core.BlockPos.ZERO).toAabbs();
+                    } catch (Exception ex) {
+                        parts = java.util.List.of(new AABB(0, 0, 0, 1, 1, 1));
+                    }
+                    for (AABB q : parts) {
+                        AABB b = rotBox(x + q.minX, y + q.minY, z + q.minZ, x + q.maxX, y + q.maxY, z + q.maxZ, r);
+                        out.add(b);
+                        all = all == null ? b : all.minmax(b);
+                        if (y < Math.max(2, this.trunkH / 2)) {
+                            low = low == null ? b : low.minmax(b);
+                        }
+                    }
                 }
                 this.bounds[r] = all;
-                this.logBoxes[r] = out;
+                this.base[r] = low;
+                this.logBoxes[r] = out.toArray(new AABB[0]);
             }
             return this.logBoxes[r];
         }
@@ -169,7 +240,7 @@ public final class TreeTypes {
         /** the lateral extent of the logs, for the marker */
         public AABB logBounds(int rot) {
             this.logBoxes(rot);
-            AABB b = this.bounds[rot & 3];
+            AABB b = this.logOnly[rot & 3];
             return b == null ? this.trunkBox(rot) : b;
         }
 
@@ -197,7 +268,14 @@ public final class TreeTypes {
                     }
                     all = new AABB(-hx, 0.0D, -hz, hx, this.trunkH, hz);
                 }
-                this.core[r] = all.inflate(0.02D, 0.0D, 0.02D);
+                all = all.inflate(0.02D, 0.0D, 0.02D);
+                // the root flare (stairs, slabs, trapdoors around the foot) blocks the way too
+                this.logBoxes(rot);
+                AABB lo = this.base[r];
+                if (lo != null) {
+                    all = all.minmax(new AABB(lo.minX, 0.0D, lo.minZ, lo.maxX, Math.max(lo.maxY, 1.0D), lo.maxZ));
+                }
+                this.core[r] = all;
             }
             return this.core[r];
         }
