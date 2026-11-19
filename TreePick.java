@@ -72,7 +72,6 @@ public final class TreePick {
         if (best != null) {
             mc.gameMode.attack(mc.player, best);
             mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            e.setSwingSuccessful(true);
             e.setCanceled(true);
         }
     }

@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.64.0'
+version = '1.64.1'
 group = 'com.rustinv'
 
 base {
