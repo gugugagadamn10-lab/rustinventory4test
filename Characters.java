@@ -136,6 +136,7 @@ public final class Characters {
             for (int i = 0; i < m.ids().length; i++) {
                 LOOKS.put(m.ids()[i], m.looks()[i]);
             }
+            LOG.info("rustinventory: Characters: got {} looks from the server", m.ids().length);
         }
 
         private static void find() {
@@ -156,7 +157,58 @@ public final class Characters {
             }
         }
 
+        private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger();
+        private static boolean logged;
+
+        /** put the character texture into the PlayerInfo of the player (the real skin is loaded into the same map) */
         @SuppressWarnings({"unchecked", "rawtypes"})
+        private static void swap(Minecraft mc, AbstractClientPlayer p) {
+            Integer look = LOOKS.get(p.getUUID());
+            if (look == null || look < 1 || look > COUNT || mc.getConnection() == null) {
+                return;
+            }
+            PlayerInfo info = mc.getConnection().getPlayerInfo(p.getUUID());
+            if (info == null) {
+                return;
+            }
+            if (!searched) {
+                find();
+            }
+            if (mapField == null) {
+                if (!logged) {
+                    logged = true;
+                    LOG.error("rustinventory: Characters: PlayerInfo texture map not found");
+                }
+                return;
+            }
+            if (TEX[look] == null) {
+                TEX[look] = new ResourceLocation(RustInventoryMod.MODID, "textures/char/char_" + look + ".png");
+            }
+            try {
+                Map map = (Map) mapField.get(info);
+                map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN, TEX[look]);
+                if (modelField != null) {
+                    modelField.set(info, "default");
+                }
+                if (!logged) {
+                    logged = true;
+                    LOG.info("rustinventory: Characters: skin of {} set to char_{} (field {})", p.getName().getString(),
+                            look, mapField.getName());
+                }
+            } catch (Exception ex) {
+                LOG.error("rustinventory: Characters: cannot set the skin: " + ex);
+                mapField = null;
+            }
+        }
+
+        /** right before a player is drawn: the skin may have been replaced by the loader since the frame began */
+        @SubscribeEvent
+        public static void before(net.minecraftforge.client.event.RenderPlayerEvent.Pre ev) {
+            if (ev.getEntity() instanceof AbstractClientPlayer p) {
+                swap(Minecraft.getInstance(), p);
+            }
+        }
+
         @SubscribeEvent
         public static void frame(TickEvent.RenderTickEvent ev) {
             Minecraft mc = Minecraft.getInstance();
@@ -164,31 +216,8 @@ public final class Characters {
                     || LOOKS.isEmpty()) {
                 return;
             }
-            if (!searched) {
-                find();
-            }
-            if (mapField == null) {
-                return;
-            }
             for (AbstractClientPlayer p : mc.level.players()) {
-                Integer look = LOOKS.get(p.getUUID());
-                PlayerInfo info = mc.getConnection().getPlayerInfo(p.getUUID());
-                if (look == null || info == null || look < 1 || look > COUNT) {
-                    continue;
-                }
-                if (TEX[look] == null) {
-                    TEX[look] = new ResourceLocation(RustInventoryMod.MODID, "textures/char/char_" + look + ".png");
-                }
-                try {
-                    Map map = (Map) mapField.get(info);
-                    map.put(com.mojang.authlib.minecraft.MinecraftProfileTexture.Type.SKIN, TEX[look]);
-                    if (modelField != null) {
-                        modelField.set(info, "default");
-                    }
-                } catch (Exception ex) {
-                    mapField = null;
-                    return;
-                }
+                swap(mc, p);
             }
         }
 

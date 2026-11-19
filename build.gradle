@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.64.1'
+version = '1.65.1'
 group = 'com.rustinv'
 
 base {
@@ -113,6 +113,10 @@ processResources {
     from('.') {
         include 'icon_*.png'
         into 'assets/rustinventory/textures/item'
+    }
+    from('.') {
+        include 'char_*.png'
+        into 'assets/rustinventory/textures/char'
     }
     from('.') {
         include 'wheel_*.png', 'wheel_*.png.mcmeta'
