@@ -30,10 +30,13 @@ public enum BuildPiece {
     /** furnace: stands on a foundation / ceiling plate like the large box, smelts ore */
     FURNACE("furnace", 0),
     /** sleeping bag: lies on a foundation / ceiling plate or on a grass block, the player can respawn on it */
-    SLEEPING_BAG("sleeping_bag", 0);
+    SLEEPING_BAG("sleeping_bag", 0),
+    /** low wall: the player can jump onto it and a ceiling plate can lie on it (new pieces go last: ordinals are saved) */
+    HALF_WALL("half_wall", 25);
 
     /** the building plan, in the order of its wheel (the ordinals are stored in the world, so new pieces go last) */
-    private static final BuildPiece[] PLAN = {FOUNDATION, WALL, DOORWAY, FLOOR, STAIRS, WINDOW, DOUBLE_DOORWAY};
+    private static final BuildPiece[] PLAN = {FOUNDATION, WALL, DOORWAY, FLOOR, STAIRS, WINDOW, DOUBLE_DOORWAY,
+            HALF_WALL};
 
     /** how many pieces the building plan offers (the door is not one of them) */
     public static final int PLAN_COUNT = PLAN.length;
@@ -54,6 +57,8 @@ public enum BuildPiece {
 
     /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
     public static final double FLOOR_T = 0.125D;
+    /** the low wall: with a ceiling plate on it the top is exactly 1.5 blocks high (the height the player can jump) */
+    public static final double HALF_H = 1.5D - FLOOR_T;
     /** large box: half sizes (x along the front, z depth) and height (14 px) */
     public static final double CHEST_HX = 1.0D;
     public static final double CHEST_HZ = 0.5D;
@@ -96,6 +101,7 @@ public enum BuildPiece {
             case LADDER -> "Настенная лестница";
             case FURNACE -> "Печь";
             case SLEEPING_BAG -> "Спальный мешок";
+            case HALF_WALL -> "Полустенка";
         };
     }
 
@@ -124,6 +130,7 @@ public enum BuildPiece {
             case LADDER -> 2.0D;
             case FURNACE -> FURN_H;
             case SLEEPING_BAG -> BAG_H;
+            case HALF_WALL -> HALF_H;
         };
     }
 
@@ -137,7 +144,7 @@ public enum BuildPiece {
     }
 
     public boolean isWall() {
-        return this == WALL || this == DOORWAY || this == WINDOW || this == DOUBLE_DOORWAY;
+        return this == WALL || this == DOORWAY || this == WINDOW || this == DOUBLE_DOORWAY || this == HALF_WALL;
     }
 
     private static double[] box(double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -150,6 +157,7 @@ public enum BuildPiece {
             case FOUNDATION -> l.add(box(-1.5, 0, -1.5, 1.5, 1.0, 1.5));
             case FLOOR -> l.add(box(-1.5, 0, -1.5, 1.5, FLOOR_T, 1.5));
             case WALL -> l.add(box(-1.5, 0, -0.1, 1.5, 3.0, 0.1));
+            case HALF_WALL -> l.add(box(-1.5, 0, -0.1, 1.5, HALF_H, 0.1));
             case DOORWAY -> {
                 l.add(box(-1.5, 0, -0.1, -0.5, 3.0, 0.1));
                 l.add(box(0.5, 0, -0.1, 1.5, 3.0, 0.1));

@@ -127,6 +127,7 @@
   "build.rustinventory.piece.stairs": "U-образная лестница",
   "build.rustinventory.piece.window": "Оконный проём",
   "build.rustinventory.piece.double_doorway": "Двойной дверной проём",
+  "build.rustinventory.piece.half_wall": "Полустенка",
   "item.rustinventory.furnace": "Печь",
   "build.rustinventory.piece.furnace": "Печь",
   "gui.rustinventory.furnace": "Печь",

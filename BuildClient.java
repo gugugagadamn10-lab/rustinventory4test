@@ -54,7 +54,8 @@ public final class BuildClient {
             "Перекрытие: рядом с перекрытием или на верх стены.",
             "U-образная лестница на фундамент или перекрытие: два пролёта и площадка.",
             "Стена с окном.",
-            "Стена с широким двойным проходом."};
+            "Стена с широким двойным проходом.",
+            "Низкая стенка: на неё можно запрыгнуть, а сверху положить перекрытие."};
 
     /** called by the server: show the code lock keypad */
     public static void openCode(int entityId, int mode) {
@@ -65,14 +66,17 @@ public final class BuildClient {
         return Component.translatableWithFallback(p.langKey(), p.fallback()).getString();
     }
 
+    private static final String[] PIECE_ICON = {"foundation", "wall", "doorway", "floor", "stairs", "window",
+            "double_doorway", "half_wall"};
+
     private static void openPlanWheel(Minecraft mc) {
-        List<RingScreen.Entry> l = new ArrayList<>();
+        List<PlanWheelScreen.Entry> l = new ArrayList<>();
         for (int pi = 0; pi < BuildPiece.PLAN_COUNT; pi++) {
             BuildPiece p = BuildPiece.byPlan(pi);
-            l.add(new RingScreen.Entry(name(p), PIECE_DESC[pi], "Дерево: -" + p.cost));
+            l.add(new PlanWheelScreen.Entry(name(p), PIECE_DESC[pi], "Дерево: -" + p.cost, PIECE_ICON[pi]));
         }
         int cur = BuildLogic.selected(mc.player.getMainHandItem()).planIndex();
-        mc.setScreen(new RingScreen(l, cur, i -> {
+        mc.setScreen(new PlanWheelScreen(l, cur, i -> {
             BuildSystem.CH.sendToServer(new BuildSystem.Msg(1, i));
             mc.player.getMainHandItem().getOrCreateTag().putInt("Piece", i);
         }));

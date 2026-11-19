@@ -39,7 +39,7 @@ public final class BuildStability {
 
     private static boolean carries(BuildPieceEntity w, BuildPieceEntity f) {
         // w: wall / doorway, f: ceiling plate on top of it (wall centre is on the plate's edge)
-        return near(w.anchorY() + 3.0D, f.anchorY()) && Math.abs(w.anchorX() - f.anchorX()) <= 1.7D
+        return near(w.anchorY() + w.kind().height(), f.anchorY()) && Math.abs(w.anchorX() - f.anchorX()) <= 1.7D
                 && Math.abs(w.anchorZ() - f.anchorZ()) <= 1.7D;
     }
 
@@ -102,7 +102,8 @@ public final class BuildStability {
                         if (qk.isSlab() && supports(q, p)) {
                             ok = true;
                         } else if (pk.isWall() && qk.isWall() && near(q.anchorX(), p.anchorX())
-                                && near(q.anchorZ(), p.anchorZ()) && near(q.anchorY() + 3.0D, p.anchorY())) {
+                                && near(q.anchorZ(), p.anchorZ()) && near(q.anchorY() + q.kind().height(), p.anchorY())
+                                && q.kind() != BuildPiece.HALF_WALL && pk != BuildPiece.HALF_WALL) {
                             ok = true;
                         }
                     } else if (pk == BuildPiece.FLOOR) {

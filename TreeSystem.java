@@ -90,6 +90,8 @@ public final class TreeSystem {
                     new ResourceLocation(RustInventoryMod.MODID, "step." + g), 26.0F)));
         }
     }
+    public static final RegistryObject<SoundEvent> BUILD_PLACE = SOUNDS.register("build.place",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID, "build.place")));
     public static final RegistryObject<Item> ERASER = ITEMS.register("tree_eraser",
             () -> new Eraser(new Item.Properties().stacksTo(1)));
 

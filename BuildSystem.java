@@ -295,7 +295,7 @@ public final class BuildSystem {
         }
         BuildLogic.pay(p, piece);
         BuildLogic.spawn(level, piece, t.cx, t.y, t.cz, t.rot, p.getUUID());
-        level.playSound(null, t.cx, t.y, t.cz, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 0.9F);
+        level.playSound(null, t.cx, t.y, t.cz, TreeSystem.BUILD_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     private static BuildPieceEntity masterOf(List<BuildPieceEntity> group, BuildPieceEntity fallback) {

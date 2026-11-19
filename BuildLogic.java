@@ -257,12 +257,12 @@ public final class BuildLogic {
                     } else {
                         cx += (h.pos.x >= e.anchorX() ? 1.5D : -1.5D);
                     }
-                    y = e.anchorY() + 3.0D;
+                    y = e.anchorY() + e.kind().height();
                 } else {
                     return null;
                 }
             }
-            case WALL, DOORWAY, WINDOW, DOUBLE_DOORWAY -> {
+            case WALL, DOORWAY, WINDOW, DOUBLE_DOORWAY, HALF_WALL -> {
                 if (e == null) {
                     return null;
                 }
@@ -279,7 +279,8 @@ public final class BuildLogic {
                         rot = 0;
                     }
                     y = e.anchorY() + e.kind().slab();
-                } else if (e.kind().isWall()) {
+                } else if (e.kind().isWall() && e.kind() != BuildPiece.HALF_WALL && piece != BuildPiece.HALF_WALL) {
+                    // walls stack on walls (not on the low wall, and the low wall only stands on a foundation / ceiling)
                     cx = e.anchorX();
                     cz = e.anchorZ();
                     rot = e.rot();

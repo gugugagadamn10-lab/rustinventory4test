@@ -131,6 +131,12 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
                     int n = Math.max(1, (int) Math.round(2.0D * hx));
                     float sx = (float) ((2.0D * hx) / n);
                     for (int i = 0; i < n; i++) {
+                        if (k == BuildPiece.HALF_WALL) {
+                            // the low wall: one row of tiles, stretched to the height of the box
+                            tile(bm, ps, vc, light, -hx + i * sx, 0.0D - ry, -0.5D - c[1], sx,
+                                    (float) (b.maxY - b.minY), 1.0F);
+                            continue;
+                        }
                         for (int j = r0; j <= r1; j++) {
                             tile(bm, ps, vc, light, -hx + i * sx, j - ry, -0.5D - c[1], sx, 1.0F, 1.0F);
                         }

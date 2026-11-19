@@ -127,6 +127,7 @@
   "build.rustinventory.piece.stairs": "U-Shaped Stairs",
   "build.rustinventory.piece.window": "Window Frame",
   "build.rustinventory.piece.double_doorway": "Double Doorway",
+  "build.rustinventory.piece.half_wall": "Half Wall",
   "item.rustinventory.furnace": "Furnace",
   "build.rustinventory.piece.furnace": "Furnace",
   "gui.rustinventory.furnace": "Furnace",

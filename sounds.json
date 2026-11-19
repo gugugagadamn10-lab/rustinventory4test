@@ -218,5 +218,11 @@
       }
     ],
     "subtitle": "Footsteps"
+  },
+  "build.place": {
+    "sounds": [
+      "rustinventory:build_place"
+    ],
+    "subtitle": "Building plan"
   }
 }
