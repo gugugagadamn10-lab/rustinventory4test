@@ -13,6 +13,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -117,12 +118,22 @@ public final class TreeSystem {
     public record Hit(int id) {
     }
 
+    /** client to server: the player hit a log of an old (vanilla) tree with a tool */
+    public record HitBlock(BlockPos pos) {
+    }
+
     public static void register(IEventBus modBus) {
         CH.registerMessage(0, Hit.class, (m, b) -> b.writeVarInt(m.id()), b -> new Hit(b.readVarInt()), (m, ctx) -> {
             ServerPlayer p = ctx.get().getSender();
             ctx.get().enqueueWork(() -> handleHit(p, m.id()));
             ctx.get().setPacketHandled(true);
         });
+        CH.registerMessage(1, HitBlock.class, (m, b) -> b.writeBlockPos(m.pos()), b -> new HitBlock(b.readBlockPos()),
+                (m, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    ctx.get().enqueueWork(() -> handleBlockHit(p, m.pos()));
+                    ctx.get().setPacketHandled(true);
+                });
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
@@ -137,29 +148,46 @@ public final class TreeSystem {
 
     // ---------------------------------------------------------------------------------------------- tools
     /** hit points taken from the tree and wood given by one hit */
-    public record ToolStat(float damage, int yield) {
+    public record ToolStat(float damage, int yield, int cooldown) {
     }
 
-    /** the tools that fell trees (rock = wooden pickaxe, ice pick = netherite pickaxe, salvaged axe = netherite axe) */
+    /** the tools that fell trees; cooldown in ticks (0 = none): the item gets it after every hit */
     public static ToolStat toolOf(ItemStack st) {
         if (st.isEmpty()) {
             return null;
         }
         ResourceLocation k = ForgeRegistries.ITEMS.getKey(st.getItem());
-        if (k == null || !k.getNamespace().equals("minecraft")) {
+        if (k == null) {
+            return null;
+        }
+        if (k.getNamespace().equals("jeg") && k.getPath().equals("chainsaw")) {
+            return new ToolStat(8.0F, 12, 0);
+        }
+        if (!k.getNamespace().equals("minecraft")) {
             return null;
         }
         return switch (k.getPath()) {
-            case "wooden_pickaxe" -> new ToolStat(8.0F, 18);
-            case "stone_pickaxe" -> new ToolStat(8.0F, 20);
-            case "iron_pickaxe" -> new ToolStat(9.0F, 22);
-            case "netherite_pickaxe" -> new ToolStat(9.0F, 25);
-            case "wooden_axe" -> new ToolStat(10.0F, 28);
-            case "stone_axe" -> new ToolStat(12.0F, 40);
-            case "iron_axe" -> new ToolStat(18.0F, 75);
-            case "netherite_axe" -> new ToolStat(22.0F, 100);
+            case "wooden_pickaxe" -> new ToolStat(8.0F, 18, 26); // rock 1.3 s
+            case "stone_pickaxe" -> new ToolStat(8.0F, 20, 18); // 0.9 s
+            case "iron_pickaxe" -> new ToolStat(9.0F, 22, 30); // metal pickaxe 1.5 s
+            case "netherite_pickaxe" -> new ToolStat(9.0F, 25, 25); // ice pick 1.25 s
+            case "wooden_axe" -> new ToolStat(10.0F, 28, 26); // 1.3 s
+            case "stone_axe" -> new ToolStat(12.0F, 40, 18); // 0.9 s
+            case "iron_axe" -> new ToolStat(18.0F, 75, 18); // metal hatchet 0.9 s
+            case "netherite_axe" -> new ToolStat(22.0F, 100, 25); // salvaged axe 1.25 s
             default -> null;
         };
+    }
+
+    /** true while the held tool is on cooldown (the hit is ignored); also puts the cooldown after a hit */
+    public static boolean onCooldown(Player p, ToolStat st) {
+        return st.cooldown() > 0 && p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem());
+    }
+
+    public static void startCooldown(Player p, ToolStat st) {
+        if (st.cooldown() > 0) {
+            p.getCooldowns().addCooldown(p.getMainHandItem().getItem(), st.cooldown());
+        }
     }
 
     // ---------------------------------------------------------------------------------------------- planting
@@ -346,6 +374,12 @@ public final class TreeSystem {
         if (st == null || ty == null) {
             return;
         }
+        if (onCooldown(p, st)) {
+            return;
+        }
+        if (inRadiation((ServerLevel) p.level(), t.blockPosition())) {
+            return;
+        }
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(6.5D));
         Vec3 pos = t.position();
@@ -355,32 +389,258 @@ public final class TreeSystem {
         t.chop(p, st);
     }
 
-    /** the blocks of a tree cannot be mined (they are chopped with a tool) */
+    public static boolean inRadiation(ServerLevel lv, BlockPos p) {
+        return ZoneRegistry.get(lv.getServer()).radiationAt(lv.dimension().location().toString(), p.getX() + 0.5D,
+                p.getY() + 0.5D, p.getZ() + 0.5D) != null;
+    }
+
+    /** logs and leaves of any wood (the blocks the trees are made of) */
+    public static boolean isTreeBlock(BlockState s) {
+        return s.is(BlockTags.LOGS) || s.getBlock() instanceof LeavesBlock;
+    }
+
+    /** the blocks of a tree cannot be mined (they are chopped with a tool); in a radiation zone no tree block can */
     @SubscribeEvent
     public static void onLeftBlock(PlayerInteractEvent.LeftClickBlock e) {
-        if (!mayBreak(e.getEntity()) && treeAt(e.getLevel(), e.getPos()) != null) {
+        if (mayBreak(e.getEntity())) {
+            return;
+        }
+        if (treeAt(e.getLevel(), e.getPos()) != null) {
+            e.setCanceled(true);
+            return;
+        }
+        if (e.getLevel() instanceof ServerLevel sl && isTreeBlock(sl.getBlockState(e.getPos()))
+                && inRadiation(sl, e.getPos())) {
+            e.setCanceled(true);
+            return;
+        }
+        // an old tree is chopped with a tool, not mined (the click itself is handled in TreePick / handleBlockHit)
+        if (toolOf(e.getEntity().getMainHandItem()) != null && e.getLevel().getBlockState(e.getPos()).is(BlockTags.LOGS)
+                && (e.getLevel().isClientSide ? looksNatural(e.getLevel(), e.getPos())
+                        : e.getLevel() instanceof ServerLevel sl2 && oldCluster(sl2, e.getPos()) != null)) {
             e.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onBreakBlock(BlockEvent.BreakEvent e) {
-        if (e.getLevel() instanceof Level lv && !mayBreak(e.getPlayer()) && treeAt(lv, e.getPos()) != null) {
+        if (!(e.getLevel() instanceof Level lv) || mayBreak(e.getPlayer())) {
+            return;
+        }
+        if (treeAt(lv, e.getPos()) != null) {
             e.setCanceled(true);
+        } else if (lv instanceof ServerLevel sl && isTreeBlock(e.getState()) && inRadiation(sl, e.getPos())) {
+            e.setCanceled(true);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------- old trees: chopping
+    private static boolean naturalLeafAny(BlockState s) {
+        return s.getBlock() instanceof LeavesBlock && s.hasProperty(LeavesBlock.PERSISTENT)
+                && !s.getValue(LeavesBlock.PERSISTENT);
+    }
+
+    private static boolean stripped(BlockState s) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath()
+                .startsWith("stripped_");
+    }
+
+    /** client: does this log look like a part of a natural tree (leaves of a tree close by)? */
+    public static boolean looksNatural(Level lv, BlockPos p) {
+        BlockState s = lv.getBlockState(p);
+        if (!s.is(BlockTags.LOGS) || stripped(s)) {
+            return false;
+        }
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int dy = -1; dy <= 12; dy++) {
+                    m.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                    if (naturalLeafAny(lv.getBlockState(m))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** hit points of the old trees being chopped (cluster base -> hp); a restart heals them */
+    private static final Map<Long, Float> OLD_HP = new HashMap<>();
+    private static final Map<java.util.UUID, Long> LAST_HIT = new HashMap<>();
+
+    private static void handleBlockHit(ServerPlayer p, BlockPos pos) {
+        if (p == null) {
+            return;
+        }
+        ServerLevel lv = p.serverLevel();
+        ToolStat st = toolOf(p.getMainHandItem());
+        if (st == null || !lv.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
+                || p.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > 8.0D * 8.0D) {
+            return;
+        }
+        BlockState s = lv.getBlockState(pos);
+        if (!s.is(BlockTags.LOGS) || onCooldown(p, st)) {
+            return;
+        }
+        if (inRadiation(lv, pos)) {
+            return;
+        }
+        long now = lv.getGameTime();
+        Long last = LAST_HIT.get(p.getUUID());
+        if (last != null && now - last < (st.cooldown() > 0 ? 6L : 2L)) {
+            return;
+        }
+        LAST_HIT.put(p.getUUID(), now);
+        List<BlockPos> cluster = oldCluster(lv, pos);
+        if (cluster == null) {
+            lv.destroyBlock(pos, true, p); // a log of a building, not of a tree
+            return;
+        }
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        long base = Long.MAX_VALUE;
+        for (BlockPos c : cluster) {
+            minY = Math.min(minY, c.getY());
+            maxY = Math.max(maxY, c.getY());
+        }
+        for (BlockPos c : cluster) {
+            if (c.getY() == minY) {
+                base = Math.min(base, c.asLong());
+            }
+        }
+        float full = 100.0F * Math.max(0.8F, Math.min(2.0F, (maxY - minY + 1) / 8.0F));
+        float hp = OLD_HP.getOrDefault(base, full) - st.damage();
+        startCooldown(p, st);
+        lv.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), pos.getX() + 0.5D, pos.getY() + 0.5D,
+                pos.getZ() + 0.5D, 10, 0.25D, 0.25D, 0.25D, 0.05D);
+        lv.playSound(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, TREE_HIT.get(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.92F + lv.random.nextFloat() * 0.16F);
+        if (hp > 0.0F) {
+            OLD_HP.put(base, hp);
+            CraftRecipes.give(p, net.minecraft.world.item.Items.COAL, st.yield());
+            return;
+        }
+        OLD_HP.remove(base);
+        CraftRecipes.give(p, net.minecraft.world.item.Items.COAL, st.yield() * 2);
+        fellOld(lv, cluster, BlockPos.of(base));
+    }
+
+    /** the logs of the natural tree that contains this log, or null when it is not a tree */
+    private static List<BlockPos> oldCluster(ServerLevel lv, BlockPos start) {
+        List<BlockPos> out = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        q.add(start);
+        seen.add(start.asLong());
+        boolean leaf = false;
+        while (!q.isEmpty()) {
+            BlockPos c = q.poll();
+            out.add(c);
+            if (out.size() > MAX_CLUSTER) {
+                return null;
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos n = c.offset(dx, dy, dz);
+                        if (!lv.hasChunk(n.getX() >> 4, n.getZ() >> 4)) {
+                            continue;
+                        }
+                        BlockState ns = lv.getBlockState(n);
+                        if (ns.is(BlockTags.LOGS)) {
+                            if (seen.add(n.asLong())) {
+                                q.add(n);
+                            }
+                        } else if (naturalLeafAny(ns)) {
+                            leaf = true;
+                        }
+                    }
+                }
+            }
+        }
+        return leaf ? out : null;
+    }
+
+    /** the old tree falls apart in a cloud of particles; a new one grows back somewhere later */
+    private static void fellOld(ServerLevel lv, List<BlockPos> logs, BlockPos base) {
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // the natural leaves that hang on these logs (through up to 5 leaf blocks)
+        Set<Long> leaves = new HashSet<>();
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        Map<Long, Integer> depth = new HashMap<>();
+        for (BlockPos l : logs) {
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = l.relative(d);
+                if (lv.hasChunk(n.getX() >> 4, n.getZ() >> 4) && naturalLeafAny(lv.getBlockState(n))
+                        && leaves.add(n.asLong())) {
+                    depth.put(n.asLong(), 1);
+                    q.add(n);
+                }
+            }
+        }
+        while (!q.isEmpty()) {
+            BlockPos c = q.poll();
+            int dp = depth.get(c.asLong());
+            if (dp >= 5) {
+                continue;
+            }
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = c.relative(d);
+                if (lv.hasChunk(n.getX() >> 4, n.getZ() >> 4) && naturalLeafAny(lv.getBlockState(n))
+                        && leaves.add(n.asLong())) {
+                    depth.put(n.asLong(), dp + 1);
+                    q.add(n);
+                }
+            }
+        }
+        RandomSource r = lv.random;
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lv.getBlockState(base).getBlock())
+                .getPath();
+        String species = path.contains("birch") ? "birch" : (path.contains("spruce") ? "spruce" : "oak");
+        int step = Math.max(1, logs.size() / 70);
+        int i = 0;
+        for (BlockPos p : logs) {
+            BlockState cur = lv.getBlockState(p);
+            lv.setBlock(p, air, 2 | 16);
+            if (i++ % step == 0) {
+                lv.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, cur), p.getX() + 0.5D, p.getY() + 0.5D,
+                        p.getZ() + 0.5D, 14, 0.4D, 0.4D, 0.4D, 0.12D);
+            }
+        }
+        int lstep = Math.max(1, leaves.size() / 140);
+        i = 0;
+        for (long k : leaves) {
+            BlockPos p = BlockPos.of(k);
+            BlockState cur = lv.getBlockState(p);
+            lv.setBlock(p, air, 2 | 16);
+            if (i++ % lstep == 0) {
+                lv.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, cur), p.getX() + 0.5D, p.getY() + 0.5D,
+                        p.getZ() + 0.5D, 8, 0.6D, 0.5D, 0.6D, 0.08D);
+            }
+        }
+        lv.playSound(null, base.getX() + 0.5D, base.getY() + 1.5D, base.getZ() + 0.5D, TREE_FALL.get(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 4.0F, 1.0F);
+        int v = TreeTypes.pick(species, r);
+        if (v >= 0) {
+            addPending(lv, base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D, v, r.nextInt(100));
         }
     }
 
     /** a felled tree grows back later */
     static void addPending(TreeEntity e) {
-        if (!(e.level() instanceof ServerLevel sl)) {
-            return;
+        if (e.level() instanceof ServerLevel sl) {
+            addPending(sl, e.getX(), e.getY(), e.getZ(), e.variant(), e.slot());
         }
+    }
+
+    static void addPending(ServerLevel sl, double x, double y, double z, int variant, int slot) {
         TreeData d = TreeData.get(sl.getServer());
         if (d.respawnMinutes <= 0) {
             return;
         }
-        d.pending.add(new TreeData.Pending(sl.dimension().location().toString(), e.getX(), e.getY(), e.getZ(),
-                e.variant(), e.slot(), sl.getGameTime() + d.respawnMinutes * 1200L));
+        d.pending.add(new TreeData.Pending(sl.dimension().location().toString(), x, y, z, variant, slot,
+                sl.getGameTime() + d.respawnMinutes * 1200L));
         d.setDirty();
     }
 

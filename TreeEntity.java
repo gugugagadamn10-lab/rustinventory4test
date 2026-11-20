@@ -367,10 +367,14 @@ public class TreeEntity extends Entity {
             return false;
         }
         long now = sl.getGameTime();
-        if (now - this.lastHit < HIT_GAP) {
+        if (TreeSystem.onCooldown(p, tool)) {
+            return true;
+        }
+        if (now - this.lastHit < (tool.cooldown() > 0 ? HIT_GAP : 2)) {
             return true;
         }
         this.lastHit = now;
+        TreeSystem.startCooldown(p, tool);
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(8.0D));
         TreeTypes.Type t = this.type();

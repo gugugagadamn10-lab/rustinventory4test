@@ -33,14 +33,56 @@ public final class TreePick {
             return;
         }
         BlockPos pos = bh.getBlockPos();
+        if (mc.player.isCreative() && mc.player.hasPermissions(2)) {
+            return;
+        }
+        TreeSystem.ToolStat st = TreeSystem.toolOf(mc.player.getMainHandItem());
         TreeEntity t = TreeSystem.treeAt(mc.level, pos);
-        if (t == null || (mc.player.isCreative() && mc.player.hasPermissions(2))) {
+        if (t == null) {
+            // an old tree (placed before the mod): a tool chops it
+            if (st != null && TreeSystem.looksNatural(mc.level, pos)) {
+                e.setCanceled(true);
+                if (!TreeSystem.onCooldown(mc.player, st)) {
+                    TreeSystem.CH.sendToServer(new TreeSystem.HitBlock(pos));
+                    mc.player.swing(InteractionHand.MAIN_HAND);
+                }
+            }
+            return;
+        }
+        e.setCanceled(true);
+        if (st == null || TreeSystem.onCooldown(mc.player, st)) {
             return;
         }
         if (t.ownsSolid(pos)) {
             TreeSystem.CH.sendToServer(new TreeSystem.Hit(t.getId()));
         }
         mc.player.swing(InteractionHand.MAIN_HAND);
-        e.setCanceled(true);
+    }
+
+    /** the chainsaw has no cooldown: while the button is held it keeps cutting (every 3 ticks) */
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.ClientTickEvent ev) {
+        Minecraft mc = Minecraft.getInstance();
+        if (ev.phase != net.minecraftforge.event.TickEvent.Phase.END || mc.level == null || mc.player == null
+                || mc.screen != null || !mc.options.keyAttack.isDown() || mc.player.tickCount % 3 != 0) {
+            return;
+        }
+        TreeSystem.ToolStat st = TreeSystem.toolOf(mc.player.getMainHandItem());
+        if (st == null || st.cooldown() > 0 || !(mc.hitResult instanceof BlockHitResult bh)
+                || bh.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        BlockPos pos = bh.getBlockPos();
+        TreeEntity t = TreeSystem.treeAt(mc.level, pos);
+        if (t != null) {
+            if (t.ownsSolid(pos)) {
+                TreeSystem.CH.sendToServer(new TreeSystem.Hit(t.getId()));
+            }
+        } else if (TreeSystem.looksNatural(mc.level, pos)) {
+            TreeSystem.CH.sendToServer(new TreeSystem.HitBlock(pos));
+        } else {
+            return;
+        }
+        mc.player.swing(InteractionHand.MAIN_HAND);
     }
 }

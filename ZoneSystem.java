@@ -200,7 +200,6 @@ public final class ZoneSystem {
         if (e.getLevel() instanceof ServerLevel l && !mayBuild(e.getPlayer())
                 && ZoneRegistry.get(l.getServer()).noBuildAt(dimOf(l), e.getPos())) {
             e.setCanceled(true);
-            e.getPlayer().displayClientMessage(Component.literal("Здесь нельзя строить"), true);
         }
     }
 

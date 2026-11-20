@@ -139,7 +139,6 @@ public final class BuildStability {
             }
             sl.sendParticles(ParticleTypes.POOF, c.x, c.y, c.z, 20, 0.8D, 0.8D, 0.8D, 0.05D);
             level.playSound(null, c.x, c.y, c.z, BuildSounds.fall(p.tier()), SoundSource.BLOCKS, 4.0F, 1.0F);
-            BuildRaid.notifyNear(level, c, "§c[Обвал] " + p.kind().fallback() + " рухнула: нет опоры.");
         }
         // large boxes need a stable foundation / ceiling plate under them (their items drop)
         for (BuildPieceEntity ch : chests) {

@@ -25,6 +25,8 @@ public final class PlanWheelScreen extends Screen {
     private final IntConsumer onPick;
     private final int current;
     private int hover = -1;
+    private final long opened = net.minecraft.Util.getMillis();
+    private float anim = 1.0F;
 
     public PlanWheelScreen(List<Entry> entries, int current, IntConsumer onPick) {
         super(Component.empty());
@@ -66,9 +68,11 @@ public final class PlanWheelScreen extends Screen {
         double a1 = a0 + seg;
         float a = (argb >>> 24 & 255) / 255F, rr = (argb >> 16 & 255) / 255F, gg = (argb >> 8 & 255) / 255F, bb = (argb & 255) / 255F;
         double cx = this.width / 2.0D, cy = this.height / 2.0D;
+        a *= anim;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
         BufferBuilder bf = Tesselator.getInstance().getBuilder();
         bf.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
         Matrix4f m = g.pose().last().pose();
@@ -80,13 +84,16 @@ public final class PlanWheelScreen extends Screen {
             bf.vertex(m, (float) (cx + sx * r1), (float) (cy + sy * r1), 0).color(rr, gg, bb, a).endVertex();
         }
         Tesselator.getInstance().end();
+        RenderSystem.enableCull();
     }
 
     private void disc(GuiGraphics g, double r, int argb) {
         float a = (argb >>> 24 & 255) / 255F, rr = (argb >> 16 & 255) / 255F, gg = (argb >> 8 & 255) / 255F, bb = (argb & 255) / 255F;
+        a *= anim;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
         BufferBuilder bf = Tesselator.getInstance().getBuilder();
         bf.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
         Matrix4f m = g.pose().last().pose();
@@ -98,17 +105,25 @@ public final class PlanWheelScreen extends Screen {
                     .endVertex();
         }
         Tesselator.getInstance().end();
+        RenderSystem.enableCull();
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         hover = slotAt(mx, my);
+        float t = Math.min(1.0F, (net.minecraft.Util.getMillis() - opened) / 170.0F);
+        anim = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+        g.pose().pushPose();
+        float sc = 0.82F + 0.18F * anim;
+        g.pose().translate(this.width / 2.0F, this.height / 2.0F, 0.0F);
+        g.pose().scale(sc, sc, 1.0F);
+        g.pose().translate(-this.width / 2.0F, -this.height / 2.0F, 0.0F);
         int sz = size();
         int x0 = this.width / 2 - sz / 2, y0 = this.height / 2 - sz / 2;
         double outer = sz / 2.0D, inner = outer * 0.5D;
         // the white ring, then the red wedge of the hovered (or current) piece on top of it
         RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.96F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.96F * anim);
         g.blit(RING, x0, y0, 0, 0, sz, sz, sz, sz);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (hover >= 0) {
@@ -127,17 +142,17 @@ public final class PlanWheelScreen extends Screen {
             ResourceLocation tex = new ResourceLocation(RustInventoryMod.MODID, "textures/gui/wheel_" + entries.get(i).icon() + ".png");
             boolean on = i == hover;
             if (on) {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            } else if (i == current) {
-                RenderSystem.setShaderColor(0.82F, 0.29F, 0.22F, 1F);
+                RenderSystem.setShaderColor(1F, 1F, 1F, anim);
+            } else if (i == current && hover < 0) {
+                RenderSystem.setShaderColor(0.82F, 0.29F, 0.22F, anim);
             } else {
-                RenderSystem.setShaderColor(0.32F, 0.32F, 0.32F, 1F);
+                RenderSystem.setShaderColor(0.32F, 0.32F, 0.32F, anim);
             }
             g.blit(tex, ix, iy, 0, 0, is, is, is, is);
             RenderSystem.setShaderColor(1, 1, 1, 1);
         }
         Entry e = hover >= 0 ? entries.get(hover) : (current >= 0 ? entries.get(current) : null);
-        if (e != null) {
+        if (e != null && anim > 0.55F) {
             int cx = this.width / 2;
             int cy = this.height / 2;
             g.drawCenteredString(this.font, e.name(), cx, cy - 24, 0xFFFFFF);
@@ -149,6 +164,7 @@ public final class PlanWheelScreen extends Screen {
                 yy += 10;
             }
         }
+        g.pose().popPose();
     }
 
     @Override
