@@ -83,13 +83,16 @@ public final class BuildClient {
     }
 
     private static void openHammerWheel(Minecraft mc) {
-        List<RingScreen.Entry> l = new ArrayList<>();
-        l.add(new RingScreen.Entry("Повернуть", "Повернуть или перевернуть блок, чтобы он смотрел в другую сторону.", ""));
-        l.add(new RingScreen.Entry("Улучшить", "Улучшить постройку: дерево, камень, металл. Камень: булыжник, металл: железные слитки.", ""));
-        l.add(new RingScreen.Entry("Снести", "Убрать постройку (только свою).", ""));
+        List<PlanWheelScreen.Entry> l = new ArrayList<>();
+        l.add(new PlanWheelScreen.Entry("Повернуть", "Повернуть или перевернуть блок, чтобы он смотрел в другую сторону.", "",
+                "hammer_rotate"));
+        l.add(new PlanWheelScreen.Entry("Улучшить",
+                "Улучшить постройку: дерево, камень, металл. Камень: булыжник, металл: железные слитки.", "",
+                "hammer_upgrade"));
+        l.add(new PlanWheelScreen.Entry("Снести", "Убрать постройку (только свою).", "", "hammer_demolish"));
         ItemStack h = mc.player.getMainHandItem();
         int cur = h.hasTag() ? h.getTag().getInt("Mode") : 0;
-        mc.setScreen(new RingScreen(l, cur, i -> {
+        mc.setScreen(new PlanWheelScreen(l, cur, i -> {
             BuildSystem.CH.sendToServer(new BuildSystem.Msg(2, i));
             mc.player.getMainHandItem().getOrCreateTag().putInt("Mode", i);
         }));

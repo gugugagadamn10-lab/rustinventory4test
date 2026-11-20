@@ -65,6 +65,77 @@ public final class TreeTypes {
         private final AABB[] core = new AABB[4];
         private final AABB[] base = new AABB[4];
 
+        /** one block of the model: the offset of its corner (rot applied, relative to the tree position) and its state */
+        public record Cell(double ox, int y, double oz, int pal) {
+        }
+
+        private final Cell[][] cellsRot = new Cell[4][];
+        private final BlockState[][] stateRot = new BlockState[4][];
+
+        private static net.minecraft.world.level.block.Rotation rotation(int rot) {
+            return switch (rot & 3) {
+                case 1 -> net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+                case 2 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
+                case 3 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
+                default -> net.minecraft.world.level.block.Rotation.NONE;
+            };
+        }
+
+        /** every block of the model (leaves too), the way it stands in the world for this rotation */
+        public synchronized Cell[] cellsOf(int rot) {
+            int r = rot & 3;
+            if (this.cellsRot[r] == null) {
+                BlockState[] st = new BlockState[this.palette.length];
+                for (int i = 0; i < st.length; i++) {
+                    BlockState b = this.palette[i];
+                    if (b == null || b.isAir()) {
+                        continue;
+                    }
+                    b = b.rotate(rotation(r));
+                    if (b.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) {
+                        b = b.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, Boolean.TRUE);
+                    }
+                    st[i] = b;
+                }
+                List<Cell> l = new ArrayList<>();
+                for (int i = 0; i + 3 < this.blocks.length; i += 4) {
+                    int p = this.blocks[i + 3];
+                    if (p < 0 || p >= st.length || st[p] == null) {
+                        continue;
+                    }
+                    double x = this.blocks[i] - this.cx;
+                    double z = this.blocks[i + 2] - this.cz;
+                    AABB b = rotBox(x, 0.0D, z, x + 1.0D, 1.0D, z + 1.0D, r);
+                    l.add(new Cell(b.minX, this.blocks[i + 1], b.minZ, p));
+                }
+                this.stateRot[r] = st;
+                this.cellsRot[r] = l.toArray(new Cell[0]);
+            }
+            return this.cellsRot[r];
+        }
+
+        public BlockState stateOf(int rot, int pal) {
+            this.cellsOf(rot);
+            BlockState[] a = this.stateRot[rot & 3];
+            return pal >= 0 && pal < a.length ? a[pal] : null;
+        }
+
+        public boolean isLeaf(int pal) {
+            BlockState b = pal >= 0 && pal < this.palette.length ? this.palette[pal] : null;
+            return b != null && b.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock;
+        }
+
+        /** fraction of the tree position that makes every block of the model sit exactly on the block grid (x, z) */
+        public double alignX(int rot) {
+            Cell[] c = this.cellsOf(rot);
+            return c.length == 0 ? 0.5D : ((-c[0].ox()) % 1.0D + 1.0D) % 1.0D;
+        }
+
+        public double alignZ(int rot) {
+            Cell[] c = this.cellsOf(rot);
+            return c.length == 0 ? 0.5D : ((-c[0].oz()) % 1.0D + 1.0D) % 1.0D;
+        }
+
         /** blocks that are part of the solid body of the tree (everything but leaves and plants) */
         private static boolean solid(BlockState st) {
             if (st == null) {

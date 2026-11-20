@@ -159,57 +159,12 @@ public class TreeRenderer extends EntityRenderer<TreeEntity> {
     // ------------------------------------------------------------------------------------------ drawing
     @Override
     public void render(TreeEntity e, float yaw, float partial, PoseStack ps, MultiBufferSource buf, int light) {
-        if (!e.isTreeActive()) {
-            return;
-        }
-        TreeTypes.Type t = e.type();
+        // the tree itself is made of real blocks now; the entity only draws the X on the trunk
         Minecraft mc = Minecraft.getInstance();
-        if (t == null || mc.level == null) {
+        if (!e.isTreeActive() || mc.level == null || !e.standing()) {
             return;
         }
-        Q[] qs = BAKED.computeIfAbsent(e.variant(), TreeRenderer::bake);
-        if (e.tintRgb == null || e.tintRgb.length != t.palette.length) {
-            e.tintRgb = tints(e, t);
-        }
-        int[] tint = e.tintRgb;
-        // the crown is far above the entity: use the light of the middle of the tree
-        int lt = light;
-        BlockPos mid = BlockPos.containing(e.getX(), e.getY() + Math.min(t.h, 6), e.getZ());
-        int mixed = LightTexture.pack(mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, mid),
-                mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, mid));
-        lt = Math.max(LightTexture.block(light), LightTexture.block(mixed)) << 4
-                | Math.max(LightTexture.sky(light), LightTexture.sky(mixed)) << 20;
-
-        ps.pushPose();
-        long fs = e.fallStart();
-        if (fs >= 0L) {
-            float age = (mc.level.getGameTime() - fs) + partial;
-            float f = Mth.clamp(age / TreeEntity.FALL_TICKS, 0.0F, 1.0F);
-            float ang = 90.0F * f * f;
-            float rad = e.fallYaw() * Mth.DEG_TO_RAD;
-            ps.translate(0.0F, 0.45F * f * f, 0.0F);
-            ps.mulPose(new Quaternionf().rotationAxis(ang * Mth.DEG_TO_RAD, Mth.sin(rad), 0.0F, -Mth.cos(rad)));
-        }
-        ps.mulPose(Axis.YP.rotationDegrees(e.rot() * 90.0F));
-        VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
-        PoseStack.Pose pose = ps.last();
-        for (Q q : qs) {
-            float r = q.shade;
-            float g = q.shade;
-            float bl = q.shade;
-            int c = tint[q.pal];
-            if (q.quad.getTintIndex() >= 0 && c != -1) {
-                r *= ((c >> 16) & 255) / 255.0F;
-                g *= ((c >> 8) & 255) / 255.0F;
-                bl *= (c & 255) / 255.0F;
-            }
-            vc.putBulkData(pose, q.quad, r, g, bl, lt, OverlayTexture.NO_OVERLAY);
-        }
-        ps.popPose();
-
-        if (e.standing()) {
-            this.renderMark(e, ps, buf, mc, partial);
-        }
+        this.renderMark(e, ps, buf, mc, partial);
     }
 
     /**

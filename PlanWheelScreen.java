@@ -82,25 +82,41 @@ public final class PlanWheelScreen extends Screen {
         Tesselator.getInstance().end();
     }
 
+    private void disc(GuiGraphics g, double r, int argb) {
+        float a = (argb >>> 24 & 255) / 255F, rr = (argb >> 16 & 255) / 255F, gg = (argb >> 8 & 255) / 255F, bb = (argb & 255) / 255F;
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        BufferBuilder bf = Tesselator.getInstance().getBuilder();
+        bf.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
+        Matrix4f m = g.pose().last().pose();
+        float cx = this.width / 2.0F, cy = this.height / 2.0F;
+        bf.vertex(m, cx, cy, 0).color(rr, gg, bb, a).endVertex();
+        for (int i = 0; i <= 48; i++) {
+            double t = Math.PI * 2 * i / 48;
+            bf.vertex(m, (float) (cx + Math.sin(t) * r), (float) (cy - Math.cos(t) * r), 0).color(rr, gg, bb, a)
+                    .endVertex();
+        }
+        Tesselator.getInstance().end();
+    }
+
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         hover = slotAt(mx, my);
         int sz = size();
         int x0 = this.width / 2 - sz / 2, y0 = this.height / 2 - sz / 2;
         double outer = sz / 2.0D, inner = outer * 0.5D;
-        // hovered / current wedge under the ring
-        if (hover >= 0) {
-            wedge(g, hover, inner, outer, 0xA0FFFFFF);
-        } else if (current >= 0) {
-            wedge(g, current, inner, outer, 0x40FFFFFF);
-        }
+        // the white ring, then the red wedge of the hovered (or current) piece on top of it
         RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(0.08F, 0.08F, 0.08F, 0.78F);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 0.96F);
         g.blit(RING, x0, y0, 0, 0, sz, sz, sz, sz);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (hover >= 0) {
-            wedge(g, hover, inner, outer, 0x30FFFFFF);
+            wedge(g, hover, inner, outer, 0xFFD14B37);
+        } else if (current >= 0) {
+            wedge(g, current, inner, outer, 0x80D14B37);
         }
+        disc(g, inner * 0.97D, 0xE6262626);
         int n = entries.size();
         double rad = outer * 0.75D;
         int is = (int) (sz * 0.13F);
@@ -111,11 +127,11 @@ public final class PlanWheelScreen extends Screen {
             ResourceLocation tex = new ResourceLocation(RustInventoryMod.MODID, "textures/gui/wheel_" + entries.get(i).icon() + ".png");
             boolean on = i == hover;
             if (on) {
-                RenderSystem.setShaderColor(0.1F, 0.1F, 0.1F, 1F);
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             } else if (i == current) {
-                RenderSystem.setShaderColor(1F, 0.95F, 0.6F, 1F);
+                RenderSystem.setShaderColor(0.82F, 0.29F, 0.22F, 1F);
             } else {
-                RenderSystem.setShaderColor(0.85F, 0.85F, 0.85F, 1F);
+                RenderSystem.setShaderColor(0.32F, 0.32F, 0.32F, 1F);
             }
             g.blit(tex, ix, iy, 0, 0, is, is, is, is);
             RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -125,7 +141,7 @@ public final class PlanWheelScreen extends Screen {
             int cx = this.width / 2;
             int cy = this.height / 2;
             g.drawCenteredString(this.font, e.name(), cx, cy - 24, 0xFFFFFF);
-            g.drawCenteredString(this.font, e.cost(), cx, cy - 10, 0xFFD34D);
+            g.drawCenteredString(this.font, e.cost(), cx, cy - 10, 0xE8E8E8);
             int w = (int) (inner * 1.6D);
             int yy = cy + 4;
             for (var line : this.font.split(Component.literal(e.desc()), w)) {

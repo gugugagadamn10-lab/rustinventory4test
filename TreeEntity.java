@@ -1,5 +1,6 @@
 package com.rustinv;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -71,6 +72,9 @@ public class TreeEntity extends Entity {
     /** false while the super constructor runs (entity data is not defined yet at that point) */
     private boolean ready;
     private boolean landed;
+    /** the blocks of the tree stand in the world */
+    private boolean placed;
+    private java.util.Map<Long, Integer> cellMap;
     private long lastHit;
     /** client: colour of every palette entry (biome tint), filled by the renderer */
     public int[] tintRgb;
@@ -90,8 +94,45 @@ public class TreeEntity extends Entity {
         TreeTypes.Type t = this.type();
         this.entityData.set(HP, t == null ? 100.0F : t.hp());
         this.entityData.set(ACTIVE, slot < TreeSystem.density);
-        this.fixBox();
+        this.cellMap = null;
     }
+
+    public boolean isPlaced() {
+        return this.placed;
+    }
+
+    public void setPlaced(boolean v) {
+        this.placed = v;
+    }
+
+    /** world position (long) of every block of the tree -> palette index; the same on the server and on the clients */
+    public synchronized java.util.Map<Long, Integer> cells() {
+        if (this.cellMap == null) {
+            java.util.Map<Long, Integer> m = new java.util.HashMap<>();
+            TreeTypes.Type t = this.type();
+            if (t != null) {
+                int by = (int) Math.floor(this.getY() + 0.5D);
+                for (TreeTypes.Type.Cell c : t.cellsOf(this.rot())) {
+                    m.put(BlockPos.asLong((int) Math.floor(this.getX() + c.ox() + 0.5D), by + c.y(),
+                            (int) Math.floor(this.getZ() + c.oz() + 0.5D)), c.pal());
+                }
+            }
+            this.cellMap = m;
+        }
+        return this.cellMap;
+    }
+
+    public boolean owns(BlockPos p) {
+        return this.cells().containsKey(p.asLong());
+    }
+
+    /** a block of the tree that is not a leaf (the logs, stairs, slabs ...: hitting it chops the tree) */
+    public boolean ownsSolid(BlockPos p) {
+        Integer pal = this.cells().get(p.asLong());
+        TreeTypes.Type t = this.type();
+        return pal != null && t != null && !t.isLeaf(pal);
+    }
+
 
     @Override
     protected void defineSynchedData() {
@@ -257,31 +298,20 @@ public class TreeEntity extends Entity {
         return v;
     }
 
-    /** the narrow trunk box (the client swaps it for the picking proxy during a frame) */
+    /** the tree is made of real blocks now: the entity only keeps the state and the X, it has no body of its own */
     public void fixBox() {
-        if (!this.ready) {
-            return;
-        }
-        TreeTypes.Type t = this.type();
-        if (t == null) {
-            return;
-        }
-        AABB w = t.trunkBox(this.rot()).move(this.getX(), this.getY(), this.getZ());
-        if (!w.equals(this.getBoundingBox())) {
-            this.setBoundingBox(w);
-        }
     }
 
     @Override
     public void setPos(double x, double y, double z) {
         super.setPos(x, y, z);
-        this.fixBox();
+        this.cellMap = null;
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        this.fixBox();
+        this.cellMap = null;
     }
 
     @Override
@@ -300,27 +330,31 @@ public class TreeEntity extends Entity {
     @Override
     public void tick() {
         // no super.tick(): the tree never moves
-        this.fixBox();
         if (this.level().isClientSide) {
             return;
         }
-        long now = this.level().getGameTime();
+        if (!(this.level() instanceof ServerLevel sl)) {
+            return;
+        }
+        if (this.fallStart() >= 0L) {
+            this.discard(); // a tree of the old version that was falling
+            return;
+        }
+        long now = sl.getGameTime();
         if ((now + this.getId()) % 40L == 0L) {
             boolean want = this.slot() < TreeSystem.density;
             if (want != this.isTreeActive()) {
                 this.entityData.set(ACTIVE, want);
             }
-        }
-        long fs = this.fallStart();
-        if (fs >= 0L) {
-            long age = now - fs;
-            if (age == FALL_TICKS - FALL_SOUND_LEAD) {
-                this.playFallSound();
-            }
-            if (!this.landed && age >= FALL_TICKS) {
-                this.land();
-            }
-            if (age >= FALL_TICKS + LIE_TICKS) {
+            if (want && !this.placed) {
+                this.placed = TreeSystem.placeTree(sl, this);
+            } else if (!want && this.placed) {
+                TreeSystem.removeTree(sl, this, false);
+                this.placed = false;
+            } else if (this.placed && TreeSystem.baseGone(sl, this)) {
+                // the trunk was destroyed (explosion, an operator): the tree is gone, it grows back somewhere
+                TreeSystem.removeTree(sl, this, false);
+                TreeSystem.addPending(this);
                 this.discard();
             }
         }
@@ -380,12 +414,15 @@ public class TreeEntity extends Entity {
     }
 
     private void fell(ServerPlayer p) {
-        long now = this.level().getGameTime();
-        double dx = this.getX() - p.getX();
-        double dz = this.getZ() - p.getZ();
-        this.entityData.set(FALL_YAW, (float) Math.toDegrees(Math.atan2(dz, dx)));
-        this.entityData.set(FALL_START, now);
+        if (this.level() instanceof ServerLevel sl) {
+            // no animation: the blocks vanish in a cloud of particles
+            this.level().playSound(null, this.getX(), this.getY() + 1.5D, this.getZ(), TreeSystem.TREE_FALL.get(),
+                    SoundSource.BLOCKS, 4.0F, 1.0F);
+            TreeSystem.removeTree(sl, this, true);
+            this.placed = false;
+        }
         TreeSystem.addPending(this);
+        this.discard();
     }
 
     /** the creak and crash of the falling tree, heard where it lands */
@@ -425,12 +462,12 @@ public class TreeEntity extends Entity {
     // ------------------------------------------------------------------------------------------ misc
     @Override
     public boolean canBeCollidedWith() {
-        return this.standing() && this.isTreeActive();
+        return false;
     }
 
     @Override
     public boolean isPickable() {
-        return this.standing() && this.isTreeActive();
+        return false;
     }
 
     @Override
@@ -462,8 +499,9 @@ public class TreeEntity extends Entity {
         this.entityData.set(MARK_FACE, t.getInt("MarkFace"));
         this.entityData.set(HIT_TIME, t.contains("HitTime") ? t.getLong("HitTime") : -1L);
         this.landed = t.getBoolean("Landed");
+        this.placed = t.getBoolean("Placed");
         this.entityData.set(ACTIVE, this.slot() < TreeSystem.density);
-        this.fixBox();
+        this.cellMap = null;
     }
 
     @Override
@@ -480,6 +518,7 @@ public class TreeEntity extends Entity {
         t.putInt("MarkFace", this.markFace());
         t.putLong("HitTime", this.hitTime());
         t.putBoolean("Landed", this.landed);
+        t.putBoolean("Placed", this.placed);
     }
 
     @Override

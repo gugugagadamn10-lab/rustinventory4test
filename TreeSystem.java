@@ -13,6 +13,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -103,7 +109,20 @@ public final class TreeSystem {
     private TreeSystem() {
     }
 
+    private static final String PROTOCOL = "1";
+    public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(RustInventoryMod.MODID, "trees"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    /** client to server: the player hit a block of this tree */
+    public record Hit(int id) {
+    }
+
     public static void register(IEventBus modBus) {
+        CH.registerMessage(0, Hit.class, (m, b) -> b.writeVarInt(m.id()), b -> new Hit(b.readVarInt()), (m, ctx) -> {
+            ServerPlayer p = ctx.get().getSender();
+            ctx.get().enqueueWork(() -> handleHit(p, m.id()));
+            ctx.get().setPacketHandled(true);
+        });
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
@@ -145,9 +164,16 @@ public final class TreeSystem {
 
     // ---------------------------------------------------------------------------------------------- planting
     public static TreeEntity plant(ServerLevel level, double x, double y, double z, int variant, int rot, int slot) {
-        if (TreeTypes.get(variant) == null) {
+        TreeTypes.Type ty = TreeTypes.get(variant);
+        if (ty == null) {
             return null;
         }
+        // the blocks of the model must sit exactly on the block grid
+        double fx = ty.alignX(rot);
+        double fz = ty.alignZ(rot);
+        x = Math.round(x - fx) + fx;
+        z = Math.round(z - fz) + fz;
+        y = Math.floor(y + 0.01D);
         for (TreeEntity o : level.getEntitiesOfClass(TreeEntity.class,
                 new net.minecraft.world.phys.AABB(x - 0.6D, y - 1.0D, z - 0.6D, x + 0.6D, y + 2.0D, z + 0.6D))) {
             if (o.standing()) {
@@ -158,7 +184,190 @@ public final class TreeSystem {
         e.setPos(x, y, z);
         e.init(variant, rot, slot);
         level.addFreshEntity(e);
+        if (e.isTreeActive()) {
+            e.setPlaced(placeTree(level, e));
+        }
         return e;
+    }
+
+    // ---------------------------------------------------------------------------------------------- the blocks
+    private static boolean allLoaded(ServerLevel lv, TreeEntity e) {
+        int x0 = Integer.MAX_VALUE;
+        int x1 = Integer.MIN_VALUE;
+        int z0 = Integer.MAX_VALUE;
+        int z1 = Integer.MIN_VALUE;
+        for (long k : e.cells().keySet()) {
+            int x = BlockPos.getX(k);
+            int z = BlockPos.getZ(k);
+            x0 = Math.min(x0, x);
+            x1 = Math.max(x1, x);
+            z0 = Math.min(z0, z);
+            z1 = Math.max(z1, z);
+        }
+        if (x0 == Integer.MAX_VALUE) {
+            return false;
+        }
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                if (!lv.hasChunk(cx, cz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean freeFor(BlockState cur) {
+        return cur.isAir() || cur.canBeReplaced() || cur.getBlock() instanceof LeavesBlock;
+    }
+
+    /** puts the blocks of the tree into the world; false = the chunks around are not loaded yet */
+    public static boolean placeTree(ServerLevel lv, TreeEntity e) {
+        TreeTypes.Type t = e.type();
+        if (t == null || !allLoaded(lv, e)) {
+            return false;
+        }
+        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+        for (var en : e.cells().entrySet()) {
+            mp.set(en.getKey());
+            BlockState st = t.stateOf(e.rot(), en.getValue());
+            if (st == null) {
+                continue;
+            }
+            BlockState cur = lv.getBlockState(mp);
+            if (cur.getBlock() == st.getBlock() || freeFor(cur)) {
+                lv.setBlock(mp, st, 2 | 16);
+            }
+        }
+        return true;
+    }
+
+    /** takes the blocks of the tree away (only those that are still the tree's), optionally in a cloud of particles */
+    public static void removeTree(ServerLevel lv, TreeEntity e, boolean particles) {
+        TreeTypes.Type t = e.type();
+        if (t == null) {
+            return;
+        }
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+        List<BlockPos> logs = new ArrayList<>();
+        List<BlockPos> leaves = new ArrayList<>();
+        List<BlockState> logSt = new ArrayList<>();
+        List<BlockState> leafSt = new ArrayList<>();
+        for (var en : e.cells().entrySet()) {
+            mp.set(en.getKey());
+            if (!lv.hasChunk(mp.getX() >> 4, mp.getZ() >> 4)) {
+                continue;
+            }
+            BlockState st = t.stateOf(e.rot(), en.getValue());
+            BlockState cur = lv.getBlockState(mp);
+            if (st == null || cur.getBlock() != st.getBlock()) {
+                continue;
+            }
+            lv.setBlock(mp, air, 2 | 16);
+            if (particles) {
+                if (t.isLeaf(en.getValue())) {
+                    leaves.add(mp.immutable());
+                    leafSt.add(cur);
+                } else {
+                    logs.add(mp.immutable());
+                    logSt.add(cur);
+                }
+            }
+        }
+        if (!particles) {
+            return;
+        }
+        RandomSource r = lv.random;
+        // lots of particles: chips of every log, a good part of the leaves
+        for (int i = 0; i < logs.size(); i++) {
+            if (logs.size() > 90 && r.nextInt(2) == 0) {
+                continue;
+            }
+            BlockPos p = logs.get(i);
+            lv.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, logSt.get(i)), p.getX() + 0.5D,
+                    p.getY() + 0.5D, p.getZ() + 0.5D, 14, 0.4D, 0.4D, 0.4D, 0.12D);
+        }
+        for (int i = 0; i < leaves.size(); i++) {
+            if (r.nextInt(Math.max(1, leaves.size() / 140) + 0) != 0) {
+                continue;
+            }
+            BlockPos p = leaves.get(i);
+            lv.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, leafSt.get(i)), p.getX() + 0.5D,
+                    p.getY() + 0.5D, p.getZ() + 0.5D, 8, 0.6D, 0.5D, 0.6D, 0.08D);
+        }
+    }
+
+    /** the whole trunk base is missing (explosion ...) */
+    public static boolean baseGone(ServerLevel lv, TreeEntity e) {
+        TreeTypes.Type t = e.type();
+        if (t == null) {
+            return false;
+        }
+        int by = (int) Math.floor(e.getY() + 0.5D);
+        boolean any = false;
+        for (var en : e.cells().entrySet()) {
+            if (BlockPos.getY(en.getKey()) != by || t.isLeaf(en.getValue())) {
+                continue;
+            }
+            BlockPos p = BlockPos.of(en.getKey());
+            if (!lv.hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+                return false;
+            }
+            any = true;
+            BlockState st = t.stateOf(e.rot(), en.getValue());
+            if (st != null && lv.getBlockState(p).getBlock() == st.getBlock()) {
+                return false;
+            }
+        }
+        return any;
+    }
+
+    /** the tree that owns this block, or null */
+    public static TreeEntity treeAt(Level lv, BlockPos pos) {
+        for (TreeEntity t : lv.getEntitiesOfClass(TreeEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(40.0D))) {
+            if (t.standing() && t.isTreeActive() && t.owns(pos)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    private static boolean mayBreak(Player p) {
+        return p.isCreative() && p.hasPermissions(2);
+    }
+
+    private static void handleHit(ServerPlayer p, int id) {
+        if (p == null || !(p.level().getEntity(id) instanceof TreeEntity t) || !t.standing() || !t.isTreeActive()) {
+            return;
+        }
+        ToolStat st = toolOf(p.getMainHandItem());
+        TreeTypes.Type ty = t.type();
+        if (st == null || ty == null) {
+            return;
+        }
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = eye.add(p.getLookAngle().scale(6.5D));
+        Vec3 pos = t.position();
+        if (ty.rayLogs(t.rot(), eye.subtract(pos), end.subtract(pos)) == null) {
+            return;
+        }
+        t.chop(p, st);
+    }
+
+    /** the blocks of a tree cannot be mined (they are chopped with a tool) */
+    @SubscribeEvent
+    public static void onLeftBlock(PlayerInteractEvent.LeftClickBlock e) {
+        if (!mayBreak(e.getEntity()) && treeAt(e.getLevel(), e.getPos()) != null) {
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBreakBlock(BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof Level lv && !mayBreak(e.getPlayer()) && treeAt(lv, e.getPos()) != null) {
+            e.setCanceled(true);
+        }
     }
 
     /** a felled tree grows back later */
@@ -173,6 +382,91 @@ public final class TreeSystem {
         d.pending.add(new TreeData.Pending(sl.dimension().location().toString(), e.getX(), e.getY(), e.getZ(),
                 e.variant(), e.slot(), sl.getGameTime() + d.respawnMinutes * 1200L));
         d.setDirty();
+    }
+
+    /** a random place for the tree: grass only, outside of the radiation zones, not in front of the players */
+    private static BlockPos findSpot(ServerLevel lv, TreeData.Pending p, int rot) {
+        TreeTypes.Type ty = TreeTypes.get(p.variant());
+        if (ty == null) {
+            return null;
+        }
+        RandomSource r = lv.random;
+        var zones = ZoneRegistry.get(lv.getServer()).all();
+        String dim = lv.dimension().location().toString();
+        for (int tries = 0; tries < 40; tries++) {
+            double ang = r.nextDouble() * Math.PI * 2.0D;
+            double dist = 16.0D + r.nextDouble() * 120.0D;
+            int x = (int) Math.floor(p.x() + Math.cos(ang) * dist);
+            int z = (int) Math.floor(p.z() + Math.sin(ang) * dist);
+            if (!lv.hasChunk(x >> 4, z >> 4)) {
+                continue;
+            }
+            int y = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!lv.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK) || !freeFor(lv.getBlockState(pos))) {
+                continue;
+            }
+            boolean close = false;
+            for (ServerPlayer pl : lv.players()) {
+                double dx = pl.getX() - x;
+                double dz = pl.getZ() - z;
+                if (dx * dx + dz * dz < 24.0D * 24.0D) {
+                    close = true;
+                    break;
+                }
+            }
+            if (close) {
+                continue;
+            }
+            double fx = ty.alignX(rot);
+            double fz = ty.alignZ(rot);
+            double px = Math.round(x - fx) + fx;
+            double pz = Math.round(z - fz) + fz;
+            double reach = ty.reach();
+            net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(px - reach, y - 1, pz - reach,
+                    px + reach, y + reach, pz + reach);
+            boolean rad = false;
+            for (ZoneRegistry.Zone zn : zones) {
+                if (zn.type.equals(ZoneRegistry.RADIATION) && zn.dim.equals(dim) && zn.overlaps(area)) {
+                    rad = true;
+                    break;
+                }
+            }
+            if (rad) {
+                continue;
+            }
+            if (!lv.getEntitiesOfClass(TreeEntity.class, new net.minecraft.world.phys.AABB(px - 4, y - 2, pz - 4,
+                    px + 4, y + 6, pz + 4)).isEmpty()) {
+                continue;
+            }
+            // the model must fit: only free space (air, plants, leaves) and grass under every base block
+            TreeEntity probe = new TreeEntity(TREE.get(), lv);
+            probe.setPos(px, y, pz);
+            probe.init(p.variant(), rot, p.slot());
+            boolean ok = true;
+            BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+            for (var en : probe.cells().entrySet()) {
+                mp.set(en.getKey());
+                if (!lv.hasChunk(mp.getX() >> 4, mp.getZ() >> 4)) {
+                    ok = false;
+                    break;
+                }
+                if (!freeFor(lv.getBlockState(mp))) {
+                    ok = false;
+                    break;
+                }
+                if (mp.getY() == y && !ty.isLeaf(en.getValue())
+                        && !lv.getBlockState(mp.below()).is(Blocks.GRASS_BLOCK)) {
+                    ok = false;
+                    break;
+                }
+            }
+            probe.discard();
+            if (ok) {
+                return pos;
+            }
+        }
+        return null;
     }
 
     private static void processRespawns(MinecraftServer server) {
@@ -191,22 +485,18 @@ public final class TreeSystem {
                 done.add(p);
                 continue;
             }
-            BlockPos bp = BlockPos.containing(p.x(), p.y(), p.z());
-            if (!lv.isLoaded(bp)) {
-                continue; // wait until somebody comes close
+            if (lv.players().isEmpty() || !lv.hasChunk(BlockPos.containing(p.x(), p.y(), p.z()).getX() >> 4,
+                    BlockPos.containing(p.x(), p.y(), p.z()).getZ() >> 4)) {
+                continue; // wait until somebody is around
             }
-            boolean near = false;
-            for (ServerPlayer pl : lv.players()) {
-                if (pl.distanceToSqr(p.x(), p.y(), p.z()) < 36.0D) {
-                    near = true;
-                    break;
-                }
+            int rot = lv.random.nextInt(4);
+            BlockPos spot = findSpot(lv, p, rot);
+            if (spot == null) {
+                continue; // no good place right now, try again later
             }
-            if (near) {
-                continue;
+            if (plant(lv, spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, p.variant(), rot, p.slot()) != null) {
+                done.add(p);
             }
-            plant(lv, p.x(), p.y(), p.z(), p.variant(), lv.random.nextInt(4), p.slot());
-            done.add(p);
         }
         if (!done.isEmpty()) {
             d.pending.removeAll(done);
@@ -497,6 +787,9 @@ public final class TreeSystem {
                     }
                 }
                 for (Entity en : all) {
+                    if (en instanceof TreeEntity te) {
+                        removeTree(lv, te, false);
+                    }
                     en.discard();
                     n++;
                 }
