@@ -415,7 +415,7 @@ public final class TreeSystem {
             return;
         }
         // an old tree is chopped with a tool, not mined (the click itself is handled in TreePick / handleBlockHit)
-        if (toolOf(e.getEntity().getMainHandItem()) != null && e.getLevel().getBlockState(e.getPos()).is(BlockTags.LOGS)
+        if (toolOf(e.getEntity().getMainHandItem()) != null && treePart(e.getLevel().getBlockState(e.getPos()))
                 && (e.getLevel().isClientSide ? looksNatural(e.getLevel(), e.getPos())
                         : e.getLevel() instanceof ServerLevel sl2 && oldCluster(sl2, e.getPos()) != null)) {
             e.setCanceled(true);
@@ -435,9 +435,18 @@ public final class TreeSystem {
     }
 
     // ---------------------------------------------------------------------------------------------- old trees: chopping
+    /** any leaves: trees built by hand have persistent leaves */
     private static boolean naturalLeafAny(BlockState s) {
-        return s.getBlock() instanceof LeavesBlock && s.hasProperty(LeavesBlock.PERSISTENT)
-                && !s.getValue(LeavesBlock.PERSISTENT);
+        return s.getBlock() instanceof LeavesBlock;
+    }
+
+    /** the wooden decoration around a hand-built trunk (steps, slabs, trapdoors) */
+    private static boolean trunkExtra(BlockState s) {
+        return s.is(BlockTags.WOODEN_STAIRS) || s.is(BlockTags.WOODEN_SLABS) || s.is(BlockTags.WOODEN_TRAPDOORS);
+    }
+
+    private static boolean treePart(BlockState s) {
+        return s.is(BlockTags.LOGS) || trunkExtra(s);
     }
 
     private static boolean stripped(BlockState s) {
@@ -448,13 +457,13 @@ public final class TreeSystem {
     /** client: does this log look like a part of a natural tree (leaves of a tree close by)? */
     public static boolean looksNatural(Level lv, BlockPos p) {
         BlockState s = lv.getBlockState(p);
-        if (!s.is(BlockTags.LOGS) || stripped(s)) {
+        if (!treePart(s)) {
             return false;
         }
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dz = -4; dz <= 4; dz++) {
-                for (int dy = -1; dy <= 12; dy++) {
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                for (int dy = -1; dy <= 16; dy++) {
                     m.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
                     if (naturalLeafAny(lv.getBlockState(m))) {
                         return true;
@@ -480,7 +489,7 @@ public final class TreeSystem {
             return;
         }
         BlockState s = lv.getBlockState(pos);
-        if (!s.is(BlockTags.LOGS) || onCooldown(p, st)) {
+        if (!treePart(s) || onCooldown(p, st) || treeAt(lv, pos) != null) {
             return;
         }
         if (inRadiation(lv, pos)) {
@@ -526,13 +535,32 @@ public final class TreeSystem {
         fellOld(lv, cluster, BlockPos.of(base));
     }
 
-    /** the logs of the natural tree that contains this log, or null when it is not a tree */
+    /** the blocks of the tree (logs and the wooden steps / slabs / trapdoors on them) that contains this block, or null */
     private static List<BlockPos> oldCluster(ServerLevel lv, BlockPos start) {
         List<BlockPos> out = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
         ArrayDeque<BlockPos> q = new ArrayDeque<>();
-        q.add(start);
-        seen.add(start.asLong());
+        BlockPos seed = null;
+        if (lv.getBlockState(start).is(BlockTags.LOGS)) {
+            seed = start;
+        } else {
+            for (int dx = -1; dx <= 1 && seed == null; dx++) {
+                for (int dy = -1; dy <= 1 && seed == null; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos n = start.offset(dx, dy, dz);
+                        if (lv.hasChunk(n.getX() >> 4, n.getZ() >> 4) && lv.getBlockState(n).is(BlockTags.LOGS)) {
+                            seed = n;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if (seed == null) {
+            return null;
+        }
+        q.add(seed);
+        seen.add(seed.asLong());
         boolean leaf = false;
         while (!q.isEmpty()) {
             BlockPos c = q.poll();
@@ -552,8 +580,35 @@ public final class TreeSystem {
                             if (seen.add(n.asLong())) {
                                 q.add(n);
                             }
+                        } else if (trunkExtra(ns)) {
+                            if (seen.add(n.asLong())) {
+                                out.add(n); // part of the tree, but the search does not go on through it
+                            }
                         } else if (naturalLeafAny(ns)) {
                             leaf = true;
+                        }
+                    }
+                }
+            }
+        }
+        // a tree has leaves up in the crown: leaves next to the logs, or within a few blocks above the top log
+        if (!leaf) {
+            int top = Integer.MIN_VALUE;
+            for (BlockPos c : out) {
+                top = Math.max(top, c.getY());
+            }
+            for (BlockPos c : out) {
+                if (c.getY() < top - 1) {
+                    continue;
+                }
+                for (int dx = -3; dx <= 3 && !leaf; dx++) {
+                    for (int dy = -1; dy <= 3 && !leaf; dy++) {
+                        for (int dz = -3; dz <= 3; dz++) {
+                            BlockPos n = c.offset(dx, dy, dz);
+                            if (lv.hasChunk(n.getX() >> 4, n.getZ() >> 4) && naturalLeafAny(lv.getBlockState(n))) {
+                                leaf = true;
+                                break;
+                            }
                         }
                     }
                 }
