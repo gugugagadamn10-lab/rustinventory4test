@@ -89,23 +89,7 @@ public class RustHud {
         if (mc.screen instanceof RustInventoryScreen || mc.screen instanceof RustLootScreen) {
             return;
         }
-
-        if (mc.screen instanceof RustInventoryScreen || mc.screen instanceof RustLootScreen) {
-            return; // the belt is part of the open inventory, no second copy
-        }
-        // belt: hotbar slots 1-6 (+ one extra box when slots 7-9 are selected)
-        int selected = p.getInventory().selected;
-        int belt = Math.min(6, ClientConfig.BELT_SIZE.get());
-        int n = selected >= belt ? belt + 1 : belt;
-        int total = n * SLOT + (n - 1) * SLOT_GAP;
-        int x0 = (w - total) / 2;
-        int y0 = h - SLOT - 8;
-        for (int i = 0; i < belt; i++) {
-            slot(g, font, p.getInventory().getItem(i), x0 + i * (SLOT + SLOT_GAP), y0, i == selected, String.valueOf(i + 1));
-        }
-        if (n == 7) {
-            slot(g, font, p.getInventory().getItem(selected), x0 + belt * (SLOT + SLOT_GAP), y0, true, String.valueOf(selected + 1));
-        }
+        HotbarHud.draw(g, mc);
     }
 
     /** Registers the overlay (mod bus). */

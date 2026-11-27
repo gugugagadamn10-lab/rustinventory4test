@@ -83,6 +83,9 @@ public final class BuildSystem {
     public static final int ROTATE = 0;
     public static final int UPGRADE = 1;
     public static final int DEMOLISH = 2;
+    /** upgrade straight to this tier (the cost is that tier's price, not the sum of the steps) */
+    public static final int UPGRADE_STONE = 3;
+    public static final int UPGRADE_METAL = 4;
     public static final double HAMMER_REACH = 5.0D;
     public static final double C4_REACH = 5.0D;
 
@@ -260,7 +263,7 @@ public final class BuildSystem {
             }
             case 2 -> {
                 if (hand.is(HAMMER.get())) {
-                    hand.getOrCreateTag().putInt("Mode", Math.floorMod(m.val(), 3));
+                    hand.getOrCreateTag().putInt("Mode", Math.floorMod(m.val(), 5));
                 }
             }
             case 3 -> {
@@ -370,12 +373,12 @@ public final class BuildSystem {
             BuildStability.check(level, c);
             return;
         }
-        if (mode == UPGRADE) {
-            if (tier >= 2) {
-                say(p, "Улучшать больше некуда: это металл.");
+        if (mode == UPGRADE || mode == UPGRADE_STONE || mode == UPGRADE_METAL) {
+            int nt = mode == UPGRADE ? tier + 1 : (mode == UPGRADE_STONE ? 1 : 2);
+            if (tier >= 2 || tier >= nt) {
+                say(p, tier >= 2 ? "Улучшать больше некуда: это металл." : "Уровень уже не ниже выбранного.");
                 return;
             }
-            int nt = tier + 1;
             Item it = upgradeItem(nt);
             int cost = upgradeCost(kind, nt);
             if (!BuildLogic.free(p) && count(p, it) < cost) {

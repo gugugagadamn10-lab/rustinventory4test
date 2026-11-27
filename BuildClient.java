@@ -82,19 +82,30 @@ public final class BuildClient {
         }));
     }
 
+    /** hammer wheel order -> the mode stored in the hammer */
+    private static final int[] HAMMER_MODES = {BuildSystem.ROTATE, BuildSystem.UPGRADE_STONE, BuildSystem.UPGRADE_METAL,
+            BuildSystem.DEMOLISH};
+
     private static void openHammerWheel(Minecraft mc) {
         List<PlanWheelScreen.Entry> l = new ArrayList<>();
         l.add(new PlanWheelScreen.Entry("Повернуть", "Повернуть или перевернуть блок, чтобы он смотрел в другую сторону.", "",
                 "hammer_rotate"));
-        l.add(new PlanWheelScreen.Entry("Улучшить",
-                "Улучшить постройку: дерево, камень, металл. Камень: булыжник, металл: железные слитки.", "",
-                "hammer_upgrade"));
+        l.add(new PlanWheelScreen.Entry("Камень", "Улучшить постройку сразу до камня. Цена: булыжник.", "",
+                "hammer_stone"));
+        l.add(new PlanWheelScreen.Entry("Металл", "Улучшить постройку сразу до металла (из дерева или камня). Цена: железные слитки.",
+                "", "hammer_metal"));
         l.add(new PlanWheelScreen.Entry("Снести", "Убрать постройку (только свою).", "", "hammer_demolish"));
         ItemStack h = mc.player.getMainHandItem();
-        int cur = h.hasTag() ? h.getTag().getInt("Mode") : 0;
+        int mode = h.hasTag() ? h.getTag().getInt("Mode") : 0;
+        int cur = 0;
+        for (int i = 0; i < HAMMER_MODES.length; i++) {
+            if (HAMMER_MODES[i] == mode || (mode == BuildSystem.UPGRADE && i == 1)) {
+                cur = i;
+            }
+        }
         mc.setScreen(new PlanWheelScreen(l, cur, i -> {
-            BuildSystem.CH.sendToServer(new BuildSystem.Msg(2, i));
-            mc.player.getMainHandItem().getOrCreateTag().putInt("Mode", i);
+            BuildSystem.CH.sendToServer(new BuildSystem.Msg(2, HAMMER_MODES[i]));
+            mc.player.getMainHandItem().getOrCreateTag().putInt("Mode", HAMMER_MODES[i]);
         }));
     }
 
