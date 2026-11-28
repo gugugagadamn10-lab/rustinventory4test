@@ -125,6 +125,8 @@ public final class Characters {
     public static final class Client {
         private static final Map<UUID, Integer> LOOKS = new HashMap<>();
         private static final ResourceLocation[] TEX = new ResourceLocation[COUNT + 1];
+        /** guard: the redirect below draws the player again, that draw must not be redirected once more */
+        private static boolean redirecting;
         private static Field mapField;
         private static Field modelField;
         private static boolean searched;
@@ -182,7 +184,7 @@ public final class Characters {
                 return;
             }
             if (TEX[look] == null) {
-                TEX[look] = new ResourceLocation(RustInventoryMod.MODID, "textures/char/char_" + look + ".png");
+                TEX[look] = prepare(mc, look);
             }
             try {
                 Map map = (Map) mapField.get(info);
@@ -201,11 +203,98 @@ public final class Characters {
             }
         }
 
+        /**
+         * The character texture is processed the way the game processes every ordinary Steve skin it downloads: an old
+         * 64x32 file is converted to 64x64 (the left arm and leg are copied mirrored from the right ones) and the body
+         * layer (not the second layer) is made fully opaque, so no part of the body can be see-through.
+         */
+        private static ResourceLocation prepare(Minecraft mc, int look) {
+            ResourceLocation src = new ResourceLocation(RustInventoryMod.MODID, "textures/char/char_" + look + ".png");
+            try {
+                var res = mc.getResourceManager().getResource(src);
+                if (res.isEmpty()) {
+                    return src;
+                }
+                com.mojang.blaze3d.platform.NativeImage img;
+                try (java.io.InputStream in = res.get().open()) {
+                    img = com.mojang.blaze3d.platform.NativeImage.read(in);
+                }
+                if (img.getWidth() != 64 || (img.getHeight() != 64 && img.getHeight() != 32)) {
+                    LOG.warn("rustinventory: Characters: char_{}.png is {}x{}, the Steve model needs 64x64", look,
+                            img.getWidth(), img.getHeight());
+                    img.close();
+                    return src;
+                }
+                if (img.getHeight() == 32) {
+                    com.mojang.blaze3d.platform.NativeImage full = new com.mojang.blaze3d.platform.NativeImage(64, 64, true);
+                    full.copyFrom(img);
+                    img.close();
+                    img = full;
+                    img.fillRect(0, 32, 64, 32, 0);
+                    img.copyRect(4, 16, 16, 32, 4, 4, true, false);
+                    img.copyRect(8, 16, 16, 32, 4, 4, true, false);
+                    img.copyRect(0, 20, 24, 32, 4, 12, true, false);
+                    img.copyRect(4, 20, 16, 32, 4, 12, true, false);
+                    img.copyRect(8, 20, 8, 32, 4, 12, true, false);
+                    img.copyRect(12, 20, 16, 32, 4, 12, true, false);
+                    img.copyRect(44, 16, -8, 32, 4, 4, true, false);
+                    img.copyRect(48, 16, -8, 32, 4, 4, true, false);
+                    img.copyRect(40, 20, 0, 32, 4, 12, true, false);
+                    img.copyRect(44, 20, -8, 32, 4, 12, true, false);
+                    img.copyRect(48, 20, -16, 32, 4, 12, true, false);
+                    img.copyRect(52, 20, -8, 32, 4, 12, true, false);
+                }
+                noAlpha(img, 0, 0, 32, 16);
+                noAlpha(img, 0, 16, 64, 32);
+                noAlpha(img, 16, 48, 48, 64);
+                ResourceLocation loc = new ResourceLocation(RustInventoryMod.MODID, "character_skin_" + look);
+                mc.getTextureManager().register(loc, new net.minecraft.client.renderer.texture.DynamicTexture(img));
+                return loc;
+            } catch (Exception ex) {
+                LOG.error("rustinventory: Characters: cannot prepare char_" + look + ".png: " + ex);
+                return src;
+            }
+        }
+
+        private static void noAlpha(com.mojang.blaze3d.platform.NativeImage img, int x0, int y0, int x1, int y1) {
+            for (int x = x0; x < x1; x++) {
+                for (int y = y0; y < y1; y++) {
+                    img.setPixelRGBA(x, y, img.getPixelRGBA(x, y) | 0xFF000000);
+                }
+            }
+        }
+
+        /**
+         * A character is always drawn with the plain Steve model (4 pixel arms, the standard second layer), whatever the
+         * real skin of the account is (an account with the slim Alex model would draw the arms 3 pixels wide and shift
+         * the texture of the arms and sleeves).
+         */
+        @SuppressWarnings("unchecked")
+        private static void steve(net.minecraftforge.client.event.RenderPlayerEvent.Pre ev, AbstractClientPlayer p) {
+            if (redirecting || !LOOKS.containsKey(p.getUUID())) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            var map = mc.getEntityRenderDispatcher().getSkinMap();
+            Object def = map.get("default");
+            if (def instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr && pr != ev.getRenderer()) {
+                redirecting = true;
+                try {
+                    ev.setCanceled(true);
+                    pr.render(p, p.getYRot(), ev.getPartialTick(), ev.getPoseStack(), ev.getMultiBufferSource(),
+                            ev.getPackedLight());
+                } finally {
+                    redirecting = false;
+                }
+            }
+        }
+
         /** right before a player is drawn: the skin may have been replaced by the loader since the frame began */
         @SubscribeEvent
         public static void before(net.minecraftforge.client.event.RenderPlayerEvent.Pre ev) {
             if (ev.getEntity() instanceof AbstractClientPlayer p) {
                 swap(Minecraft.getInstance(), p);
+                steve(ev, p);
             }
         }
 
@@ -224,6 +313,7 @@ public final class Characters {
         @SubscribeEvent
         public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
             LOOKS.clear();
+            java.util.Arrays.fill(TEX, null); // the textures are prepared again (a resource reload changes the files)
         }
     }
 }
