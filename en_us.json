@@ -152,5 +152,7 @@
   "gui.rustinventory.bag.confirm": "Change Name",
   "gui.rustinventory.respawn.random": "RANDOM RESPAWN",
   "item.rustinventory.wooden_door": "Wooden Door",
-  "build.rustinventory.piece.wooden_door": "Wooden Door"
+  "build.rustinventory.piece.wooden_door": "Wooden Door",
+  "item.rustinventory.pnv": "Night Vision Goggles",
+  "key.rustinventory.nvg": "Toggle night vision goggles"
 }

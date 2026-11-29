@@ -24,6 +24,7 @@ public class RustInventoryMod {
         RadNet.init();
         ExplosionFx.init();
         Characters.init();
+        NightVision.init();
         ZoneSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         TreeSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
     }

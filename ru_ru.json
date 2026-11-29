@@ -152,5 +152,7 @@
   "gui.rustinventory.bag.confirm": "Изменить имя",
   "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ",
   "item.rustinventory.wooden_door": "Деревянная дверь",
-  "build.rustinventory.piece.wooden_door": "Деревянная дверь"
+  "build.rustinventory.piece.wooden_door": "Деревянная дверь",
+  "item.rustinventory.pnv": "Прибор ночного видения",
+  "key.rustinventory.nvg": "Включить ПНВ"
 }

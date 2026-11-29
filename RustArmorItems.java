@@ -89,6 +89,14 @@ public final class RustArmorItems {
     public static final RegistryObject<Item> RIOTER_HELMET = ITEMS.register("rioter_helmet",
             () -> new RustArmorItem(RustArmorMaterial.RIOTER, ArmorItem.Type.HELMET, new Item.Properties(),
                     "rioter_helmet", "buntar", WearSlot.HEAD).armor(10));
+    /**
+     * Night vision goggles (HEAD slot, 7 armor, no radiation protection): a balaclava (face slot) can be worn under them.
+     * N switches them on (see NightVision): a green picture with a night vision effect; worn but off they only narrow the
+     * view to a round lens.
+     */
+    public static final RegistryObject<Item> PNV = ITEMS.register("pnv",
+            () -> new RustArmorItem(RustArmorMaterial.RIOTER, ArmorItem.Type.HELMET, new Item.Properties(),
+                    "pnv", "pnv", WearSlot.HEAD).armor(7));
     public static final RegistryObject<Item> TSHIRT = ITEMS.register("tshirt",
             () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "tshirt", "buntar", WearSlot.TORSO).armor(3));
@@ -144,6 +152,7 @@ public final class RustArmorItems {
             e.accept(HIDE_PONCHO);
             e.accept(HIDE_GLOVES);
             e.accept(RIOTER_HELMET);
+            e.accept(PNV);
             e.accept(TSHIRT);
             e.accept(HIDE_PANTS);
             e.accept(HAND_WRAPS);
