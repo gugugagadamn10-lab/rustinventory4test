@@ -35,6 +35,8 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation MVK_DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_door");
     public static final ResourceLocation MVK_SHELL = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_shell");
     public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
+    public static final ResourceLocation STRAW_WALL = new ResourceLocation(RustInventoryMod.MODID, "build/straw_wall");
+    public static final ResourceLocation STRAW_FLOOR = new ResourceLocation(RustInventoryMod.MODID, "build/straw_floor");
     public static final ResourceLocation STRAW_FOUNDATION = new ResourceLocation(RustInventoryMod.MODID, "build/straw_foundation");
     public static final ResourceLocation WOODEN_DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/wooden_door");
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
@@ -62,6 +64,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             return;
         }
         int tier = Math.max(0, Math.min(2, e.tier()));
+        boolean straw = e.tier() < 0;
         if (e.kind().isDoor()) {
             renderDoor(e, ps, buf, light);
             return;
@@ -89,11 +92,11 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
             return;
         }
         if (k.isWall()) {
-            modelId = tier == 0 ? WALL_WOOD : (tier == 1 ? WALL_STONE : WALL_METAL);
+            modelId = straw ? STRAW_WALL : (tier == 0 ? WALL_WOOD : (tier == 1 ? WALL_STONE : WALL_METAL));
         } else if (k == BuildPiece.FOUNDATION && tier >= 1) {
             modelId = tier == 1 ? FOUNDATION_STONE : FOUNDATION_METAL;
         } else if (k == BuildPiece.FLOOR || k == BuildPiece.STAIRS) {
-            modelId = tier == 0 ? FLOOR_WOOD : (tier == 1 ? FLOOR_STONE : FLOOR_METAL);
+            modelId = straw ? STRAW_FLOOR : (tier == 0 ? FLOOR_WOOD : (tier == 1 ? FLOOR_STONE : FLOOR_METAL));
         }
         if (modelId != null) {
             BakedModel bm = Minecraft.getInstance().getModelManager().getModel(modelId);
@@ -111,7 +114,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
                         sd = t;
                     }
                     ps.mulPose(Axis.YP.rotationDegrees(-90.0F * srot));
-                    tile(bm, ps, vc, light, -sw / 2.0D, 0.0D, -sd / 2.0D, (float) sw, tier == 0 ? 2.0F : 1.0F,
+                    tile(bm, ps, vc, light, -sw / 2.0D, 0.0D, -sd / 2.0D, (float) sw, tier == 0 && !straw ? 2.0F : 1.0F,
                             (float) sd);
                 } else if (k.isWall()) {
                     // this entity is one box of the piece: find it in the piece's own (unturned) frame and fill it
@@ -151,7 +154,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
                     // foundation: the model is 18 px high, the top plate is sunk 2 px so the top is level with the
                     // collision box. wooden ceiling: 1 px thick model, stretched to the 2 px of the others.
                     double dy = k == BuildPiece.FOUNDATION ? -0.125D : 0.0D;
-                    float sy = k == BuildPiece.FLOOR && tier == 0 ? 2.0F : 1.0F;
+                    float sy = k == BuildPiece.FLOOR && tier == 0 && !straw ? 2.0F : 1.0F;
                     for (int i = 0; i < 3; i++) {
                         for (int j = 0; j < 3; j++) {
                             tile(bm, ps, vc, light, -1.5D + i, dy, -1.5D + j, sy);
@@ -242,8 +245,9 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     }
 
     /**
-     * the straw foundation is one model for the whole 3 x 3 block base (48 x 47.75 px, 16.5 px high, centre x 8 / z 8.125
-     * px); the top is sunk half a pixel so it is level with the collision box
+     * the straw foundation is one model for the whole 3 x 3 block base: the frame of beams (the missing beam of the south
+     * and the east side is mirrored from the north and the west) and one ceiling plate stretched over all of it, 48 x 47.75
+     * px, its top at 16 px (the collision box), centre x 8 / z 8.125 px
      */
     private static void renderStrawFoundation(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
         var mm = Minecraft.getInstance().getModelManager();
@@ -258,7 +262,7 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
-        ps.translate(-0.5D, -0.03125D, -0.5078125D);
+        ps.translate(-0.5D, 0.0D, -0.5078125D);
         Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, light,
                 OverlayTexture.NO_OVERLAY, ps, vc);
         ps.popPose();

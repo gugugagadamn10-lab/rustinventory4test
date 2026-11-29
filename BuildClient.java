@@ -140,6 +140,8 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.DOOR);
             e.register(BuildPieceRenderer.WOODEN_DOOR);
             e.register(BuildPieceRenderer.STRAW_FOUNDATION);
+            e.register(BuildPieceRenderer.STRAW_WALL);
+            e.register(BuildPieceRenderer.STRAW_FLOOR);
             e.register(BuildPieceRenderer.CODE_LOCK);
             e.register(BuildPieceRenderer.CHEST);
             e.register(BuildPieceRenderer.FURNACE);
