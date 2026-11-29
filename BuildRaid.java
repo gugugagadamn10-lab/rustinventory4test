@@ -34,17 +34,17 @@ public final class BuildRaid {
     }
 
     public static float bulletDamage(int tier) {
-        return tier <= 0 ? 250.0F / 67.0F : (tier == 1 ? 500.0F / 126.0F : 1000.0F / 256.0F);
+        return tier < 0 ? 2.0F : (tier == 0 ? 250.0F / 67.0F : (tier == 1 ? 500.0F / 126.0F : 1000.0F / 256.0F));
     }
 
     /** the same share of the piece's own hit points (the door has 250 even though it is metal) */
     public static float bulletDamage(BuildPieceEntity p) {
         int t = p.tier();
-        return p.maxHp() / (t <= 0 ? 67.0F : (t == 1 ? 126.0F : 256.0F));
+        return p.maxHp() / (t < 0 ? 5.0F : (t == 0 ? 67.0F : (t == 1 ? 126.0F : 256.0F)));
     }
 
     public static String tierName(int tier) {
-        return tier <= 0 ? "Дерево" : (tier == 1 ? "Камень" : "Металл");
+        return tier < 0 ? "Солома" : (tier == 0 ? "Дерево" : (tier == 1 ? "Камень" : "Металл"));
     }
 
     /**

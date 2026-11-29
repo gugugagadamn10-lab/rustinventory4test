@@ -44,6 +44,8 @@ public final class BuildSystem {
             () -> new NamedItem(new Item.Properties().stacksTo(1), "item.rustinventory.building_plan", "План постройки"));
     public static final RegistryObject<Item> METAL_DOOR = ITEMS.register("metal_door",
             () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.metal_door", "Металлическая дверь"));
+    public static final RegistryObject<Item> WOODEN_DOOR = ITEMS.register("wooden_door",
+            () -> new NamedItem(new Item.Properties().stacksTo(8), "item.rustinventory.wooden_door", "Деревянная дверь"));
     public static final RegistryObject<Item> MVK_DOOR = ITEMS.register("mvk_door",
             () -> new NamedItem(new Item.Properties().stacksTo(4), "item.rustinventory.mvk_door", "Дверь МВК"));
     public static final RegistryObject<Item> CODE_LOCK = ITEMS.register("code_lock",
@@ -86,6 +88,7 @@ public final class BuildSystem {
     /** upgrade straight to this tier (the cost is that tier's price, not the sum of the steps) */
     public static final int UPGRADE_STONE = 3;
     public static final int UPGRADE_METAL = 4;
+    public static final int UPGRADE_WOOD = 5;
     public static final double HAMMER_REACH = 5.0D;
     public static final double C4_REACH = 5.0D;
 
@@ -162,6 +165,7 @@ public final class BuildSystem {
             e.accept(BEAN_SATCHEL);
             e.accept(PLAN);
             e.accept(METAL_DOOR);
+            e.accept(WOODEN_DOOR);
             e.accept(MVK_DOOR);
             e.accept(CODE_LOCK);
             e.accept(CHEST_ITEM);
@@ -210,13 +214,16 @@ public final class BuildSystem {
 
     // ------------------------------------------------------------------------------------------ upgrade costs
 
-    /** what upgrading a piece to this tier costs: stone = cobblestone, metal = iron ingots ("metal fragments") */
+    /**
+     * what upgrading a piece to this tier costs: wood = wood (minecraft:coal), stone = cobblestone, metal = iron ingots
+     * ("metal fragments"). Wood is only got by upgrading straw: new pieces are placed as straw.
+     */
     public static Item upgradeItem(int tier) {
-        return tier == 1 ? Items.COBBLESTONE : Items.IRON_INGOT;
+        return tier == 0 ? Items.COAL : (tier == 1 ? Items.COBBLESTONE : Items.IRON_INGOT);
     }
 
     public static int upgradeCost(BuildPiece piece, int tier) {
-        return tier == 1 ? piece.cost * 3 : piece.cost * 2;
+        return tier == 0 ? piece.cost : (tier == 1 ? piece.cost * 3 : piece.cost * 2);
     }
 
     public static int count(Player p, Item item) {
@@ -263,7 +270,7 @@ public final class BuildSystem {
             }
             case 2 -> {
                 if (hand.is(HAMMER.get())) {
-                    hand.getOrCreateTag().putInt("Mode", Math.floorMod(m.val(), 5));
+                    hand.getOrCreateTag().putInt("Mode", Math.floorMod(m.val(), 6));
                 }
             }
             case 3 -> {
@@ -297,7 +304,8 @@ public final class BuildSystem {
             return;
         }
         BuildLogic.pay(p, piece);
-        BuildLogic.spawn(level, piece, t.cx, t.y, t.cz, t.rot, p.getUUID());
+        // every new piece of the plan is straw (-1): wood is got by upgrading it
+        BuildLogic.spawn(level, piece, t.cx, t.y, t.cz, t.rot, p.getUUID(), -1, -1.0F);
         level.playSound(null, t.cx, t.y, t.cz, TreeSystem.BUILD_PLACE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
@@ -347,7 +355,7 @@ public final class BuildSystem {
             BuildPieceEntity door = kind == BuildPiece.DOORWAY ? BuildLogic.doorIn(level, m) : (kind.isDoor() ? m : null);
             if (door != null) {
                 if (!p.getAbilities().instabuild) {
-                    giveBack(p, new ItemStack(door.kind() == BuildPiece.MVK_DOOR ? MVK_DOOR.get() : METAL_DOOR.get()));
+                    giveBack(p, new ItemStack(doorItem(door.kind())));
                     if (door.hasLock()) {
                         giveBack(p, new ItemStack(CODE_LOCK.get()));
                     }
@@ -374,7 +382,7 @@ public final class BuildSystem {
             return;
         }
         if (mode == UPGRADE || mode == UPGRADE_STONE || mode == UPGRADE_METAL) {
-            int nt = mode == UPGRADE ? tier + 1 : (mode == UPGRADE_STONE ? 1 : 2);
+            int nt = mode == UPGRADE ? tier + 1 : (mode == UPGRADE_WOOD ? 0 : (mode == UPGRADE_STONE ? 1 : 2));
             if (tier >= 2 || tier >= nt) {
                 say(p, tier >= 2 ? "Улучшать больше некуда: это металл." : "Уровень уже не ниже выбранного.");
                 return;
@@ -392,7 +400,8 @@ public final class BuildSystem {
                 g.discard();
             }
             BuildLogic.spawn(level, kind, ax, ay, az, m.rot(), owner, nt, -1.0F);
-            level.playSound(null, c.x, c.y, c.z, nt == 1 ? SoundEvents.STONE_PLACE : SoundEvents.ANVIL_PLACE,
+            level.playSound(null, c.x, c.y, c.z, nt == 0 ? SoundEvents.WOOD_PLACE
+                    : (nt == 1 ? SoundEvents.STONE_PLACE : SoundEvents.ANVIL_PLACE),
                     SoundSource.BLOCKS, 1.0F, 1.0F);
             say(p, "Улучшено: " + BuildRaid.tierName(nt));
             return;
@@ -428,10 +437,21 @@ public final class BuildSystem {
         return o == null || o.equals(p.getUUID()) || p.getAbilities().instabuild || p.hasPermissions(2);
     }
 
-    /** the metal door goes into the single doorway you aim at (only your own) */
+    /** the item that a door of this kind gives back */
+    private static Item doorItem(BuildPiece kind) {
+        return kind == BuildPiece.MVK_DOOR ? MVK_DOOR.get()
+                : (kind == BuildPiece.WOODEN_DOOR ? WOODEN_DOOR.get() : METAL_DOOR.get());
+    }
+
+    public static boolean isDoorItem(ItemStack s) {
+        return s.is(METAL_DOOR.get()) || s.is(MVK_DOOR.get()) || s.is(WOODEN_DOOR.get());
+    }
+
+    /** the door goes into the single doorway you aim at (only your own) */
     private static void placeDoor(ServerPlayer p, ItemStack hand) {
         boolean mvk = hand.is(MVK_DOOR.get());
-        if (!mvk && !hand.is(METAL_DOOR.get())) {
+        boolean wood = hand.is(WOODEN_DOOR.get());
+        if (!mvk && !wood && !hand.is(METAL_DOOR.get())) {
             return;
         }
         Level level = p.level();
@@ -448,13 +468,13 @@ public final class BuildSystem {
             say(p, "Здесь уже стоит дверь.");
             return;
         }
-        BuildLogic.spawn(level, mvk ? BuildPiece.MVK_DOOR : BuildPiece.DOOR, way.anchorX(), way.anchorY(),
-                way.anchorZ(), way.rot(), p.getUUID(), 2, -1.0F);
+        BuildLogic.spawn(level, mvk ? BuildPiece.MVK_DOOR : (wood ? BuildPiece.WOODEN_DOOR : BuildPiece.DOOR),
+                way.anchorX(), way.anchorY(), way.anchorZ(), way.rot(), p.getUUID(), wood ? 0 : 2, -1.0F);
         if (!p.getAbilities().instabuild) {
             hand.shrink(1);
         }
-        level.playSound(null, way.anchorX(), way.anchorY() + 1.0D, way.anchorZ(), SoundEvents.ANVIL_PLACE,
-                SoundSource.BLOCKS, 0.8F, 1.2F);
+        level.playSound(null, way.anchorX(), way.anchorY() + 1.0D, way.anchorZ(),
+                wood ? SoundEvents.WOOD_PLACE : SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
     }
 
     /** E: open / close the door. A locked door needs an authorised player */
@@ -487,7 +507,10 @@ public final class BuildSystem {
         }
         d.setOpen(!d.isOpen());
         p.level().playSound(null, d.getX(), d.getY() + 1.0D, d.getZ(),
-                d.isOpen() ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F);
+                d.kind() == BuildPiece.WOODEN_DOOR
+                        ? (d.isOpen() ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE)
+                        : (d.isOpen() ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE),
+                SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     public static final String CHEST_TITLE_KEY = "gui.rustinventory.big_chest";

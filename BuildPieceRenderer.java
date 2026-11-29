@@ -35,6 +35,8 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
     public static final ResourceLocation MVK_DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_door");
     public static final ResourceLocation MVK_SHELL = new ResourceLocation(RustInventoryMod.MODID, "build/mvk_shell");
     public static final ResourceLocation DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/metal_door");
+    public static final ResourceLocation STRAW_FOUNDATION = new ResourceLocation(RustInventoryMod.MODID, "build/straw_foundation");
+    public static final ResourceLocation WOODEN_DOOR = new ResourceLocation(RustInventoryMod.MODID, "build/wooden_door");
     public static final ResourceLocation CODE_LOCK = new ResourceLocation(RustInventoryMod.MODID, "build/code_lock");
     public static final ResourceLocation CHEST = new ResourceLocation(RustInventoryMod.MODID, "build/chest");
     public static final ResourceLocation FURNACE = new ResourceLocation(RustInventoryMod.MODID, "build/furnace");
@@ -82,6 +84,10 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         }
         ResourceLocation modelId = null;
         BuildPiece k = e.kind();
+        if (k == BuildPiece.FOUNDATION && e.tier() < 0) {
+            renderStrawFoundation(e, ps, buf, light);
+            return;
+        }
         if (k.isWall()) {
             modelId = tier == 0 ? WALL_WOOD : (tier == 1 ? WALL_STONE : WALL_METAL);
         } else if (k == BuildPiece.FOUNDATION && tier >= 1) {
@@ -235,10 +241,33 @@ public class BuildPieceRenderer extends EntityRenderer<BuildPieceEntity> {
         ps.popPose();
     }
 
+    /**
+     * the straw foundation is one model for the whole 3 x 3 block base (48 x 47.75 px, 16.5 px high, centre x 8 / z 8.125
+     * px); the top is sunk half a pixel so it is level with the collision box
+     */
+    private static void renderStrawFoundation(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
+        var mm = Minecraft.getInstance().getModelManager();
+        BakedModel m = mm.getModel(STRAW_FOUNDATION);
+        VertexConsumer vc;
+        if (m == mm.getMissingModel()) {
+            vc = buf.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
+            boxQuads(vc, ps.last(), e.localBox(), sprite(new ResourceLocation("minecraft", "block/hay_block_side")), 255,
+                    255, 255, 255, light);
+            return;
+        }
+        vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-90.0F * e.rot()));
+        ps.translate(-0.5D, -0.03125D, -0.5078125D);
+        Minecraft.getInstance().getItemRenderer().renderModelLists(m, ItemStack.EMPTY, light,
+                OverlayTexture.NO_OVERLAY, ps, vc);
+        ps.popPose();
+    }
+
     private static void renderDoor(BuildPieceEntity e, PoseStack ps, MultiBufferSource buf, int light) {
         var mm = Minecraft.getInstance().getModelManager();
         boolean mvk = e.kind() == BuildPiece.MVK_DOOR;
-        BakedModel door = mm.getModel(mvk ? MVK_DOOR : DOOR);
+        BakedModel door = mm.getModel(mvk ? MVK_DOOR : (e.kind() == BuildPiece.WOODEN_DOOR ? WOODEN_DOOR : DOOR));
         if (door == mm.getMissingModel()) {
             return;
         }

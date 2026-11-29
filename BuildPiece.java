@@ -32,7 +32,9 @@ public enum BuildPiece {
     /** sleeping bag: lies on a foundation / ceiling plate or on a grass block, the player can respawn on it */
     SLEEPING_BAG("sleeping_bag", 0),
     /** low wall: the player can jump onto it and a ceiling plate can lie on it (new pieces go last: ordinals are saved) */
-    HALF_WALL("half_wall", 25);
+    HALF_WALL("half_wall", 25),
+    /** wooden door: goes into a single doorway like the metal door (new pieces go last: ordinals are saved) */
+    WOODEN_DOOR("wooden_door", 0);
 
     /** the building plan, in the order of its wheel (the ordinals are stored in the world, so new pieces go last) */
     private static final BuildPiece[] PLAN = {FOUNDATION, WALL, DOORWAY, FLOOR, STAIRS, WINDOW, DOUBLE_DOORWAY,
@@ -52,7 +54,7 @@ public enum BuildPiece {
     }
 
     public boolean isDoor() {
-        return this == DOOR || this == MVK_DOOR;
+        return this == DOOR || this == MVK_DOOR || this == WOODEN_DOOR;
     }
 
     /** thickness of a floor / ceiling plate (matches the 2 px thick ceiling models) */
@@ -97,6 +99,7 @@ public enum BuildPiece {
             case DOUBLE_DOORWAY -> "Двойной дверной проём";
             case DOOR -> "Металлическая дверь";
             case MVK_DOOR -> "Дверь МВК";
+            case WOODEN_DOOR -> "Деревянная дверь";
             case CHEST -> "Большой деревянный сундук";
             case LADDER -> "Настенная лестница";
             case FURNACE -> "Печь";
@@ -125,7 +128,7 @@ public enum BuildPiece {
             case FOUNDATION -> 1.0D;
             case FLOOR -> FLOOR_T;
             case WALL, DOORWAY, STAIRS, WINDOW, DOUBLE_DOORWAY -> 3.0D;
-            case DOOR, MVK_DOOR -> 2.0D;
+            case DOOR, MVK_DOOR, WOODEN_DOOR -> 2.0D;
             case CHEST -> CHEST_H;
             case LADDER -> 2.0D;
             case FURNACE -> FURN_H;
@@ -174,7 +177,7 @@ public enum BuildPiece {
                 l.add(box(1.0, 0, -0.1, 1.5, 3.0, 0.1));
                 l.add(box(-1.0, 2.0, -0.1, 1.0, 3.0, 0.1));
             }
-            case DOOR, MVK_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
+            case DOOR, MVK_DOOR, WOODEN_DOOR -> l.add(box(-0.5, 0, -0.0625, 0.5, 2.0, 0.0625));
             case CHEST -> l.add(box(-CHEST_HX, 0, -CHEST_HZ, CHEST_HX, CHEST_H, CHEST_HZ));
             case FURNACE -> l.add(box(-FURN_HX, 0, -FURN_HZ, FURN_HX, FURN_H, FURN_HZ));
             case SLEEPING_BAG -> l.add(box(-BAG_HX, 0, -BAG_HZ, BAG_HX, BAG_H, BAG_HZ));

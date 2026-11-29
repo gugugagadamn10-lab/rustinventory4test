@@ -150,5 +150,7 @@
   "gui.rustinventory.bag.rename": "ПЕРЕИМЕНОВАТЬ СПАЛЬНИК",
   "gui.rustinventory.bag.cancel": "ОТМЕНА",
   "gui.rustinventory.bag.confirm": "Изменить имя",
-  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ"
+  "gui.rustinventory.respawn.random": "СЛУЧАЙНОЕ ВОЗРОЖДЕНИЕ",
+  "item.rustinventory.wooden_door": "Деревянная дверь",
+  "build.rustinventory.piece.wooden_door": "Деревянная дверь"
 }

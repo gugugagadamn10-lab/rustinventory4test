@@ -38,7 +38,7 @@ public class BuildPieceEntity extends Entity {
     private static final EntityDataAccessor<Float> AY = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> AZ = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
 
-    /** 0 wood, 1 stone, 2 metal */
+    /** -1 straw, 0 wood, 1 stone, 2 metal */
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(BuildPieceEntity.class,
             EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> HP = SynchedEntityData.defineId(BuildPieceEntity.class, EntityDataSerializers.FLOAT);
@@ -128,8 +128,9 @@ public class BuildPieceEntity extends Entity {
         return this.entityData.get(AZ);
     }
 
+    /** tier -1 is straw (10 hit points, any tool breaks it), 0 wood, 1 stone, 2 metal */
     public static float maxHp(int tier) {
-        return tier <= 0 ? 250.0F : (tier == 1 ? 500.0F : 1000.0F);
+        return tier < 0 ? 10.0F : (tier == 0 ? 250.0F : (tier == 1 ? 500.0F : 1000.0F));
     }
 
     public int tier() {
@@ -140,9 +141,9 @@ public class BuildPieceEntity extends Entity {
         return this.entityData.get(HP);
     }
 
-    /** the metal door always has 250 hit points */
+    /** the doors (metal and wooden), the box and the furnace always have 250 hit points */
     public static float maxHp(BuildPiece kind, int tier) {
-        return kind == BuildPiece.LADDER ? 100.0F : kind == BuildPiece.DOOR || kind == BuildPiece.CHEST
+        return kind == BuildPiece.LADDER ? 100.0F : kind == BuildPiece.DOOR || kind == BuildPiece.WOODEN_DOOR || kind == BuildPiece.CHEST
                 || kind == BuildPiece.FURNACE ? 250.0F
                 : (kind == BuildPiece.MVK_DOOR ? 750.0F : maxHp(tier));
     }

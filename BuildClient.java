@@ -83,13 +83,14 @@ public final class BuildClient {
     }
 
     /** hammer wheel order -> the mode stored in the hammer */
-    private static final int[] HAMMER_MODES = {BuildSystem.ROTATE, BuildSystem.UPGRADE_STONE, BuildSystem.UPGRADE_METAL,
-            BuildSystem.DEMOLISH};
+    private static final int[] HAMMER_MODES = {BuildSystem.ROTATE, BuildSystem.UPGRADE_WOOD, BuildSystem.UPGRADE_STONE,
+            BuildSystem.UPGRADE_METAL, BuildSystem.DEMOLISH};
 
     private static void openHammerWheel(Minecraft mc) {
         List<PlanWheelScreen.Entry> l = new ArrayList<>();
         l.add(new PlanWheelScreen.Entry("Повернуть", "Повернуть или перевернуть блок, чтобы он смотрел в другую сторону.", "",
                 "hammer_rotate"));
+        l.add(new PlanWheelScreen.Entry("Дерево", "Улучшить солому до дерева. Цена: дерево.", "", "hammer_wood"));
         l.add(new PlanWheelScreen.Entry("Камень", "Улучшить постройку сразу до камня. Цена: булыжник.", "",
                 "hammer_stone"));
         l.add(new PlanWheelScreen.Entry("Металл", "Улучшить постройку сразу до металла (из дерева или камня). Цена: железные слитки.",
@@ -99,7 +100,7 @@ public final class BuildClient {
         int mode = h.hasTag() ? h.getTag().getInt("Mode") : 0;
         int cur = 0;
         for (int i = 0; i < HAMMER_MODES.length; i++) {
-            if (HAMMER_MODES[i] == mode || (mode == BuildSystem.UPGRADE && i == 1)) {
+            if (HAMMER_MODES[i] == mode || (mode == BuildSystem.UPGRADE && i == 2)) {
                 cur = i;
             }
         }
@@ -137,6 +138,8 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.MVK_DOOR);
             e.register(BuildPieceRenderer.MVK_SHELL);
             e.register(BuildPieceRenderer.DOOR);
+            e.register(BuildPieceRenderer.WOODEN_DOOR);
+            e.register(BuildPieceRenderer.STRAW_FOUNDATION);
             e.register(BuildPieceRenderer.CODE_LOCK);
             e.register(BuildPieceRenderer.CHEST);
             e.register(BuildPieceRenderer.FURNACE);
@@ -212,7 +215,7 @@ public final class BuildClient {
             if (e.isUseItem() && mc.screen == null) {
                 BuildLogic.Hit dh = BuildLogic.raycast(mc.level, mc.player, BuildSystem.HAMMER_REACH);
                 if (dh != null && dh.ent != null) {
-                    boolean doorItem = hand.is(BuildSystem.METAL_DOOR.get()) || hand.is(BuildSystem.MVK_DOOR.get());
+                    boolean doorItem = BuildSystem.isDoorItem(hand);
                     boolean lockItem = hand.is(BuildSystem.CODE_LOCK.get());
                     int op = -1;
                     if (doorItem && dh.ent.kind() == BuildPiece.DOORWAY) {
