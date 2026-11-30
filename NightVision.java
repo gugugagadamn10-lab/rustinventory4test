@@ -159,14 +159,17 @@ public final class NightVision {
                 }
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
+                // switched on: the green picture and the grain go UNDER the lens; the lens itself is drawn the same
+                // way, with the same numbers, whether the goggles are on or off
                 if (Client.on) {
                     g.fill(0, 0, w, h, 0x5500C8A8);
                     Client.noise(mc);
-                    RenderSystem.setShaderColor(0.75F, 1.0F, 0.9F, 0.5F);
+                    RenderSystem.setShaderColor(0.75F, 1.0F, 0.9F, 1.0F);
                     g.blit(Client.NOISE, 0, 0, w, h, 0, 0, 128, 128, 128, 128);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
                 Client.vignette(mc);
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 g.blit(Client.VIGNETTE, 0, 0, w, h, 0, 0, 256, 256, 256, 256);
                 RenderSystem.disableBlend();
             });
@@ -226,7 +229,11 @@ public final class NightVision {
             java.util.Random r = new java.util.Random(now);
             for (int y = 0; y < 128; y++) {
                 for (int x = 0; x < 128; x++) {
-                    int a = r.nextInt(70);
+                    // semi-transparent like the lens: nearly clear in the middle, a little denser towards the edge
+                    double nx = (x + 0.5D) / 64.0D - 1.0D;
+                    double ny = (y + 0.5D) / 64.0D - 1.0D;
+                    double t = Math.max(0.0D, Math.min(1.0D, (Math.sqrt(nx * nx + ny * ny) - 0.25D) / 0.75D));
+                    int a = (int) Math.round(r.nextInt(36) * (0.25D + 0.75D * t * t * (3.0D - 2.0D * t)));
                     noiseImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
                 }
             }
