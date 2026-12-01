@@ -4,7 +4,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.78.0'
+version = '1.79.0'
 group = 'com.rustinv'
 
 base {
@@ -87,7 +87,7 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'burlap_*.geo.json', 'hide_*.geo.json', 'rioter_helmet.geo.json', 'pnv.geo.json', 'tshirt.geo.json', 'hand_wraps.geo.json', 'jager_*.geo.json', 'boat.geo.json'
+        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'burlap_*.geo.json', 'hide_*.geo.json', 'rioter_helmet.geo.json', 'pnv.geo.json', 'tactical_gloves.geo.json', 'tshirt.geo.json', 'hand_wraps.geo.json', 'jager_*.geo.json', 'boat.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {

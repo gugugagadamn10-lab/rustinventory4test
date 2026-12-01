@@ -221,7 +221,7 @@ public final class ZoneSystem {
                 {"bandana", "3"}, {"boots", "3"}, {"wooden_gloves", "4"}, {"hide_gloves", "4"},
                 {"rioter_helmet", "5"}, {"wooden_helmet", "2"}, {"wooden_chest", "5"}, {"wooden_legs", "5"},
                 {"hide_poncho", "8"}, {"burlap_headwrap", "2"}, {"burlap_shirt", "2"}, {"burlap_pants", "2"},
-                {"burlap_boots", "2"}, {"hand_wraps", "1"}, {"hoodie", "8"}, {"coffee_helmet", "5"},
+                {"burlap_boots", "2"}, {"hand_wraps", "1"}, {"tactical_gloves", "5"}, {"hoodie", "8"}, {"coffee_helmet", "5"},
                 {"work_pants", "5"}, {"hide_pants", "2"}, {"wolf_hat", "6"}, {"tshirt", "3"},
                 {"heavy_leggings", "7"}, {"heavy_helmet", "7"}, {"heavy_chestplate", "7"}};
         for (String[] r : t) {

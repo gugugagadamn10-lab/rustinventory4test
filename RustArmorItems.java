@@ -97,6 +97,10 @@ public final class RustArmorItems {
     public static final RegistryObject<Item> PNV = ITEMS.register("pnv",
             () -> new RustArmorItem(RustArmorMaterial.RIOTER, ArmorItem.Type.HELMET, new Item.Properties(),
                     "pnv", "pnv", WearSlot.HEAD).armor(7));
+    /** Tactical gloves (HANDS slot, 3 armor, 5 radiation protection). Only the item for now: no recoil damping yet. */
+    public static final RegistryObject<Item> TACTICAL_GLOVES = ITEMS.register("tactical_gloves",
+            () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
+                    "tactical_gloves", "pnv", WearSlot.HANDS).armor(3));
     public static final RegistryObject<Item> TSHIRT = ITEMS.register("tshirt",
             () -> new RustArmorItem(RustArmorMaterial.BURLAP, ArmorItem.Type.CHESTPLATE, new Item.Properties(),
                     "tshirt", "buntar", WearSlot.TORSO).armor(3));
@@ -153,6 +157,7 @@ public final class RustArmorItems {
             e.accept(HIDE_GLOVES);
             e.accept(RIOTER_HELMET);
             e.accept(PNV);
+            e.accept(TACTICAL_GLOVES);
             e.accept(TSHIRT);
             e.accept(HIDE_PANTS);
             e.accept(HAND_WRAPS);
