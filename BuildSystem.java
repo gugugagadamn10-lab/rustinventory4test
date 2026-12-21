@@ -381,7 +381,7 @@ public final class BuildSystem {
             BuildStability.check(level, c);
             return;
         }
-        if (mode == UPGRADE || mode == UPGRADE_STONE || mode == UPGRADE_METAL) {
+        if (mode == UPGRADE || mode == UPGRADE_WOOD || mode == UPGRADE_STONE || mode == UPGRADE_METAL) {
             int nt = mode == UPGRADE ? tier + 1 : (mode == UPGRADE_WOOD ? 0 : (mode == UPGRADE_STONE ? 1 : 2));
             if (tier >= 2 || tier >= nt) {
                 say(p, tier >= 2 ? "Улучшать больше некуда: это металл." : "Уровень уже не ниже выбранного.");

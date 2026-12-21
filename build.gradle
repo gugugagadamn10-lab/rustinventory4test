@@ -154,6 +154,18 @@ processResources {
         rename { it.replace('snd_', '') }
     }
     from('.') {
+        include 'texturemolik.png'
+        into 'assets/rustinventory/textures/item'
+    }
+    from('.') {
+        include 'texturetourch.png', 'texturetourch.png.mcmeta'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'firemolik.json'
+        into 'assets/rustinventory/models/entity'
+    }
+    from('.') {
         include 'item_*.json'
         into 'assets/rustinventory/models/item'
         rename { it.replace('item_', '') }

@@ -11,16 +11,17 @@ public final class BuildSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,
             RustInventoryMod.MODID);
 
-    public static final RegistryObject<SoundEvent> FALL_WOOD = reg("build.wall_fall_wood", "wall_fall_wood");
-    public static final RegistryObject<SoundEvent> FALL_STONE = reg("build.wall_fall_stone", "wall_fall_stone");
-    public static final RegistryObject<SoundEvent> FALL_METAL = reg("build.wall_fall_metal", "wall_fall_metal");
+    public static final RegistryObject<SoundEvent> FALL_WOOD = reg("build.wall_fall_wood");
+    public static final RegistryObject<SoundEvent> FALL_STONE = reg("build.wall_fall_stone");
+    public static final RegistryObject<SoundEvent> FALL_METAL = reg("build.wall_fall_metal");
 
     private BuildSounds() {
     }
 
-    private static RegistryObject<SoundEvent> reg(String id, String file) {
+    /** the event's location must be the same as its key in sounds.json (the file names are listed there) */
+    private static RegistryObject<SoundEvent> reg(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(
-                new ResourceLocation(RustInventoryMod.MODID, file)));
+                new ResourceLocation(RustInventoryMod.MODID, id)));
     }
 
     /** the sound of a destroyed piece of this tier (0 wood, 1 stone, 2 metal) */

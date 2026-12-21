@@ -155,5 +155,8 @@
   "build.rustinventory.piece.wooden_door": "Wooden Door",
   "item.rustinventory.pnv": "Night Vision Goggles",
   "key.rustinventory.nvg": "Toggle night vision goggles",
-  "item.rustinventory.tactical_gloves": "Tactical Gloves"
+  "item.rustinventory.tactical_gloves": "Tactical Gloves",
+  "item.rustinventory.molotov": "Molotov Cocktail",
+  "entity.rustinventory.molotov": "Molotov Cocktail",
+  "entity.rustinventory.molotov_fire": "Molotov Fire"
 }

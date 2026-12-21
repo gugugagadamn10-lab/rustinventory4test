@@ -155,5 +155,8 @@
   "build.rustinventory.piece.wooden_door": "Деревянная дверь",
   "item.rustinventory.pnv": "Прибор ночного видения",
   "key.rustinventory.nvg": "Включить ПНВ",
-  "item.rustinventory.tactical_gloves": "Тактические перчатки"
+  "item.rustinventory.tactical_gloves": "Тактические перчатки",
+  "item.rustinventory.molotov": "Коктейль Молотова",
+  "entity.rustinventory.molotov": "Коктейль Молотова",
+  "entity.rustinventory.molotov_fire": "Огонь коктейля Молотова"
 }

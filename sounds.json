@@ -224,5 +224,11 @@
       "rustinventory:build_place"
     ],
     "subtitle": "Building plan"
+  },
+  "molotov.explosion": {
+    "sounds": [
+      "rustinventory:molotov_explosion"
+    ],
+    "subtitle": "Molotov cocktail explodes"
   }
 }

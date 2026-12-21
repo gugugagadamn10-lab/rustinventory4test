@@ -222,7 +222,7 @@ public final class BuildClient {
                     int op = -1;
                     if (doorItem && dh.ent.kind() == BuildPiece.DOORWAY) {
                         op = 5;
-                    } else if (dh.ent.kind().isDoor() && !plan && !hammer) {
+                    } else if (dh.ent.kind().isDoor() && !plan && !hammer && !hand.is(MolotovSystem.MOLOTOV.get())) {
                         op = lockItem && !dh.ent.hasLock() ? 7 : 8;
                     }
                     if (op >= 0) {
