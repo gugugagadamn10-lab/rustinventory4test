@@ -149,6 +149,11 @@ public final class NightVision {
             e.register(KEY_NVG);
         }
 
+        private static void blend() {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+
         @SubscribeEvent
         public static void overlay(RegisterGuiOverlaysEvent e) {
             e.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "rustinv_nvg", (gui, g, partial, w, h) -> {
@@ -157,18 +162,21 @@ public final class NightVision {
                         || !wearing(mc.player)) {
                     return;
                 }
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
                 // switched on: the green picture and the grain go UNDER the lens; the lens itself is drawn the same
                 // way, with the same numbers, whether the goggles are on or off
                 if (Client.on) {
                     g.fill(0, 0, w, h, 0x5500C8A8);
                     Client.noise(mc);
+                    // GuiGraphics.fill switches blending OFF when it finishes. Without blending the shader draws every
+                    // texel with an alpha above 0 as a solid colour (an opaque grain and a hard-edged lens), so it is
+                    // switched on again before every picture drawn after it
+                    blend();
                     RenderSystem.setShaderColor(0.75F, 1.0F, 0.9F, 1.0F);
                     g.blit(Client.NOISE, 0, 0, w, h, 0, 0, 128, 128, 128, 128);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
                 Client.vignette(mc);
+                blend();
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 g.blit(Client.VIGNETTE, 0, 0, w, h, 0, 0, 256, 256, 256, 256);
                 RenderSystem.disableBlend();
