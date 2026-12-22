@@ -11,10 +11,6 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /** The flying bottle: the 3D model of the item (models/item/molotov_3d.json), tumbling end over end. */
 public class MolotovRenderer extends EntityRenderer<MolotovEntity> {
@@ -41,13 +37,5 @@ public class MolotovRenderer extends EntityRenderer<MolotovEntity> {
     @Override
     public ResourceLocation getTextureLocation(MolotovEntity e) {
         return TextureAtlas.LOCATION_BLOCKS;
-    }
-
-    @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class Register {
-        @SubscribeEvent
-        public static void onRenderers(EntityRenderersEvent.RegisterRenderers e) {
-            e.registerEntityRenderer(MolotovSystem.THROWN.get(), MolotovRenderer::new);
-        }
     }
 }

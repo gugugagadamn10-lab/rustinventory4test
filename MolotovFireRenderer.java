@@ -19,7 +19,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,16 +26,17 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Draws the fire from the Blockbench model firemolik.json (assets/rustinventory/models/entity/firemolik.json).
+ * Draws the fire from the Blockbench model firemolik.json (assets/rustinventory/molotov/firemolik.json, outside models/ on purpose: the game would try to read it as a block model).
  * The model is read here, not baked by the game, because its planes are turned by 65 and 125 degrees and vanilla only
  * allows +-22.5 and +-45 for element rotations (it also uses the newer {"x","y","z"} rotation format).
  * The animated texture is textures/block/texturetourch.png(.mcmeta): only the block atlas animates, so the planes
  * are drawn from that atlas. The model's (8, 0, 8) point is the entity's position. Editing the model in Blockbench
  * and re-exporting it (F3+T to reload) is enough, no code changes needed.
+ * The renderers of both molotov entities are registered in BuildClient.ModBus, next to the other entity renderers.
  */
 public class MolotovFireRenderer extends EntityRenderer<MolotovFireEntity> {
     private static final ResourceLocation MODEL = new ResourceLocation(RustInventoryMod.MODID,
-            "models/entity/firemolik.json");
+            "molotov/firemolik.json");
     private static final ResourceLocation SPRITE = new ResourceLocation(RustInventoryMod.MODID,
             "block/texturetourch");
 
@@ -232,11 +232,6 @@ public class MolotovFireRenderer extends EntityRenderer<MolotovFireEntity> {
 
     @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class Register {
-        @SubscribeEvent
-        public static void onRenderers(EntityRenderersEvent.RegisterRenderers e) {
-            e.registerEntityRenderer(MolotovSystem.FIRE.get(), MolotovFireRenderer::new);
-        }
-
         /** re-read the model after F3+T / a resource pack change */
         @SubscribeEvent
         public static void onReload(RegisterClientReloadListenersEvent e) {

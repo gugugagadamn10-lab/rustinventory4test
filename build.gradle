@@ -163,7 +163,7 @@ processResources {
     }
     from('.') {
         include 'firemolik.json'
-        into 'assets/rustinventory/models/entity'
+        into 'assets/rustinventory/molotov'
     }
     from('.') {
         include 'item_*.json'

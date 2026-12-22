@@ -59,13 +59,13 @@ public final class MolotovSystem {
 
     public static final RegistryObject<EntityType<MolotovEntity>> THROWN = ENTITIES.register("molotov",
             () -> EntityType.Builder.<MolotovEntity>of(MolotovEntity::new, MobCategory.MISC).sized(0.25F, 0.25F)
-                    .clientTrackingRange(4).updateInterval(10).build("rustinventory:molotov"));
+                    .clientTrackingRange(4).updateInterval(10).noSave().build("rustinventory:molotov"));
 
     /** the hit box (1.8 x 1.9 blocks) is the size of the flames of the firemolik model; it is not visible and solid for nobody */
     public static final RegistryObject<EntityType<MolotovFireEntity>> FIRE = ENTITIES.register("molotov_fire",
             () -> EntityType.Builder.<MolotovFireEntity>of(MolotovFireEntity::new, MobCategory.MISC)
                     .sized(1.8F, 1.9F).fireImmune().clientTrackingRange(8).updateInterval(20)
-                    .setShouldReceiveVelocityUpdates(false).build("rustinventory:molotov_fire"));
+                    .setShouldReceiveVelocityUpdates(false).noSave().build("rustinventory:molotov_fire"));
 
     public static final RegistryObject<SoundEvent> EXPLOSION = SOUNDS.register("molotov.explosion",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(RustInventoryMod.MODID,

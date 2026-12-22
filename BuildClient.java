@@ -117,6 +117,8 @@ public final class BuildClient {
             e.registerEntityRenderer(BuildSystem.PIECE.get(), BuildPieceRenderer::new);
             e.registerEntityRenderer(BuildSystem.C4.get(), C4Renderer::new);
             e.registerEntityRenderer(BuildSystem.LOOT_BAG.get(), LootBagRenderer::new);
+            e.registerEntityRenderer(MolotovSystem.THROWN.get(), MolotovRenderer::new);
+            e.registerEntityRenderer(MolotovSystem.FIRE.get(), MolotovFireRenderer::new);
         }
 
         @SubscribeEvent
