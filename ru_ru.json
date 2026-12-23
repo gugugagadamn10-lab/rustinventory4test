@@ -158,5 +158,6 @@
   "item.rustinventory.tactical_gloves": "Тактические перчатки",
   "item.rustinventory.molotov": "Коктейль Молотова",
   "entity.rustinventory.molotov": "Коктейль Молотова",
-  "entity.rustinventory.molotov_fire": "Огонь коктейля Молотова"
+  "entity.rustinventory.molotov_fire": "Огонь коктейля Молотова",
+  "entity.rustinventory.junk_barrel": "Бочка"
 }

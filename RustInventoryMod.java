@@ -28,5 +28,6 @@ public class RustInventoryMod {
         ZoneSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         TreeSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         MolotovSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
+        JunkSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }

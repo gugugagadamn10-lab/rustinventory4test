@@ -166,6 +166,18 @@ processResources {
         into 'assets/rustinventory/molotov'
     }
     from('.') {
+        include 'bochka1.json', 'bochka2.json'
+        into 'assets/rustinventory/models/junk'
+    }
+    from('.') {
+        include 'texturebochka1.png', 'texturebochka2.png'
+        into 'assets/rustinventory/textures/block'
+    }
+    from('.') {
+        include 'musorka1.schem', 'musorka2.schem'
+        into 'data/rustinventory/junk'
+    }
+    from('.') {
         include 'item_*.json'
         into 'assets/rustinventory/models/item'
         rename { it.replace('item_', '') }

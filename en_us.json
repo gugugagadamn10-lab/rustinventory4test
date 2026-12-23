@@ -158,5 +158,6 @@
   "item.rustinventory.tactical_gloves": "Tactical Gloves",
   "item.rustinventory.molotov": "Molotov Cocktail",
   "entity.rustinventory.molotov": "Molotov Cocktail",
-  "entity.rustinventory.molotov_fire": "Molotov Fire"
+  "entity.rustinventory.molotov_fire": "Molotov Fire",
+  "entity.rustinventory.junk_barrel": "Barrel"
 }
