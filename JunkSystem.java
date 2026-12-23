@@ -32,7 +32,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -48,7 +47,7 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * The Rust junk piles. A pile is a WorldEdit schematic (musorka1 / musorka2) pasted into the world as real blocks by the
  * command /rustjunk place. 2-3 barrels (white or blue) stand on random rooted dirt blocks of it. The barrels are broken
- * with axes and pickaxes. When the last one is broken, the pile disappears 30 seconds later (the terrain under it is
+ * with axes and pickaxes (a rare ordinary crate of the mod may stand on a pile too). When the last one is broken, the pile disappears 30 seconds later (the terrain under it is
  * given back, with particles) and appears again, with new barrels, 10 minutes after that.
  */
 @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -63,6 +62,10 @@ public final class JunkSystem {
                     .build("rustinventory:junk_barrel"));
 
     // ---------------------------------------------------------------------------------------------- balance
+    /** how many schematics there are (musorka1 ... musorka3) */
+    public static final int VARIANTS = 3;
+    /** the chance (%) that a pile gets an ordinary crate of the mod (loot_crate), on one more free spot, every time it appears */
+    public static final double CRATE_CHANCE = 7.0D;
     public static final int BARRELS_MIN = 2;
     public static final int BARRELS_MAX = 3;
     /** the empty pile disappears 30 s after the last barrel */
@@ -70,7 +73,10 @@ public final class JunkSystem {
     /** and appears again 10 min later */
     public static final int RESPAWN_TICKS = 10 * 60 * 20;
 
-    /** every item is rolled on its own with its chance (%); the scrap is always there */
+    /**
+     * Exactly one of these falls out of a barrel, and the chance of an item is the chance that it is the one: the
+     * numbers are weights (they do not have to add up to 100). The scrap is always there.
+     */
     private record Drop(String id, double chance, int count) {
     }
 
@@ -133,11 +139,20 @@ public final class JunkSystem {
         RandomSource r = level.getRandom();
         List<ItemStack> out = new ArrayList<>();
         add(out, SCRAP, SCRAP_COUNT);
+        double total = 0.0D;
         for (Drop d : LOOT) {
-            if (r.nextDouble() * 100.0D < d.chance()) {
-                add(out, d.id(), d.count());
+            total += d.chance();
+        }
+        double roll = r.nextDouble() * total;
+        Drop pick = LOOT.get(LOOT.size() - 1);
+        for (Drop d : LOOT) {
+            roll -= d.chance();
+            if (roll < 0.0D) {
+                pick = d;
+                break;
             }
         }
+        add(out, pick.id(), pick.count());
         for (ItemStack s : out) {
             ItemEntity ie = new ItemEntity(level, x, y, z, s);
             ie.setDeltaMovement((r.nextDouble() - 0.5D) * 0.2D, 0.2D, (r.nextDouble() - 0.5D) * 0.2D);
@@ -236,6 +251,19 @@ public final class JunkSystem {
                 }
             }
         }
+        // a rare crate of the mod on one more free spot (a block: it is given back with the rest of the pile)
+        if (r.nextDouble() * 100.0D < CRATE_CHANCE) {
+            for (int[] spot : spots) {
+                if (chosen.contains(spot)) {
+                    continue;
+                }
+                BlockPos cp = s.pos(pile.anchor, pile.rot, spot[0], spot[1] + 1, spot[2]);
+                pile.origPos.add(cp);
+                pile.origState.add(level.getBlockState(cp));
+                level.setBlock(cp, BoatRegistry.CRATE.get().defaultBlockState(), 3);
+                break;
+            }
+        }
         pile.remaining = 0;
         for (int[] spot : chosen) {
             BlockPos p = s.pos(pile.anchor, pile.rot, spot[0], spot[1] + 1, spot[2]);
@@ -252,6 +280,15 @@ public final class JunkSystem {
             pile.state = JunkData.EMPTY;
             pile.at = level.getServer().overworld().getGameTime() + VANISH_TICKS;
         }
+    }
+
+    /** the pile appears again at once: its barrels are taken away, the terrain given back, a new pile put */
+    private static void forceRespawn(ServerLevel level, JunkData.Pile p, int radius) {
+        removeBarrels(level, p, radius);
+        if (p.state != JunkData.GONE) {
+            vanish(level, p, false);
+        }
+        paste(level, p);
     }
 
     /** takes the pile away and gives the terrain back (what the players have built on it stays) */
@@ -311,13 +348,19 @@ public final class JunkSystem {
         }
         long now = server.overworld().getGameTime();
         for (JunkData.Pile p : new ArrayList<>(d.piles)) {
-            if (p.state == JunkData.ACTIVE || now < p.at) {
+            if (!p.instant && (p.state == JunkData.ACTIVE || now < p.at)) {
                 continue;
             }
             ServerLevel level = levelOf(server, p.dim);
             JunkSchem s = JunkSchem.get(server, p.variant);
             int radius = s != null ? s.radius() : 8;
             if (level == null || !loaded(level, p, radius)) {
+                continue;
+            }
+            if (p.instant) {
+                forceRespawn(level, p, radius);
+                p.instant = false;
+                d.setDirty();
                 continue;
             }
             if (p.state == JunkData.EMPTY) {
@@ -345,17 +388,18 @@ public final class JunkSystem {
     public static void onCommands(RegisterCommandsEvent e) {
         var root = Commands.literal("rustjunk").requires(s -> s.hasPermission(2));
         root.then(Commands.literal("place")
-                .then(Commands.argument("variant", IntegerArgumentType.integer(0, 2))
+                .then(Commands.argument("variant", IntegerArgumentType.integer(0, VARIANTS))
                         .executes(c -> place(c.getSource(), IntegerArgumentType.getInteger(c, "variant"), -1))
                         .then(Commands.argument("rotation", IntegerArgumentType.integer(0, 3))
                                 .executes(c -> place(c.getSource(), IntegerArgumentType.getInteger(c, "variant"),
                                         IntegerArgumentType.getInteger(c, "rotation"))))));
         root.then(Commands.literal("remove").executes(c -> remove(c.getSource())));
+        root.then(Commands.literal("respawn").executes(c -> respawnAll(c.getSource())));
         root.then(Commands.literal("list").executes(c -> list(c.getSource())));
         e.getDispatcher().register(root);
     }
 
-    /** /rustjunk place <1|2|0 = any> [rotation 0-3]: the pile is put around the moderator, turned as he looks */
+    /** /rustjunk place <1|2|3|0 = any> [rotation 0-3]: the pile is put around the moderator, turned as he looks */
     private static int place(CommandSourceStack src, int variant, int rotArg) throws CommandSyntaxException {
         ServerPlayer pl = src.getPlayerOrException();
         ServerLevel level = src.getLevel();
@@ -373,7 +417,7 @@ public final class JunkSystem {
         p.id = d.nextId++;
         p.dim = dim;
         p.anchor = anchor;
-        p.variant = variant == 0 ? 1 + level.getRandom().nextInt(2) : variant;
+        p.variant = variant == 0 ? 1 + level.getRandom().nextInt(VARIANTS) : variant;
         p.rot = rotArg >= 0 ? rotArg : (Mth.floor(pl.getYRot() / 90.0F + 0.5F) & 3);
         if (!paste(level, p)) {
             src.sendFailure(Component.literal("Не удалось прочитать схематику musorka" + p.variant));
@@ -421,6 +465,37 @@ public final class JunkSystem {
         d.setDirty();
         src.sendSuccess(() -> Component.literal("Мусорка #" + p.id + " удалена"), true);
         return 1;
+    }
+
+    /** /rustjunk respawn: every pile appears again at once, with new barrels (the unloaded ones when they are loaded) */
+    private static int respawnAll(CommandSourceStack src) {
+        MinecraftServer server = src.getServer();
+        JunkData d = JunkData.get(server);
+        if (d.piles.isEmpty()) {
+            src.sendSuccess(() -> Component.literal("Мусорок нет"), false);
+            return 0;
+        }
+        int done = 0;
+        int waiting = 0;
+        for (JunkData.Pile p : d.piles) {
+            ServerLevel level = levelOf(server, p.dim);
+            JunkSchem s = JunkSchem.get(server, p.variant);
+            int radius = s != null ? s.radius() : 8;
+            if (level != null && loaded(level, p, radius)) {
+                forceRespawn(level, p, radius);
+                p.instant = false;
+                done++;
+            } else {
+                p.instant = true;
+                waiting++;
+            }
+        }
+        d.setDirty();
+        int doneNow = done;
+        int waitingNow = waiting;
+        src.sendSuccess(() -> Component.literal("Мусорки перезапущены: " + doneNow + ", ждут загрузки чанков: "
+                + waitingNow), true);
+        return done + waiting;
     }
 
     private static int list(CommandSourceStack src) {
