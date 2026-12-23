@@ -25,9 +25,12 @@ public final class JunkHud {
     }
 
     @Mod.EventBusSubscriber(modid = RustInventoryMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class Register {
+    // the names are unique on purpose: Forge generates the handler class of an event method from the simple name of the
+    // class, the method and the event, so a second "Register.onRegister(RegisterGuiOverlaysEvent)" (RustHud has one)
+    // is taken for the first one, which then runs twice ("Overlay already registered") and this one never runs
+    public static final class JunkHudEvents {
         @SubscribeEvent
-        public static void onRegister(RegisterGuiOverlaysEvent e) {
+        public static void registerJunkOverlay(RegisterGuiOverlaysEvent e) {
             e.registerAboveAll("junk_hp", (gui, g, partial, w, h) -> render(g));
         }
     }
