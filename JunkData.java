@@ -33,6 +33,8 @@ public final class JunkData extends SavedData {
         /** game time of the next change of the state (EMPTY and GONE) */
         public long at;
         public int remaining;
+        /** respawn it as soon as its chunks are loaded (the command /rustjunk respawn) */
+        public boolean instant;
         /** what the pile replaced, to give it back when the pile disappears */
         public final List<BlockPos> origPos = new ArrayList<>();
         public final List<BlockState> origState = new ArrayList<>();
@@ -60,6 +62,7 @@ public final class JunkData extends SavedData {
             p.state = c.getInt("State");
             p.at = c.getLong("At");
             p.remaining = c.getInt("Remaining");
+            p.instant = c.getBoolean("Instant");
             ListTag o = c.getList("Orig", Tag.TAG_COMPOUND);
             for (int k = 0; k < o.size(); k++) {
                 CompoundTag e = o.getCompound(k);
@@ -87,6 +90,7 @@ public final class JunkData extends SavedData {
             c.putInt("State", p.state);
             c.putLong("At", p.at);
             c.putInt("Remaining", p.remaining);
+            c.putBoolean("Instant", p.instant);
             ListTag o = new ListTag();
             for (int k = 0; k < p.origPos.size(); k++) {
                 CompoundTag e = new CompoundTag();

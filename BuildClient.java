@@ -138,8 +138,6 @@ public final class BuildClient {
             e.register(BuildPieceRenderer.FOUNDATION_METAL);
             e.register(BuildPieceRenderer.WALL_METAL);
             e.register(BuildPieceRenderer.FLOOR_METAL);
-            e.register(JunkBarrelRenderer.WHITE);
-            e.register(JunkBarrelRenderer.BLUE);
             e.register(BuildPieceRenderer.MVK_DOOR);
             e.register(BuildPieceRenderer.MVK_SHELL);
             e.register(BuildPieceRenderer.DOOR);
