@@ -1,0 +1,17 @@
+{
+	"loader": "forge:separate_transforms",
+	"base": {
+		"parent": "rustinventory:item/salvaged_axe_3d"
+	},
+	"perspectives": {
+		"gui": {
+			"parent": "rustinventory:item/salvaged_axe_icon"
+		},
+		"firstperson_righthand": {
+			"parent": "rustinventory:item/salvaged_axe_fp"
+		},
+		"firstperson_lefthand": {
+			"parent": "rustinventory:item/salvaged_axe_fp"
+		}
+	}
+}

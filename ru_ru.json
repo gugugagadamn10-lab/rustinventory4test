@@ -159,5 +159,6 @@
   "item.rustinventory.molotov": "Коктейль Молотова",
   "entity.rustinventory.molotov": "Коктейль Молотова",
   "entity.rustinventory.molotov_fire": "Огонь коктейля Молотова",
-  "entity.rustinventory.junk_barrel": "Бочка"
+  "entity.rustinventory.junk_barrel": "Бочка",
+  "item.rustinventory.salvaged_axe": "Топор из металлолома"
 }

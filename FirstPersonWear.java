@@ -37,7 +37,7 @@ public final class FirstPersonWear {
     }
 
     /** Worn Rust items that can have an arm part: the chest armor slot + the 3 extra clothing slots. */
-    private static List<ItemStack> worn(AbstractClientPlayer p) {
+    static List<ItemStack> worn(AbstractClientPlayer p) {
         List<ItemStack> out = new ArrayList<>();
         ItemStack chest = p.getItemBySlot(EquipmentSlot.CHEST);
         if (!chest.isEmpty() && chest.getItem() instanceof RustArmorItem) {

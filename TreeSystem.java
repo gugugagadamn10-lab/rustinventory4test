@@ -163,6 +163,9 @@ public final class TreeSystem {
         if (k.getNamespace().equals("jeg") && k.getPath().equals("chainsaw")) {
             return new ToolStat(8.0F, 12, 0);
         }
+        if (k.getNamespace().equals(RustInventoryMod.MODID) && k.getPath().equals("salvaged_axe")) {
+            return new ToolStat(22.0F, 100, 25); // the salvaged axe: as the netherite one, 1.25 s
+        }
         if (!k.getNamespace().equals("minecraft")) {
             return null;
         }

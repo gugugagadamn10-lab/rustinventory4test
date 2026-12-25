@@ -159,5 +159,6 @@
   "item.rustinventory.molotov": "Molotov Cocktail",
   "entity.rustinventory.molotov": "Molotov Cocktail",
   "entity.rustinventory.molotov_fire": "Molotov Fire",
-  "entity.rustinventory.junk_barrel": "Barrel"
+  "entity.rustinventory.junk_barrel": "Barrel",
+  "item.rustinventory.salvaged_axe": "Salvaged Axe"
 }

@@ -87,11 +87,11 @@ processResources {
         into 'assets/rustinventory/shaders/post'
     }
     from('.') {
-        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'burlap_*.geo.json', 'hide_*.geo.json', 'rioter_helmet.geo.json', 'pnv.geo.json', 'tactical_gloves.geo.json', 'tshirt.geo.json', 'hand_wraps.geo.json', 'jager_*.geo.json', 'boat.geo.json'
+        include 'rust_armor*.geo.json', 'wooden_*.geo.json', 'hoodie.geo.json', 'roadsign_*.geo.json', 'wolf_*.geo.json', 'bandana.geo.json', 'burlap_*.geo.json', 'hide_*.geo.json', 'rioter_helmet.geo.json', 'pnv.geo.json', 'tactical_gloves.geo.json', 'tshirt.geo.json', 'hand_wraps.geo.json', 'jager_*.geo.json', 'boat.geo.json', 'salvaged_axe.geo.json'
         into 'assets/rustinventory/geo'
     }
     from('.') {
-        include 'rust_armor.animation.json', 'boat.animation.json'
+        include 'rust_armor.animation.json', 'boat.animation.json', 'salvaged_axe.animation.json'
         into 'assets/rustinventory/animations'
     }
     from('.') {
@@ -176,6 +176,10 @@ processResources {
     from('.') {
         include 'musorka1.schem', 'musorka2.schem', 'musorka3.schem'
         into 'data/rustinventory/junk'
+    }
+    from('.') {
+        include 'texturebarrellist.png', 'texture111.png', 'salvaged_axe.png'
+        into 'assets/rustinventory/textures/item'
     }
     from('.') {
         include 'item_*.json'

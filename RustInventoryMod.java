@@ -29,5 +29,6 @@ public class RustInventoryMod {
         TreeSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         MolotovSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
         JunkSystem.register(FMLJavaModLoadingContext.get().getModEventBus());
+        AnimatedTools.register(FMLJavaModLoadingContext.get().getModEventBus());
     }
 }
