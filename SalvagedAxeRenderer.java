@@ -32,8 +32,8 @@ import software.bernie.geckolib.util.RenderUtils;
  *  - the skin of the player (the character skin of the mod: AbstractClientPlayer.getSkinTextureLocation), the arm
  *    layer and the sleeve layer, with the UV of a classic (4 px) arm put on the faces of the box;
  *  - the arm parts (armorRightArm / armorLeftArm) of the armor the player wears, laid over the box: the armor models
- *    are in the same GeckoLib space, so the standard arm of the armor (4 x 12 x 4 at (-+6, 18, 0)) is just stretched
- *    to the box.
+ *    are in the same GeckoLib space, so the standard arm of the armor (4 x 12 x 4, centre (+-6, 18, 0) px; in the
+ *    baked space the right arm is at +x and the left one at -x) is just stretched to the box.
  * Any error stops the drawing for good (the axe is not shown) instead of crashing the game.
  */
 public class SalvagedAxeRenderer extends GeoItemRenderer<SalvagedAxeItem> {
@@ -63,7 +63,24 @@ public class SalvagedAxeRenderer extends GeoItemRenderer<SalvagedAxeItem> {
         }
         PoseStack.Pose entry = ps.last();
         try {
+            // pass 1: the axe itself (the arm bones are skipped in renderRecursively)
             super.renderByItem(stack, ctx, ps, bs, light, overlay);
+            // pass 2: the arms and the armor. All the buffers of a MultiBufferSource share one BufferBuilder, so a
+            // buffer of another texture must not be asked for while the axe is still being written (its cubes would end
+            // in the buffer of the armor and be drawn with the texture of the armor)
+            if (ctx != ItemDisplayContext.GUI && Minecraft.getInstance().player != null) {
+                BakedGeoModel model = this.getGeoModel().getBakedModel(
+                        this.getGeoModel().getModelResource(this.animatable));
+                ps.pushPose();
+                ps.translate(0.5D, 0.51D, 0.5D);
+                for (String n : new String[] {"l", "r"}) {
+                    Optional<GeoBone> arm = model.getBone(n);
+                    if (arm.isPresent()) {
+                        this.renderArm(ps, arm.get(), n.equals("l"), bs, light, overlay);
+                    }
+                }
+                ps.popPose();
+            }
         } catch (Throwable t) {
             failed = true;
             this.armPass = false;
@@ -79,9 +96,8 @@ public class SalvagedAxeRenderer extends GeoItemRenderer<SalvagedAxeItem> {
             MultiBufferSource bs, VertexConsumer buffer, boolean isReRender, float partialTick, int light,
             int overlay, float red, float green, float blue, float alpha) {
         String n = bone.getName();
-        if ((n.equals("l") || n.equals("r")) && Minecraft.getInstance().player != null) {
-            this.renderArm(ps, bone, n.equals("l"), bs, light, overlay);
-            return;
+        if (n.equals("l") || n.equals("r")) {
+            return; // drawn in the second pass, see renderByItem
         }
         super.renderRecursively(ps, animatable, bone, renderType, bs, buffer, isReRender, partialTick, light, overlay,
                 red, green, blue, alpha);
@@ -121,7 +137,7 @@ public class SalvagedAxeRenderer extends GeoItemRenderer<SalvagedAxeItem> {
         float sx = (b[3] - b[0]) / (4.0F / 16.0F);
         float sy = (b[4] - b[1]) / (12.0F / 16.0F);
         float sz = (b[5] - b[2]) / (4.0F / 16.0F);
-        float stdX = (left ? 6.0F : -6.0F) / 16.0F;
+        float stdX = (left ? -6.0F : 6.0F) / 16.0F;
         float stdY = 18.0F / 16.0F;
         for (ItemStack st : worn) {
             if (!(st.getItem() instanceof RustArmorItem ai)) {
